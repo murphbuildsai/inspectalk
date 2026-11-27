@@ -14,12 +14,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
       <h1 className="text-3xl font-semibold tracking-tight">SiteScribe</h1>
-      <p className="mb-6 text-sm text-gray-600">Conversational property inspections with Avery.</p>
+      <p className="mb-6 text-sm text-pencil">Conversational property inspections with Avery.</p>
       <LoginForm
         demoEnabled={process.env.SITESCRIBE_DEMO_ENABLED === "true"}
         linkError={typeof error === "string" ? error.replace(/[^a-z_]/gi, "").slice(0, 40) : null}
       />
-      <p className="mt-6 text-xs text-gray-500">
+      <p className="mt-6 text-xs text-pencil">
         Development build. Westbrook Residence is fictional. Don&apos;t enter real tenant or property data.
       </p>
     </main>

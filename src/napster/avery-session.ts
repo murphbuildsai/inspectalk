@@ -2,6 +2,7 @@ import type {
   NapsterCompanionApiConfig,
   NapsterCompanionApiInstance,
 } from "@touchcastllc/napster-companion-api";
+import { reduceCaptions, type CaptionEntry } from "./captions";
 
 /**
  * Browser-side controller for one Avery WebRTC session via the official
@@ -23,6 +24,7 @@ export type SessionState = {
   sdkStatus: SdkStatus | null;
   error: string | null;
   events: { at: string; label: string }[];
+  captions: CaptionEntry[];
 };
 
 export type SdkModule = {
@@ -58,7 +60,7 @@ const FRIENDLY_ERRORS: Record<string, string> = {
 };
 
 export class AveryController {
-  private state: SessionState = { phase: "idle", sdkStatus: null, error: null, events: [] };
+  private state: SessionState = { phase: "idle", sdkStatus: null, error: null, events: [], captions: [] };
   private readonly listeners = new Set<() => void>();
   private instance: NapsterCompanionApiInstance | null = null;
   private sessionRef: string | null = null;
@@ -84,7 +86,7 @@ export class AveryController {
   async start(container: HTMLElement): Promise<boolean> {
     if (this.state.phase !== "idle" && this.state.phase !== "error") return false;
     this.cancelRequested = false;
-    this.set({ phase: "starting", sdkStatus: null, error: null });
+    this.set({ phase: "starting", sdkStatus: null, error: null, captions: [] });
     this.event("Start requested");
 
     try {
@@ -181,6 +183,8 @@ export class AveryController {
     if (message.event === "avatar_state_changed" && message.data?.state) {
       this.event(`Avatar state: ${message.data.state}`);
     }
+    const captions = reduceCaptions(this.state.captions, message);
+    if (captions !== this.state.captions) this.set({ captions });
   }
 
   private async releaseServerSession() {

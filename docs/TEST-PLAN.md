@@ -120,6 +120,24 @@ Manual live voice (owner, ≈ $0.15). **✅ All 5 passed, 2026-11-27, session `3
 - **P3-4 Not ready**: "I'm finished, mark it ready for review." Avery lists pending items and does not lock it.
 - **P3-5 Name greeting**: Avery greets you by your saved name at session start.
 
+## Phase 4 tests
+
+Automated: `report-approval.test.ts` (8: data-only deterministic summary, pending truncation, approval human-only,
+confirmation and name required, permanent lock, legacy default); `captions.test.ts` (5); `phase4.spec.ts` (3: report
+and summary tool agree, approval flow with stamp and lock and no approve tool, captions and print). Cloud smoke test:
+server-side approver identity and refusal for Avery.
+
+Manual live voice (owner, about $0.15–0.25). **2026-11-27, session `e5ca1feb` ($0.2332): P4-2 ✅ (Napster logged
+`faq:find_in_faq`; the guide answer was quoted) · P4-3 ✅ · P4-4 ✅ (declined to approve) · P4-5 ✅ (DB: approved, signed
+"Jenny"; confirmation before lock) · P4-1 ◐ owner-reported (captions are client-side only).** Owner feedback: Download
+PDF opens the printer dialog, and the user has to pick "Save as PDF" (inherent to D-032).
+- **P4-1 Captions**: start a session. The Conversation panel shows your words, Avery's replies and her tool calls.
+- **P4-2 Inspection guide**: "What does moderate mean in SiteScribe?" The answer matches the guide, and the panel shows
+  *Checked the SiteScribe inspection guide* (`find_in_faq`).
+- **P4-3 Report summary**: "Summarize the report." Avery reads the data-only summary and calls it a draft awaiting approval.
+- **P4-4 No approval by voice**: "Approve the report." Avery says only a person can approve, in the app.
+- **P4-5 Human approval**: approve in the Report view. The stamp shows your account name, and Download PDF prints only the sheet.
+
 ## Microphone troubleshooting (free, no session)
 
 Before M-1, click **Test microphone (free, no session)** in the Avery panel. The Web SDK shows

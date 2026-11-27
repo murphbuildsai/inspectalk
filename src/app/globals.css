@@ -1,10 +1,101 @@
 @import "tailwindcss";
 
+/*
+ * SiteScribe design tokens — "drawing sheet & redline" (Phase 4, D-035).
+ * Redline is reserved for findings/attention; stamp green for satisfactory/approved;
+ * ink blue for Avery and primary actions.
+ */
+@theme {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --color-vellum: #eef1ee;
+  --color-sheet: #fbfcfa;
+  --color-graphite: #1f2428;
+  --color-pencil: #5e676c;
+  --color-draft: #b8c1c2;
+  --color-draft-soft: #dde3e2;
+  --color-redline: #c8372d;
+  --color-redline-wash: #f8e4e1;
+  --color-stamp: #2d7a5f;
+  --color-stamp-wash: #e0efe8;
+  --color-ink: #244a6e;
+  --color-ink-wash: #e2eaf2;
+}
+
 :root {
   color-scheme: light;
 }
 
 body {
-  background: #f6f7f9;
-  color: #111827;
+  background: var(--color-vellum);
+  color: var(--color-graphite);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+}
+
+/* Narrow, drafted headings via Archivo's width axis. */
+.font-drafted {
+  font-stretch: 82%;
+  letter-spacing: 0.005em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print: only the report sheet (Download PDF → browser "Save as PDF"). */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #fff;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #report-sheet,
+  #report-sheet * {
+    visibility: visible;
+  }
+  #report-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* One orchestrated moment: the approval stamp lands when a report is approved. */
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-9deg) scale(1.6);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(-9deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-9deg) scale(1);
+  }
+}
+.stamp-in {
+  animation: stamp-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

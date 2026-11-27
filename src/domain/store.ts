@@ -98,6 +98,11 @@ export class InspectionStore {
     return this.run<{ status: Inspection["status"]; changed: boolean }>("setInspectionStatus", input, actor, channel);
   }
 
+  /** Human-only (manual UI). No agent tool calls this. */
+  approveInspection(input: unknown) {
+    return this.run<{ approvedBy: string; approvedAt: string }>("approveInspection", input, "inspector", "manual-ui");
+  }
+
   /**
    * Adopt a newer inspection from elsewhere (another device via realtime, or a reload).
    * Ignored unless it is strictly newer than what we hold.

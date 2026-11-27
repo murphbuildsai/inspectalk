@@ -18,9 +18,10 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId("edge-mcp-tools")).toContainText("inspection_set_checklist_status");
 });
 
-test("all 7 approved tools are registered", async ({ page }) => {
+test("all 8 approved tools are registered", async ({ page }) => {
   const names = await page.evaluate(async () => (await document.modelContext.getTools()).map((t) => t.name).sort());
   expect(names).toEqual([
+    "inspection_get_report_summary",
     "inspection_get_state",
     "inspection_mark_ready_for_review",
     "inspection_record_finding",

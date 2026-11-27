@@ -5,33 +5,63 @@ import type { Inspection, Property, RoomId } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
 
 /**
- * Schematic floor plan of Westbrook Residence (fictional). Each room shows checklist
- * progress and open findings; clicking a room selects it through the SAME engine path
- * as the room tabs and Avery's inspection_select_room tool.
+ * Westbrook Residence (fictional) drawn as a plan sheet. Rooms with open findings get a
+ * redline revision cloud, the drafting convention for "changed / needs attention";
+ * complete rooms get a stamp-green check; the active room is washed in ink blue.
+ * Clicking a room selects it through the SAME engine path as Avery's tool.
  */
-const LAYOUT: Record<RoomId, { x: number; y: number; w: number; h: number }> = {
-  "living-room": { x: 10, y: 10, w: 230, h: 170 },
-  kitchen: { x: 250, y: 10, w: 140, h: 100 },
-  bathroom: { x: 250, y: 120, w: 140, h: 60 },
-  bedroom: { x: 10, y: 190, w: 380, h: 100 },
+const ROOMS: Record<RoomId, { x: number; y: number; w: number; h: number; door: [number, number, number, number] }> = {
+  "living-room": { x: 30, y: 30, w: 300, h: 210, door: [180, 240, 230, 240] },
+  kitchen: { x: 330, y: 30, w: 220, h: 130, door: [330, 90, 330, 130] },
+  bathroom: { x: 330, y: 160, w: 220, h: 80, door: [380, 240, 420, 240] },
+  bedroom: { x: 30, y: 240, w: 520, h: 140, door: [480, 240, 530, 240] },
 };
+
+/** Scalloped revision-cloud path around a rectangle. */
+function cloudPath(x: number, y: number, w: number, h: number, r = 9) {
+  const pad = 6;
+  const L = x - pad, T = y - pad, R = x + w + pad, B = y + h + pad;
+  const seg = (len: number) => Math.max(2, Math.round(len / (r * 2)));
+  let d = `M ${L} ${T}`;
+  const edge = (x1: number, y1: number, x2: number, y2: number) => {
+    const n = seg(Math.hypot(x2 - x1, y2 - y1));
+    for (let i = 1; i <= n; i++) {
+      const px = x1 + ((x2 - x1) * i) / n;
+      const py = y1 + ((y2 - y1) * i) / n;
+      d += ` A ${r} ${r} 0 0 1 ${px.toFixed(1)} ${py.toFixed(1)}`;
+    }
+  };
+  edge(L, T, R, T);
+  edge(R, T, R, B);
+  edge(R, B, L, B);
+  edge(L, B, L, T);
+  return `${d} Z`;
+}
 
 export function FloorPlan({ property, inspection }: { property: Property; inspection: Inspection }) {
   const progress = getProgress(inspection, property);
   const locked = inspection.status === "ready_for_review" || inspection.status === "approved";
+  const select = (roomId: RoomId) => !locked && void inspectionService.selectRoom({ roomId }, "inspector", "manual-ui");
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4" aria-label="Floor plan">
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Floor plan</h2>
-      <svg viewBox="0 0 400 300" className="w-full max-w-xl" role="group" aria-label="Westbrook Residence floor plan" data-testid="floor-plan">
-        <rect x="4" y="4" width="392" height="292" rx="6" fill="#f9fafb" stroke="#d1d5db" strokeWidth="2" />
+    <section className="rounded-lg border border-draft bg-sheet p-4" aria-label="Floor plan">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="font-drafted text-base font-semibold">Plan</h2>
+        <p className="text-[11px] text-pencil">Not to scale</p>
+      </div>
+      <svg viewBox="0 0 580 410" className="w-full" role="group" aria-label="Westbrook Residence floor plan" data-testid="floor-plan">
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#dde3e2" strokeWidth="0.75" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="580" height="410" fill="url(#grid)" />
+
         {property.rooms.map((room) => {
-          const box = LAYOUT[room.id];
+          const b = ROOMS[room.id];
           const rp = progress.rooms.find((r) => r.roomId === room.id)!;
           const open = inspection.findings.filter((f) => f.roomId === room.id && f.status === "active").length;
           const active = inspection.activeRoomId === room.id;
-          const fill = rp.complete ? (open ? "#fef3c7" : "#ccfbf1") : rp.resolved > 0 ? "#f0fdfa" : "#ffffff";
-          const stroke = active ? "#0f766e" : open ? "#d97706" : "#9ca3af";
           return (
             <g
               key={room.id}
@@ -40,33 +70,62 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
               aria-pressed={active}
               aria-label={`${room.name}: ${rp.resolved} of ${rp.total} items resolved, ${open} open findings${active ? ", active" : ""}`}
               data-testid={`plan-${room.id}`}
-              className={locked ? "cursor-not-allowed" : "cursor-pointer"}
-              onClick={() => !locked && void inspectionService.selectRoom({ roomId: room.id }, "inspector", "manual-ui")}
+              className={`${locked ? "cursor-not-allowed" : "cursor-pointer"} outline-none [&:focus-visible>rect]:stroke-ink`}
+              onClick={() => select(room.id)}
               onKeyDown={(e) => {
-                if (!locked && (e.key === "Enter" || e.key === " ")) {
+                if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  void inspectionService.selectRoom({ roomId: room.id }, "inspector", "manual-ui");
+                  select(room.id);
                 }
               }}
             >
-              <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="4" fill={fill} stroke={stroke} strokeWidth={active ? 4 : 2} />
-              <text x={box.x + 10} y={box.y + 22} fontSize="14" fontWeight="600" fill="#111827">
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={active ? "#e2eaf2" : "#fbfcfa"} stroke="#1f2428" strokeWidth="5" />
+              {/* door opening + swing */}
+              <line x1={b.door[0]} y1={b.door[1]} x2={b.door[2]} y2={b.door[3]} stroke={active ? "#e2eaf2" : "#fbfcfa"} strokeWidth="7" />
+              <text x={b.x + 16} y={b.y + 30} fontSize="17" fontWeight="700" fill="#1f2428" style={{ fontStretch: "82%" }}>
                 {room.name}
               </text>
-              <text x={box.x + 10} y={box.y + 40} fontSize="11" fill="#4b5563">
-                {rp.resolved}/{rp.total} items{rp.complete ? " ✓" : ""}
+              <text x={b.x + 16} y={b.y + 50} fontSize="12" fill="#5e676c">
+                {rp.resolved} of {rp.total} items checked
               </text>
+              {/* progress ticks: one per checklist item */}
+              {room.checklist.map((item, i) => {
+                const status = inspection.rooms.find((r) => r.roomId === room.id)?.checklist.find((c) => c.itemId === item.id)?.status;
+                return (
+                  <rect
+                    key={item.id}
+                    x={b.x + 16 + i * 16}
+                    y={b.y + 60}
+                    width="11"
+                    height="5"
+                    rx="1"
+                    fill={status === "satisfactory" ? "#2d7a5f" : status === "attention" ? "#c8372d" : "#b8c1c2"}
+                  />
+                );
+              })}
+              {rp.complete ? (
+                <g transform={`translate(${b.x + b.w - 34} ${b.y + 14})`} aria-hidden="true">
+                  <circle cx="10" cy="10" r="10" fill="none" stroke="#2d7a5f" strokeWidth="2.5" />
+                  <path d="M5 10.5l3.5 3.5L15 7" fill="none" stroke="#2d7a5f" strokeWidth="2.5" strokeLinecap="round" />
+                </g>
+              ) : null}
               {open ? (
-                <text x={box.x + 10} y={box.y + 56} fontSize="11" fill="#b45309">
-                  {open} open finding{open === 1 ? "" : "s"}
-                </text>
+                <>
+                  <path d={cloudPath(b.x, b.y, b.w, b.h)} fill="none" stroke="#c8372d" strokeWidth="2" />
+                  <g transform={`translate(${b.x + b.w - 30} ${b.y + b.h - 30})`}>
+                    <path d="M0 22 L12 0 L24 22 Z" fill="#c8372d" />
+                    <text x="12" y="19" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">
+                      {open}
+                    </text>
+                  </g>
+                </>
               ) : null}
             </g>
           );
         })}
       </svg>
-      <p className="mt-1 text-[11px] text-gray-500">
-        Teal = complete · amber outline = open findings · thick border = active room. Click a room to select it.
+      <p className="mt-1 text-[11px] text-pencil">
+        Redline cloud: open findings. Green check: every item checked. Click a room to work in it.
       </p>
     </section>
   );

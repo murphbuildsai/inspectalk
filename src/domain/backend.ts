@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  approveInspection,
   recordFinding,
   selectRoom,
   setChecklistStatus,
@@ -25,6 +26,7 @@ export const OPERATION_NAMES = [
   "updateFinding",
   "voidFinding",
   "setInspectionStatus",
+  "approveInspection",
 ] as const;
 export type OperationName = (typeof OPERATION_NAMES)[number];
 
@@ -81,6 +83,8 @@ export function applyOperation(
       return voidFinding(inspection, property, request.input, ctx);
     case "setInspectionStatus":
       return setInspectionStatus(inspection, property, request.input, ctx);
+    case "approveInspection":
+      return approveInspection(inspection, property, request.input, ctx);
   }
 }
 

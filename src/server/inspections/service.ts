@@ -15,8 +15,8 @@ import { WESTBROOK_RESIDENCE } from "@/domain/westbrook";
  */
 
 const PROPERTY = WESTBROOK_RESIDENCE;
-// "Current" = not yet approved. A ready-for-review inspection stays current (shown locked) until approved.
-const OPEN_STATUSES = ["not_started", "in_progress", "ready_for_review"];
+// "Current" = the user's most recent inspection, in ANY status: a ready-for-review or approved
+// inspection stays visible (locked, with its report) until the user starts a new one.
 
 type Row = { id: string; version: number; status: string; state: unknown };
 
@@ -31,7 +31,6 @@ export async function getOrCreateCurrentInspection(supabase: SupabaseClient, use
     .from("inspections")
     .select("id, version, status, state")
     .eq("owner_id", userId)
-    .in("status", OPEN_STATUSES)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle<Row>();
@@ -71,9 +70,22 @@ async function loadInspection(supabase: SupabaseClient, id: string): Promise<Ins
 export async function applyInspectionOperation(
   supabase: SupabaseClient,
   inspectionId: string,
-  request: ApplyRequest,
+  rawRequest: ApplyRequest,
   now = new Date().toISOString(),
+  options: { approverName?: string } = {},
 ): Promise<ApplyResponse> {
+  let request = rawRequest;
+  if (request.op === "approveInspection") {
+    // Approval is human-only and the approver identity is server-authoritative (never client-asserted).
+    if (request.actor !== "inspector") {
+      return { kind: "result", result: { ok: false, code: "TRANSITION_NOT_ALLOWED", message: "Only a human can approve an inspection report." } };
+    }
+    if (!options.approverName) {
+      return { kind: "error", code: "APPROVER_UNKNOWN", message: "Your account has no name or email to sign the approval with." };
+    }
+    const input = (request.input ?? {}) as Record<string, unknown>;
+    request = { ...request, input: { ...input, approverName: options.approverName } };
+  }
   const current = await loadInspection(supabase, inspectionId);
   if (!current) return { kind: "error", code: "NOT_FOUND", message: "Inspection not found." };
   if (current.version !== request.expectedVersion) return { kind: "conflict", current };

@@ -21,12 +21,14 @@
     "napster:ensure-agent": "node --env-file-if-exists=.env.local --import tsx scripts/napster/ensure-agent.ts",
     "napster:sessions": "node --env-file-if-exists=.env.local --import tsx scripts/napster/list-sessions.ts",
     "napster:session": "node --env-file-if-exists=.env.local --import tsx scripts/napster/inspect-session.ts",
+    "napster:ensure-faq": "node --env-file-if-exists=.env.local --import tsx scripts/napster/ensure-faq.ts",
     "supabase:seed-demo": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/seed-demo.ts",
     "supabase:check": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/check.ts",
     "supabase:isolation-test": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/isolation-test.ts"
   },
   "dependencies": {
     "@napster-corp/edge-mcp": "0.3.0",
+    "@react-pdf/renderer": "4.9.0",
     "@reduxjs/toolkit": "2.15.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
@@ -50,5 +52,8 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@react-pdf/font": "4.1.2"
   }
 }

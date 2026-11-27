@@ -54,14 +54,14 @@ export function AccountBar({
   const syncLabel = { off: "Sync off", connecting: "Connecting sync…", live: "Live sync on", error: "Sync error" }[sync];
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" data-testid="account-bar">
-      <span className="font-medium text-gray-800">{savedName ?? email ?? "Signed in"}</span>
-      {isDemo ? <span className="rounded bg-violet-100 px-1.5 py-0.5 text-violet-800">Demo account</span> : null}
-      <span className={sync === "live" ? "text-teal-700" : sync === "error" ? "text-red-700" : "text-gray-500"} data-testid="sync-status">
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-draft bg-sheet px-3 py-2 text-xs" data-testid="account-bar">
+      <span className="font-medium text-graphite">{savedName ?? email ?? "Signed in"}</span>
+      {isDemo ? <span className="rounded bg-ink-wash px-1.5 py-0.5 text-ink">Demo account</span> : null}
+      <span className={sync === "live" ? "text-stamp" : sync === "error" ? "text-redline" : "text-pencil"} data-testid="sync-status">
         ● {syncLabel}
       </span>
       <form onSubmit={(e) => void saveName(e)} className="flex items-center gap-1">
-        <label htmlFor="display-name" className="text-gray-500">
+        <label htmlFor="display-name" className="text-pencil">
           Your name
         </label>
         <input
@@ -70,19 +70,19 @@ export function AccountBar({
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
           placeholder="Jordan Lee"
-          className="w-32 rounded border border-gray-300 px-2 py-1"
+          className="w-32 rounded-md border border-draft px-2 py-1"
         />
-        <button type="submit" className="rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">
+        <button type="submit" className="rounded border border-draft px-2 py-1 hover:bg-vellum">
           Save
         </button>
       </form>
-      <button type="button" onClick={() => void newInspection()} className="rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">
+      <button type="button" onClick={() => void newInspection()} className="rounded border border-draft px-2 py-1 hover:bg-vellum">
         New inspection
       </button>
-      <button type="button" onClick={() => void signOut()} className="ml-auto rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">
+      <button type="button" onClick={() => void signOut()} className="ml-auto rounded-md border border-draft px-2 py-1 hover:bg-vellum">
         Sign out
       </button>
-      {message ? <span role="status" className="w-full text-gray-600">{message}</span> : null}
+      {message ? <span role="status" className="w-full text-pencil">{message}</span> : null}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { EXPOSED_TOOLS } from "@/edge-mcp/tools";
 import { inspectionService } from "@/services/inspection-service";
 
 const EXPECTED_TOOLS = [
+  "inspection_get_report_summary",
   "inspection_get_state",
   "inspection_mark_ready_for_review",
   "inspection_record_finding",
@@ -52,7 +53,10 @@ describe("Edge MCP registration", () => {
 
   it("marks only get_state read-only, and only void + ready-for-review destructive (confirm first)", () => {
     const byName = Object.fromEntries(EXPOSED_TOOLS.map((t) => [t.name, t.annotations ?? {}]));
-    expect(Object.entries(byName).filter(([, a]) => a.readOnlyHint).map(([n]) => n)).toEqual(["inspection_get_state"]);
+    expect(Object.entries(byName).filter(([, a]) => a.readOnlyHint).map(([n]) => n).sort()).toEqual([
+      "inspection_get_report_summary",
+      "inspection_get_state",
+    ]);
     expect(
       Object.entries(byName)
         .filter(([, a]) => a.destructiveHint)

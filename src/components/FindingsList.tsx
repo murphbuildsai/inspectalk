@@ -6,10 +6,10 @@ import type { Finding, Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
 
 const SEVERITY_STYLE: Record<Severity, string> = {
-  cosmetic: "bg-gray-100 text-gray-700",
-  minor: "bg-yellow-100 text-yellow-800",
-  moderate: "bg-orange-100 text-orange-800",
-  major: "bg-red-100 text-red-800",
+  cosmetic: "bg-draft-soft text-graphite",
+  minor: "bg-draft-soft text-graphite",
+  moderate: "bg-redline-wash text-redline",
+  major: "bg-redline text-white",
 };
 
 export function FindingsList({ property, inspection }: { property: Property; inspection: Inspection }) {
@@ -18,22 +18,22 @@ export function FindingsList({ property, inspection }: { property: Property; ins
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
-        Current findings ({active}
-        {inspection.findings.length > active ? ` · ${inspection.findings.length - active} removed` : ""})
+    <section className="rounded-lg border border-draft bg-sheet p-4">
+      <h2 className="mb-3 font-drafted text-base font-semibold">
+        Findings ({active}
+        {inspection.findings.length > active ? `, ${inspection.findings.length - active} removed` : ""})
       </h2>
       {inspection.findings.length === 0 ? (
-        <p className="text-sm text-gray-500">No findings recorded yet.</p>
+        <p className="text-sm text-pencil">No findings recorded yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100" data-testid="findings-list">
+        <ul className="divide-y divide-draft-soft" data-testid="findings-list">
           {[...inspection.findings].reverse().map((f) => (
             <FindingRow key={f.id} finding={f} property={property} locked={locked} onResult={setFeedback} />
           ))}
         </ul>
       )}
       {feedback ? (
-        <p role="status" className={`mt-2 text-xs ${feedback.ok ? "text-teal-700" : "text-red-700"}`} data-testid="finding-feedback">
+        <p role="status" className={`mt-2 text-xs ${feedback.ok ? "text-stamp" : "text-redline"}`} data-testid="finding-feedback">
           {feedback.message}
         </p>
       ) : null}
@@ -73,7 +73,7 @@ function FindingRow({
     <li className={`py-2 text-sm ${voided ? "opacity-60" : ""}`} data-testid="finding" data-status={f.status}>
       <div className="flex flex-wrap items-center gap-2">
         {voided ? (
-          <span className="rounded bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-600">removed</span>
+          <span className="rounded bg-draft-soft px-2 py-0.5 text-xs font-medium text-pencil">removed</span>
         ) : locked ? (
           <span className={`rounded px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLE[f.severity]}`}>{f.severity}</span>
         ) : (
@@ -101,29 +101,30 @@ function FindingRow({
                 placeholder="Reason, e.g. recorded by mistake"
                 maxLength={200}
                 aria-label={`Reason for removing ${f.id}`}
-                className="w-48 rounded border border-gray-300 px-2 py-0.5 text-xs"
+                className="w-48 rounded-md border border-draft px-2 py-0.5 text-xs"
                 data-testid={`void-reason-${f.id}`}
               />
-              <button type="button" onClick={() => void remove()} className="rounded bg-red-700 px-2 py-0.5 text-xs text-white" data-testid={`void-confirm-${f.id}`}>
+              <button type="button" onClick={() => void remove()} className="rounded bg-redline px-2 py-0.5 text-xs text-white" data-testid={`void-confirm-${f.id}`}>
                 Remove
               </button>
-              <button type="button" onClick={() => setRemoving(false)} className="rounded border border-gray-300 px-2 py-0.5 text-xs">
+              <button type="button" onClick={() => setRemoving(false)} className="rounded border border-draft px-2 py-0.5 text-xs">
                 Cancel
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => setRemoving(true)} className="ml-auto text-xs text-gray-500 underline hover:text-red-700" data-testid={`void-${f.id}`}>
+            <button type="button" onClick={() => setRemoving(true)} className="ml-auto text-xs text-pencil underline hover:text-redline" data-testid={`void-${f.id}`}>
               Remove…
             </button>
           )
         ) : null}
       </div>
-      <p className="mt-0.5 text-xs text-gray-500">
-        {f.id} · {room?.name}
-        {item ? ` · ${item.label}` : ""} · reported by inspector · recorded via{" "}
+      <p className="mt-0.5 text-xs text-pencil">
+        {room?.name}
+        {item ? `, ${item.label}` : ""}. Reported by the inspector, recorded via{" "}
         {f.recordedBy === "avery" ? "Avery (tool call)" : "manual control"}
-        {f.updatedAt && !voided ? " · edited" : ""}
-        {f.voided ? ` · removed by ${f.voided.by === "avery" ? "Avery" : "inspector"}: “${f.voided.reason}”` : ""}
+        {f.updatedAt && !voided ? ", edited" : ""}.{" "}
+        <span className="tabular-nums">{f.id}</span>
+        {f.voided ? ` Removed by ${f.voided.by === "avery" ? "Avery" : "the inspector"}: “${f.voided.reason}”` : ""}
       </p>
     </li>
   );

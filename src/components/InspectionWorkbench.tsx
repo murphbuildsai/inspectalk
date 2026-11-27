@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Inspection } from "@/domain/types";
 import { ensureEdgeMcpRegistered } from "@/edge-mcp";
 import { HttpBackend } from "@/services/http-backend";
 import { inspectionService } from "@/services/inspection-service";
 import { AccountBar } from "./AccountBar";
 import { ActivityLog } from "./ActivityLog";
-import { useLiveSync } from "./use-live-sync";
 import { AveryPanel } from "./AveryPanel";
+import { CaptionsPanel } from "./CaptionsPanel";
 import { FindingsList } from "./FindingsList";
 import { FloorPlan } from "./FloorPlan";
 import { InspectionStatusBar } from "./InspectionStatusBar";
 import { ManualControls } from "./ManualControls";
+import { ReportView } from "./ReportView";
 import { RoomSelector } from "./RoomSelector";
+import { TitleBlock } from "./TitleBlock";
 import { useInspection } from "./use-inspection";
+import { useLiveSync } from "./use-live-sync";
 
 export type CloudSession = {
   inspection: Inspection;
@@ -24,14 +27,21 @@ export type CloudSession = {
   isDemo: boolean;
 };
 
+type View = "inspect" | "report";
+
 export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   // Cloud mode: hand the BROWSER store the server-rendered inspection + the server backend, once per
-  // inspection. Never mutate the module singleton during SSR (it would be shared across requests).
+  // inspection. Runs in a layout effect (browser only, before paint), never during render: connecting
+  // notifies subscribers, which must not happen while React is rendering, and never during SSR (the
+  // module singleton would be shared across requests).
   const connectedId = useRef<string | null>(null);
-  if (typeof window !== "undefined" && cloud && connectedId.current !== cloud.inspection.id) {
-    connectedId.current = cloud.inspection.id;
-    inspectionService.connect(new HttpBackend(), cloud.inspection);
-  }
+  const cloudInspection = cloud?.inspection ?? null;
+  useLayoutEffect(() => {
+    if (cloudInspection && connectedId.current !== cloudInspection.id) {
+      connectedId.current = cloudInspection.id;
+      inspectionService.connect(new HttpBackend(), cloudInspection);
+    }
+  }, [cloudInspection]);
   const [serverSnapshot] = useState(() => {
     const base = inspectionService.getState();
     return cloud ? { ...base, inspection: cloud.inspection, activity: [], mode: "cloud" as const } : base;
@@ -39,9 +49,9 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   const { property, inspection, activity, mode } = useInspection(serverSnapshot);
   const sync = useLiveSync(cloud ? cloud.inspection.id : null);
   const [toolNames, setToolNames] = useState<string[]>([]);
+  const [view, setView] = useState<View>("inspect");
 
-  // Register the Edge MCP surface on mount (browser only), BEFORE any SDK init.
-  // This registers tools locally and costs nothing; it does not start a session.
+  // Register the Edge MCP surface on mount (browser only), BEFORE any SDK init. Free; starts no session.
   useEffect(() => {
     ensureEdgeMcpRegistered();
     document.modelContext
@@ -53,60 +63,76 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   const activeRoom = property.rooms.find((r) => r.id === inspection.activeRoomId) ?? null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <div
-        role="note"
-        className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900"
-        data-testid="demo-banner"
-      >
-        <strong>TEST / DEMO MODE</strong> — Westbrook Residence is fictional. Do not enter real tenant or property data.{" "}
+    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-4 sm:px-6">
+      <p role="note" className="no-print mb-3 text-xs text-pencil" data-testid="demo-banner">
+        <strong className="font-semibold text-graphite">Demo mode.</strong> Westbrook Residence is fictional; don&apos;t
+        enter real tenant or property data.{" "}
         {mode === "cloud"
           ? "Inspection state is saved to your account and syncs across your devices."
-          : "LOCAL MODE: Supabase isn't configured, so state is local to this tab and resets on reload."}
-      </div>
+          : "Local mode: Supabase isn't configured, so state lives in this tab and resets on reload."}
+      </p>
+
+      <TitleBlock property={property} inspection={inspection} />
 
       {cloud ? (
-        <AccountBar
-          email={cloud.email}
-          initialName={cloud.displayName}
-          userId={cloud.userId}
-          isDemo={cloud.isDemo}
-          sync={sync}
-        />
+        <div className="no-print">
+          <AccountBar email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} sync={sync} />
+        </div>
       ) : null}
 
-      <header className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">SiteScribe</h1>
-          <p className="text-sm text-gray-600">
-            {property.name} · {property.addressLabel} · {inspection.type.replace("_", "-")} inspection ·{" "}
-            <span data-testid="inspection-status">{inspection.status.replaceAll("_", " ")}</span>
-          </p>
-        </div>
-        <p className="text-xs text-gray-500" data-testid="edge-mcp-tools">
-          Edge MCP tools registered: {toolNames.length ? toolNames.join(", ") : "none yet"}
-        </p>
-      </header>
-
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <div className="space-y-6">
+      <div className="mt-5 grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <aside className="no-print space-y-5 lg:sticky lg:top-4 lg:self-start">
           <AveryPanel />
-          <ActivityLog entries={activity} />
-        </div>
+          <CaptionsPanel />
+          <ActivityLog entries={activity} toolNames={toolNames} />
+        </aside>
 
-        <div className="space-y-6">
-          <InspectionStatusBar property={property} inspection={inspection} />
-          <FloorPlan property={property} inspection={inspection} />
-          <RoomSelector property={property} inspection={inspection} />
-          {activeRoom ? (
-            <ManualControls room={activeRoom} inspection={inspection} />
+        <main className="min-w-0 space-y-5">
+          <div className="no-print flex items-end justify-between gap-4 border-b border-draft">
+            <div role="tablist" aria-label="View" className="flex gap-1">
+              {(["inspect", "report"] as const).map((v) => (
+                <button
+                  key={v}
+                  role="tab"
+                  type="button"
+                  aria-selected={view === v}
+                  onClick={() => setView(v)}
+                  data-testid={`view-${v}`}
+                  className={`font-drafted -mb-px rounded-t-md border px-4 py-2 text-sm font-semibold transition-colors ${
+                    view === v ? "border-draft border-b-sheet bg-sheet text-graphite" : "border-transparent text-pencil hover:text-graphite"
+                  }`}
+                >
+                  {v === "inspect" ? "Inspect" : "Report"}
+                </button>
+              ))}
+            </div>
+            <span className="pb-2 text-xs text-pencil">
+              Status: <span data-testid="inspection-status" className="font-semibold text-graphite">{inspection.status.replaceAll("_", " ")}</span>
+            </span>
+          </div>
+
+          {view === "inspect" ? (
+            <>
+              <InspectionStatusBar property={property} inspection={inspection} />
+              <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <FloorPlan property={property} inspection={inspection} />
+                <div className="space-y-5">
+                  <RoomSelector property={property} inspection={inspection} />
+                  {activeRoom ? (
+                    <ManualControls room={activeRoom} inspection={inspection} />
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-draft bg-sheet p-4 text-sm text-pencil">
+                      Pick a room on the plan, or tell Avery where you&apos;re starting.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <FindingsList property={property} inspection={inspection} />
+            </>
           ) : (
-            <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-600">
-              Select a room (by clicking or by asking Avery) to see its checklist and record findings.
-            </p>
+            <ReportView property={property} inspection={inspection} />
           )}
-          <FindingsList property={property} inspection={inspection} />
-        </div>
+        </main>
       </div>
     </div>
   );

@@ -1,0 +1,146 @@
+import { getProgress } from "./operations";
+import { SEVERITIES } from "./schemas";
+import type { AuditEvent, Finding, Inspection, Property, Severity } from "./types";
+
+/**
+ * Inspection report, built ONLY from recorded data (D-033). Deterministic: the same
+ * inspection always produces the same report. Nothing is inferred, scored or invented.
+ */
+
+export type ReportFinding = Pick<Finding, "id" | "description" | "severity" | "recordedBy"> & {
+  roomName: string;
+  itemLabel: string | null;
+  edited: boolean;
+};
+
+export type InspectionReport = {
+  title: string;
+  property: { name: string; addressLabel: string; isFictional: boolean };
+  inspection: { id: string; type: string; status: Inspection["status"]; version: number };
+  approval: Inspection["approval"];
+  isDraft: boolean;
+  progress: { resolved: number; total: number };
+  severityCounts: Record<Severity, number>;
+  summary: string[];
+  rooms: {
+    id: string;
+    name: string;
+    complete: boolean;
+    items: { label: string; status: string; findingIds: string[] }[];
+    findings: ReportFinding[];
+  }[];
+  removedFindings: (ReportFinding & { reason: string; removedBy: string })[];
+  audit: Pick<AuditEvent, "at" | "actor" | "action" | "summary">[];
+  disclaimer: string;
+};
+
+const TYPE_LABEL: Record<Inspection["type"], string> = { move_in: "Move-in", move_out: "Move-out" };
+
+export function buildReport(inspection: Inspection, property: Property): InspectionReport {
+  const progress = getProgress(inspection, property);
+  const toReport = (f: Finding): ReportFinding => {
+    const room = property.rooms.find((r) => r.id === f.roomId);
+    return {
+      id: f.id,
+      description: f.description,
+      severity: f.severity,
+      recordedBy: f.recordedBy,
+      roomName: room?.name ?? f.roomId,
+      itemLabel: room?.checklist.find((c) => c.id === f.checklistItemId)?.label ?? null,
+      edited: Boolean(f.updatedAt),
+    };
+  };
+  const active = inspection.findings.filter((f) => f.status === "active");
+  const severityCounts = Object.fromEntries(SEVERITIES.map((s) => [s, active.filter((f) => f.severity === s).length])) as Record<
+    Severity,
+    number
+  >;
+
+  const rooms = property.rooms.map((room) => {
+    const state = inspection.rooms.find((r) => r.roomId === room.id);
+    const roomFindings = active.filter((f) => f.roomId === room.id);
+    return {
+      id: room.id,
+      name: room.name,
+      complete: progress.rooms.find((r) => r.roomId === room.id)!.complete,
+      items: room.checklist.map((item) => ({
+        label: item.label,
+        status: state?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending",
+        findingIds: roomFindings.filter((f) => f.checklistItemId === item.id).map((f) => f.id),
+      })),
+      findings: roomFindings.map(toReport).sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity)),
+    };
+  });
+
+  return {
+    title: `${TYPE_LABEL[inspection.type]} inspection report: ${property.name}`,
+    property: { name: property.name, addressLabel: property.addressLabel, isFictional: property.isFictional },
+    inspection: { id: inspection.id, type: TYPE_LABEL[inspection.type], status: inspection.status, version: inspection.version },
+    approval: inspection.approval,
+    isDraft: inspection.status !== "approved",
+    progress: { resolved: progress.resolved, total: progress.total },
+    severityCounts,
+    summary: buildSummary(inspection, property, active, severityCounts, progress),
+    rooms,
+    removedFindings: inspection.findings
+      .filter((f) => f.status === "voided" && f.voided)
+      .map((f) => ({ ...toReport(f), reason: f.voided!.reason, removedBy: f.voided!.by })),
+    audit: inspection.auditLog.map(({ at, actor, action, summary }) => ({ at, actor, action, summary })),
+    disclaimer:
+      "All findings are observations reported by the human inspector and recorded with SiteScribe. They are not " +
+      "independently verified and are not a safety, code-compliance or habitability certification. This report " +
+      "does not assign liability or cost responsibility.",
+  };
+}
+
+function buildSummary(
+  inspection: Inspection,
+  property: Property,
+  active: Finding[],
+  counts: Record<Severity, number>,
+  progress: ReturnType<typeof getProgress>,
+): string[] {
+  const lines: string[] = [];
+  const statusText = {
+    not_started: "has not been started",
+    in_progress: "is in progress",
+    ready_for_review: "is ready for human review",
+    approved: "has been approved",
+  }[inspection.status];
+  lines.push(`This ${TYPE_LABEL[inspection.type].toLowerCase()} inspection of ${property.name} ${statusText}.`);
+  lines.push(`${progress.resolved} of ${progress.total} checklist items are resolved.`);
+
+  if (active.length === 0) {
+    lines.push("No findings were reported.");
+  } else {
+    const parts = SEVERITIES.slice()
+      .reverse()
+      .filter((s) => counts[s] > 0)
+      .map((s) => `${counts[s]} ${s}`);
+    lines.push(`The inspector reported ${active.length} finding${active.length === 1 ? "" : "s"}: ${parts.join(", ")}.`);
+    const byRoom = property.rooms
+      .map((r) => ({ name: r.name, n: active.filter((f) => f.roomId === r.id).length }))
+      .filter((r) => r.n > 0)
+      .map((r) => `${r.name} (${r.n})`);
+    lines.push(`Findings by room: ${byRoom.join(", ")}.`);
+    const major = active.filter((f) => f.severity === "major");
+    if (major.length) {
+      lines.push(`Major findings: ${major.map((f) => `${f.description} (${property.rooms.find((r) => r.id === f.roomId)?.name})`).join("; ")}.`);
+    }
+  }
+  const removed = inspection.findings.filter((f) => f.status === "voided").length;
+  if (removed) {
+    lines.push(
+      removed === 1
+        ? "1 finding was removed by the inspector and is listed separately."
+        : `${removed} findings were removed by the inspector and are listed separately.`,
+    );
+  }
+  if (progress.pendingItems.length) {
+    const shown = progress.pendingItems.slice(0, 5).map((p) => `${p.roomName}: ${p.label}`).join("; ");
+    const more = progress.pendingItems.length - 5;
+    lines.push(`Still pending: ${shown}${more > 0 ? `, and ${more} more` : ""}.`);
+  }
+  if (inspection.approval) lines.push(`Approved by ${inspection.approval.approvedBy}.`);
+  return lines;
+}

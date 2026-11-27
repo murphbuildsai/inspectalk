@@ -2,47 +2,44 @@
 
 import type { ActivityEntry } from "@/domain/store";
 
-export function ActivityLog({ entries }: { entries: ActivityEntry[] }) {
+const CHANNEL: Record<ActivityEntry["channel"], { label: string; tone: string }> = {
+  "agent-tool": { label: "Avery tool", tone: "bg-ink-wash text-ink" },
+  "manual-ui": { label: "Manual", tone: "bg-draft-soft text-graphite" },
+  sync: { label: "Synced", tone: "bg-stamp-wash text-stamp" },
+};
+
+/** Every operation (Avery or manual) runs through the same engine; this is its log. */
+export function ActivityLog({ entries, toolNames = [] }: { entries: ActivityEntry[]; toolNames?: string[] }) {
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4">
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Tool &amp; operation activity</h2>
-      <p className="mb-2 text-xs text-gray-500">
-        Every operation, manual or agent, runs through the same inspection engine.
-      </p>
+    <section className="rounded-lg border border-draft bg-sheet p-4">
+      <h2 className="font-drafted text-base font-semibold">Activity</h2>
+      <p className="mb-2 text-xs text-pencil">Avery and the manual controls use the same inspection engine.</p>
+
       {entries.length === 0 ? (
-        <p className="text-sm text-gray-500">No operations yet.</p>
+        <p className="text-sm text-pencil">Nothing yet.</p>
       ) : (
-        <ol className="max-h-80 space-y-1 overflow-y-auto text-xs" data-testid="activity-log">
+        <ol className="max-h-72 space-y-1.5 overflow-y-auto pr-1 text-xs" data-testid="activity-log">
           {entries.map((e) => (
-            <li key={e.id} className="rounded bg-gray-50 px-2 py-1" data-testid="activity-entry">
+            <li key={e.id} className="border-l-2 border-draft pl-2" data-testid="activity-entry">
               <div className="flex items-center gap-2">
-                <span
-                  className={`rounded px-1.5 py-0.5 font-medium ${
-                    e.channel === "agent-tool" ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800"
-                  }`}
-                >
-                  {e.channel === "agent-tool" ? "Avery tool" : "Manual"}
-                </span>
-                <code>{e.operation}</code>
-                <span className={e.ok ? "text-teal-700" : "text-red-700"}>{e.ok ? "ok" : "rejected"}</span>
-                <time className="ml-auto text-gray-400">{e.at.slice(11, 19)}</time>
+                <span className={`rounded px-1.5 py-0.5 font-medium ${CHANNEL[e.channel].tone}`}>{CHANNEL[e.channel].label}</span>
+                <span className="font-medium">{e.operation}</span>
+                <span className={e.ok ? "text-stamp" : "font-semibold text-redline"}>{e.ok ? "ok" : "rejected"}</span>
+                <time className="ml-auto tabular-nums text-pencil">{e.at.slice(11, 19)}</time>
               </div>
-              <p className="mt-0.5 text-gray-600">{e.message}</p>
-              {e.operation !== "getState" ? (
-                <p className="mt-0.5 truncate font-mono text-[10px] text-gray-400">{safeJson(e.args)}</p>
-              ) : null}
+              <p className="mt-0.5 text-pencil">{e.message}</p>
             </li>
           ))}
         </ol>
       )}
+
+      <details className="mt-3 text-xs text-pencil">
+        <summary className="cursor-pointer select-none">What Avery can do ({toolNames.length} tools)</summary>
+        <p className="mt-1 leading-relaxed" data-testid="edge-mcp-tools">
+          {toolNames.length ? toolNames.join(", ") : "Registering…"}. She can't approve reports, reopen locked inspections or
+          delete anything.
+        </p>
+      </details>
     </section>
   );
-}
-
-function safeJson(value: unknown): string {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return "[unserializable]";
-  }
 }

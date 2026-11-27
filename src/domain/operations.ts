@@ -4,6 +4,7 @@ import {
   RecordFindingInputSchema,
   SEVERITIES,
   SelectRoomInputSchema,
+  ApproveInspectionInputSchema,
   SetChecklistStatusInputSchema,
   SetInspectionStatusInputSchema,
   UpdateFindingInputSchema,
@@ -41,6 +42,7 @@ export function createInspection(property: Property, ctx: OperationContext): Ins
     type: "move_out",
     status: "not_started",
     activeRoomId: null,
+    approval: null,
     rooms: property.rooms.map((room) => ({
       roomId: room.id,
       checklist: room.checklist.map((item) => ({ itemId: item.id, status: "pending" as const })),
@@ -269,7 +271,7 @@ export function setChecklistStatus(
   next.rooms = withItemStatus(inspection.rooms, room.id, item.id, input.status);
   next.auditLog = [
     ...inspection.auditLog,
-    audit(next, ctx, "checklist_status_set", `${room.name} · ${item.label}: ${current} → ${input.status}`, room.id, null, {
+    audit(next, ctx, "checklist_status_set", `${room.name}, ${item.label}: ${current} → ${input.status}`, room.id, null, {
       checklistItemId: item.id,
       from: current,
       to: input.status,
@@ -417,6 +419,40 @@ export function setInspectionStatus(
     inspection: next,
     value: { status: target, changed: true },
     message: target === "ready_for_review" ? "Inspection marked ready for review and locked for editing." : "Inspection reopened.",
+  };
+}
+
+/**
+ * Final human approval of the report. Inspector only (Avery has no tool for it), only from
+ * ready_for_review, permanent: an approved inspection can never change again.
+ */
+export function approveInspection(
+  inspection: Inspection,
+  _property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ approvedBy: string; approvedAt: string }> {
+  const parsed = ApproveInspectionInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  if (ctx.actor !== "inspector") return fail("TRANSITION_NOT_ALLOWED", "Only a human can approve an inspection report.");
+  if (inspection.status === "approved") return fail("INSPECTION_LOCKED", "This inspection is already approved.");
+  if (inspection.status !== "ready_for_review") {
+    return fail("NOT_READY", "Mark the inspection ready for review before approving the report.");
+  }
+
+  const approvedBy = normalizeWhitespace(parsed.data.approverName);
+  const next = bump(inspection);
+  next.status = "approved";
+  next.approval = { approvedBy, approvedAt: ctx.now };
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "report_approved", `Report approved by ${approvedBy}`, null, null, { approvedBy }),
+  ];
+  return {
+    ok: true,
+    inspection: next,
+    value: { approvedBy, approvedAt: ctx.now },
+    message: `Report approved by ${approvedBy}. The inspection is now permanently locked.`,
   };
 }
 

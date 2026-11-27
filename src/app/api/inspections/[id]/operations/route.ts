@@ -29,7 +29,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   try {
-    const response = await applyInspectionOperation(auth.supabase, id, parsed.data);
+    let approverName: string | undefined;
+    if (parsed.data.op === "approveInspection") {
+      const { data: profile } = await auth.supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", auth.user.id)
+        .maybeSingle<{ display_name: string | null }>();
+      approverName = (profile?.display_name ?? auth.user.email ?? "").slice(0, 60) || undefined;
+    }
+    const response = await applyInspectionOperation(auth.supabase, id, parsed.data, undefined, { approverName });
     return NextResponse.json(response, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ kind: "error", code: "INTERNAL_ERROR", message: "Unexpected server error." }, { status: 500 });

@@ -13,13 +13,13 @@ test.beforeEach(async ({ page }) => {
 
 test("shows heading, demo-mode banner and disabled live session", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "SiteScribe" })).toBeVisible();
-  await expect(page.getByTestId("demo-banner")).toContainText("TEST / DEMO MODE");
+  await expect(page.getByTestId("demo-banner")).toContainText("Demo mode");
   await expect(page.getByTestId("session-status")).toHaveText(/Not connected/);
   await expect(page.getByTestId("start-session")).toBeDisabled();
 });
 
 test("runs in local mode without Supabase (no account bar, local banner)", async ({ page }) => {
-  await expect(page.getByTestId("demo-banner")).toContainText("LOCAL MODE");
+  await expect(page.getByTestId("demo-banner")).toContainText("Local mode");
   await expect(page.getByTestId("account-bar")).toHaveCount(0);
 });
 

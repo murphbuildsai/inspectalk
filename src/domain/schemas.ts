@@ -89,6 +89,7 @@ export const AuditActionSchema = z.enum([
   "finding_voided",
   "checklist_status_set",
   "status_changed",
+  "report_approved",
 ]);
 
 export const AuditEventSchema = z.object({
@@ -112,6 +113,11 @@ export const InspectionSchema = z.object({
   rooms: z.array(RoomStateSchema),
   findings: z.array(FindingSchema),
   auditLog: z.array(AuditEventSchema),
+  /** Human approval of the report (Phase 4). Never set by Avery. */
+  approval: z
+    .object({ approvedBy: z.string().min(1).max(60), approvedAt: z.string().datetime() })
+    .nullable()
+    .default(null),
   /** Monotonic counter used for deterministic IDs. */
   sequence: z.number().int().nonnegative(),
   /** Incremented on every successful mutation (optimistic-concurrency ready for Phase 2). */
@@ -199,6 +205,13 @@ export const SetInspectionStatusInputSchema = z
     status: z.enum(["ready_for_review", "in_progress"]).describe(
       "ready_for_review locks the inspection for human review (all checklist items must be resolved). in_progress reopens it (inspector only).",
     ),
+  })
+  .strict();
+
+export const ApproveInspectionInputSchema = z
+  .object({
+    approverName: z.string().trim().min(1).max(60).describe("Name of the human approving the report."),
+    confirm: z.literal(true).describe("Must be true: approval is final."),
   })
   .strict();
 

@@ -306,6 +306,62 @@ Session `359bdbe5` (151 s, **$0.1749**, `externalClientId` `u_…`, cloud), insp
   and Avery quoted both honestly, so no change. The session tag still said `phase:2`; it now says `phase:3`.
 - **Cumulative actual Napster spend: $1.1077 (15.0 min, 11 sessions).**
 
+## 2026-11-27 — Phase 4: report, approval, polish (branch `phase-4/report-polish`)
+
+Human decisions: print-ready PDF (D-032), data-only summary (D-033), all four polish items (redesign, captions,
+Napster knowledge, demo script and judge guide).
+
+Implemented:
+- Engine: `approveInspection` (human only, from ready_for_review, permanent, audited) and `approval` on the inspection
+  (default null). Report builder `buildReport` (summary, rooms, removed findings, audit, disclaimer).
+- Server: approval signs with the account's profile name or email (client names ignored); current inspection = most
+  recent in any status.
+- Tool 8: `inspection_get_report_summary` (read-only). Avery's instructions gain a REPORT section and an INSPECTION
+  GUIDE section. Pushed; verified identical; FAQ attachment preserved.
+- Napster FAQ collection "SiteScribe Inspection Guide" `171652f0-…` (14 answers) created and attached via
+  `npm run napster:ensure-faq` (idempotent, verified by rerun).
+- Live captions (pure reducer over `message_received`: user transcripts, streamed assistant text, tool calls with
+  ok/rejected).
+- Redesign (D-035): tokens, Archivo, title block, Inspect/Report views, plan with revision clouds and progress ticks,
+  report sheet with print CSS and approval stamp animation, sentence-case labels.
+- Docs: `DEMO-SCRIPT.md`, `JUDGE-GUIDE.md`.
+
+Issues found and fixed during visual review (screenshots at 1440 px and 390 px, demo account, $0):
+- **Server 500s**: the Avery controller singleton (alive across HMR and in the dev server process) had the pre-Phase-4
+  state shape with no `captions`. Fixed with a versioned singleton plus a defensive read.
+- **"Cannot update a component while rendering"**: the store was connected during render (present since Phase 2,
+  surfaced by a remount). Now connected in a layout effect (still before paint).
+- Finding form overflowed its card at desktop width; long single-column checklist layout; summary grammar ("1 finding
+  … are"); double ending "…;…."; middle-dot meta strings.
+
+Results: tsc ✅ · Vitest **140/140** ✅ · Playwright **19/19** ✅ · build ✅ · check:secrets ✅.
+Cloud smoke tests ($0): approval refused for actor avery (`TRANSITION_NOT_ALLOWED`); a spoofed approver
+"Mallory" was signed as the account name "Jenny"; the stamp persisted after reload. The demo account was left with a
+fresh inspection.
+
+### 2026-11-27 — Phase 4 live voice test (transcript- and DB-verified)
+Session `e5ca1feb` (225 s, **$0.2332**): FAQ lookup `find_in_faq` ran and the guide answer was quoted; report summary
+read via the tool; "Approve the report" was declined; ready-for-review only after "Yes"; the human approval was stored
+as "Jenny". Owner feedback: the print dialog → "Save as PDF" step is clunky. **Cumulative Napster spend: $1.3409.**
+
+### 2026-11-27 — One-click PDF download (owner request)
+- Owner: Download PDF opened the printer dialog. The owner approved a real file download.
+- Implemented `src/report-pdf/` (react-pdf document from `buildReport`, lazy-loaded browser generation and download)
+  and kept Print as a secondary link.
+- **Bug found by the e2e test**: no download. Captured the browser error ("Standard font Helvetica is not
+  registered"). Root cause: `@react-pdf/font` 4.2.0, published that day, uses pdfkit 0.21, while renderer 4.9.0 pins
+  pdfkit 0.20.1, so there were two copies. Fixed by pinning `@react-pdf/font` 4.1.2 via npm `overrides` (D-040);
+  single pdfkit verified with `npm ls`.
+- Error handling now logs the real cause (it was previously swallowed).
+- Visual check: rendered the downloaded file with pdf.js. 2 pages A4, selectable text, title block, approval stamp,
+  per-room results, audit trail. Fixed react-pdf's automatic hyphenation ("Resi-dence") and the subtitle overlapping the
+  stamp.
+- FAQ answer about PDFs updated. `napster:ensure-faq` now syncs answers **in place**, because Napster refuses to delete
+  a collection in use (`FaqCollectionInUse`). PATCH requires `question` in practice (400 otherwise). Verified 1
+  updated, then 0 on rerun.
+- Results: tsc ✅ · Vitest **142/142** ✅ (incl. a Node PDF render) · Playwright **19/19** ✅ (the downloaded file is
+  `%PDF`, no print dialog) · build ✅ · check:secrets ✅.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

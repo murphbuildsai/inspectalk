@@ -49,7 +49,7 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-5">
+    <div className="space-y-4 rounded-lg border border-draft bg-sheet p-5">
       <form onSubmit={sendLink} className="space-y-2">
         <label htmlFor="email" className="block text-sm font-medium">
           Email
@@ -61,13 +61,13 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="inspector@yourcompany.com"
-          className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
+          className="w-full rounded-md border border-draft px-3 py-2 text-sm"
           data-testid="login-email"
         />
         <button
           type="submit"
           disabled={status.kind === "busy"}
-          className="w-full rounded bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+          className="w-full rounded-md bg-graphite px-3 py-2 text-sm font-medium text-white hover:bg-graphite/90 disabled:opacity-50"
         >
           Email me a sign-in link
         </button>
@@ -75,15 +75,15 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
 
       {demoEnabled ? (
         <>
-          <div className="flex items-center gap-2 text-xs text-gray-400">
-            <span className="h-px flex-1 bg-gray-200" /> or <span className="h-px flex-1 bg-gray-200" />
+          <div className="flex items-center gap-2 text-xs text-pencil">
+            <span className="h-px flex-1 bg-draft-soft" /> or <span className="h-px flex-1 bg-draft-soft" />
           </div>
           <button
             type="button"
             onClick={() => void useDemo()}
             disabled={status.kind === "busy"}
             data-testid="demo-sign-in"
-            className="w-full rounded bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-600 disabled:opacity-50"
+            className="w-full rounded-md bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-50"
           >
             Try the demo account
           </button>
@@ -91,7 +91,7 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
       ) : null}
 
       {status.message ? (
-        <p role="status" className={`text-sm ${status.kind === "error" ? "text-red-700" : "text-teal-800"}`}>
+        <p role="status" className={`text-sm ${status.kind === "error" ? "text-redline" : "text-stamp"}`}>
           {status.message}
         </p>
       ) : null}

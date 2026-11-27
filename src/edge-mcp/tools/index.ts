@@ -1,4 +1,5 @@
 import type { ToolDescriptor } from "@napster-corp/edge-mcp";
+import { tool as inspectionGetReportSummary } from "./inspection-get-report-summary";
 import { tool as inspectionGetState } from "./inspection-get-state";
 import { tool as inspectionMarkReadyForReview } from "./inspection-mark-ready-for-review";
 import { tool as inspectionRecordFinding } from "./inspection-record-finding";
@@ -20,6 +21,7 @@ export const EXPOSED_TOOLS: readonly ToolDescriptor[] = [
   inspectionVoidFinding,
   inspectionMarkReadyForReview,
   inspectionGetState,
+  inspectionGetReportSummary,
 ];
 
 export function registerTools(signal: AbortSignal): void {
