@@ -470,7 +470,14 @@ the full photo scope and 24-hour deletion for demo photos.
   marked the finding "corrected"; photo ops no longer set `updatedAt`.
 - D-059 demo photos deleted after 24 hours.
 - Results: tsc ✅ · Vitest **164/164** ✅ · Playwright **25/25** ✅ · build ✅ · check:secrets ✅.
-- Pending: migration 0003, deploy, and the owner's phone test PH-1 to PH-5.
+- Merged to main (a46a5ef), deployed to production. Owner ran migration 0003.
+- **Live phone test, session `8d239224` (85 s, $0.1166, production, cloud mode)** — verified from Napster's transcript and the
+  database: Avery recorded `fnd-0008` "cracked vanity sink" by voice; the owner added a photo from the phone during the live
+  session (`photo_added` 22:25:33, stored in the private bucket); the call stayed connected afterwards (the owner spoke
+  and Avery answered); the voice caption request called `inspection_caption_photo` → `ok:true, changed:false` because
+  the requested caption matched the default. Session client id `u_48J7…` matches local, so the identity sync works.
+  PH-1 ✅ · PH-2 ✅ (phone model not recorded) · PH-3 tool path ✅ live, a caption *change* only verified in automated
+  tests · PH-4 PDF owner-reported, not checked by Claude · PH-5 privacy not yet tested. Total spend: 15 sessions, $1.749.
 
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
