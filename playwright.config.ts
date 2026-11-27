@@ -18,9 +18,14 @@ export default defineConfig({
     url: "http://localhost:3100",
     reuseExistingServer: false,
     timeout: 300_000,
+    // Force LOCAL MODE: no Napster key, no Supabase (empty values win over .env.local),
+    // so automated tests can never spend credits or touch the real database.
     env: {
       SITESCRIBE_LIVE_SESSIONS_ENABLED: "false",
       NAPSTER_API_KEY: "",
+      NEXT_PUBLIC_SUPABASE_URL: "",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+      SUPABASE_SECRET_KEY: "",
     },
   },
 });

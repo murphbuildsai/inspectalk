@@ -22,4 +22,8 @@
 | D-019 | 2026-11-26 | Checklist status tool (`inspection_set_checklist_status` + manual control) deferred to Phase 3 | Keep Phase 1 to the three approved tools | **Owner** |
 | D-020 | 2026-11-26 | Instructions explicitly list what Avery cannot change and forbid "marked/completed" language without a tool result | Run 3: Avery claimed checklist effects that never happened | **Owner** approved |
 | D-021 | 2026-11-26 | Findings are recorded only in the active room (`ROOM_NOT_ACTIVE` otherwise); Avery selects a named room first and names the room when confirming | Run 4 recorded a "bathroom" finding in the bedroom. Ties every finding to what is visible on screen | **Owner** approved |
+| D-022 | 2026-11-26 | Phase 2 database: **hosted Supabase** (free tier) | No Docker on the dev PC; the same project works for the Vercel deploy | **Owner** |
+| D-023 | 2026-11-26 | Sign-in: **Supabase Auth email magic link + seeded demo account** (one-click demo sign-in for judges) | Low friction for judges; real users get their own identity | **Owner** |
+| D-024 | 2026-11-26 | Storage: **inspection aggregate (JSONB) + version** (optimistic concurrency) + append-only `audit_events` | Keeps the pure engine unchanged; fastest path. Normalize later if reports need it | **Owner** |
+| D-025 | 2026-11-26 | Cross-device: **live sync via Supabase Realtime** on the inspection row | A phone and laptop stay in sync during an inspection | **Owner** |
 | D-017 | 2026-11-26 | Playwright runs against `next build && next start` on :3100 | Next 16 allows only one `next dev` per project, so e2e can't run while the owner's dev server is up | Claude |

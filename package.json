@@ -20,11 +20,16 @@
     "napster:companions": "node --env-file-if-exists=.env.local --import tsx scripts/napster/list-companions.ts",
     "napster:ensure-agent": "node --env-file-if-exists=.env.local --import tsx scripts/napster/ensure-agent.ts",
     "napster:sessions": "node --env-file-if-exists=.env.local --import tsx scripts/napster/list-sessions.ts",
-    "napster:session": "node --env-file-if-exists=.env.local --import tsx scripts/napster/inspect-session.ts"
+    "napster:session": "node --env-file-if-exists=.env.local --import tsx scripts/napster/inspect-session.ts",
+    "supabase:seed-demo": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/seed-demo.ts",
+    "supabase:check": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/check.ts",
+    "supabase:isolation-test": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/isolation-test.ts"
   },
   "dependencies": {
     "@napster-corp/edge-mcp": "0.3.0",
     "@reduxjs/toolkit": "2.15.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
     "@touchcastllc/napster-companion-api": "2.0.0",
     "next": "16.4.6",
     "react": "19.3.1",

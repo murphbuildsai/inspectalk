@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 /**
  * Integration test against the REAL @napster-corp/edge-mcp polyfill (no network,
  * no Napster account): registers SiteScribe's surface on document.modelContext and
@@ -53,7 +53,7 @@ describe("Edge MCP registration", () => {
 
   it("exposes the inspection resource", async () => {
     expect(document.modelContext.getResources().map((r) => r.uri)).toContain("state://inspection");
-    inspectionService.selectRoom({ roomId: "bathroom" }, "inspector", "manual-ui");
+    await inspectionService.selectRoom({ roomId: "bathroom" }, "inspector", "manual-ui");
     const value = (await document.modelContext.readResource("state://inspection")) as { activeRoom: { id: string } };
     expect(value.activeRoom.id).toBe("bathroom");
   });
@@ -98,7 +98,7 @@ describe("resource push policy", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(pushes).toHaveLength(0);
 
-    inspectionService.selectRoom({ roomId: "bedroom" }, "inspector", "manual-ui");
+    await inspectionService.selectRoom({ roomId: "bedroom" }, "inspector", "manual-ui");
     await vi.waitFor(() => expect(pushes).toHaveLength(1));
     expect(pushes[0]).toMatchObject({ activeRoom: { id: "bedroom" }, findings: [{ description: "Scratched cabinet door" }] });
     unsubscribe();
@@ -106,13 +106,13 @@ describe("resource push policy", () => {
 });
 
 describe("tool execution drives the real inspection engine", () => {
-  it("'Let's inspect the kitchen' → inspection_select_room selects the kitchen", async () => {
+  it("'Let's inspect the kitchen' â†’ inspection_select_room selects the kitchen", async () => {
     const res = await call("inspection_select_room", { roomId: "kitchen" });
     expect(res).toMatchObject({ ok: true, result: { roomId: "kitchen" } });
     expect(inspectionService.getState().inspection.activeRoomId).toBe("kitchen");
   });
 
-  it("'Record a scratched cabinet door as minor damage' → structured finding", async () => {
+  it("'Record a scratched cabinet door as minor damage' â†’ structured finding", async () => {
     await call("inspection_select_room", { roomId: "kitchen" });
     const res = await call("inspection_record_finding", {
       description: "Scratched cabinet door",
@@ -173,8 +173,8 @@ describe("tool execution drives the real inspection engine", () => {
   });
 
   it("manual UI and agent tool produce identical findings through the same engine", async () => {
-    inspectionService.selectRoom({ roomId: "kitchen" }, "inspector", "manual-ui");
-    inspectionService.recordFinding({ roomId: "kitchen", description: "Cracked tile", severity: "moderate" }, "inspector", "manual-ui");
+    await inspectionService.selectRoom({ roomId: "kitchen" }, "inspector", "manual-ui");
+    await inspectionService.recordFinding({ roomId: "kitchen", description: "Cracked tile", severity: "moderate" }, "inspector", "manual-ui");
     await call("inspection_select_room", { roomId: "bedroom" });
     await call("inspection_record_finding", { roomId: "bedroom", description: "Cracked tile", severity: "moderate" });
     const [manual, agent] = inspectionService.getState().inspection.findings;
@@ -191,7 +191,7 @@ describe("tool execution drives the real inspection engine", () => {
   });
 
   it("get_state returns the authoritative snapshot", async () => {
-    inspectionService.selectRoom({ roomId: "living-room" }, "inspector", "manual-ui");
+    await inspectionService.selectRoom({ roomId: "living-room" }, "inspector", "manual-ui");
     const res = await call("inspection_get_state", {});
     expect(res).toMatchObject({ ok: true, state: { activeRoom: { id: "living-room" } } });
   });

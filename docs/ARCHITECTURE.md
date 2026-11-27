@@ -47,11 +47,38 @@ Browser (Next.js client)                                       Server (Next.js r
    Avery learns about her own changes from the tool result (D-015).
 6. The tool returns `{ok:true, result:{findingId,...}}` (or `{ok:false,error,...}`) to Avery, who confirms aloud.
 
-## State and persistence
+## State and persistence (Phase 2)
 
-Phase 1 keeps inspection state **in memory in the browser tab** (it resets on reload). `Inspection.version`
-and deterministic IDs prepare for Phase 2 Supabase persistence (optimistic concurrency, server-authoritative
-writes). Conversational memory (Napster `externalClientId`) is **not** the inspection record.
+Two modes, decided by whether `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set:
+
+| | Local mode (no Supabase) | Cloud mode (Supabase configured) |
+|---|---|---|
+| Auth | none | Supabase Auth: magic link + demo account (D-023); `src/proxy.ts` refreshes the session and redirects signed-out pages to `/login` |
+| Engine runs | in the tab (`LocalBackend`) | **on the server** (`HttpBackend` → `POST /api/inspections/{id}/operations`) |
+| Storage | tab memory | `inspections` row: JSONB aggregate + `version` (D-024) and append-only `audit_events` |
+| Cross-device | — | Supabase Realtime on the inspection row (D-025), RLS-filtered |
+| Napster memory id | `sitescribe-test-inspector-01` | `u_` + HMAC-SHA256(user id), plus profile name in `externalClientProfile` |
+| Spend limit | in-process guard | in-process guard **plus** Postgres `reserve_session_slot()` (per-user daily cap, 5 s interval) |
+
+**Write path (cloud):** `InspectionStore.run()` serializes operations, then `HttpBackend.apply()` sends
+`{op, input, actor, expectedVersion}`. The server loads the row (RLS), runs the *same* `applyOperation()` →
+`operations.ts`, and persists with `apply_inspection_change()`: compare-and-swap on `version` plus audit events
+in one transaction. On a version mismatch it returns `conflict` with the current state; the store adopts it and
+retries once. Domain failures and no-op successes write nothing.
+
+**Tables** (`supabase/migrations/0001_phase2_persistence.sql`): `profiles` (auto-created by trigger),
+`properties` (Westbrook seeded), `inspections`, `audit_events`, `session_usage`. RLS is on for all of them.
+Users can read their own rows and insert their own inspections. There's no direct UPDATE/DELETE on inspections,
+no write access to `session_usage`, and mutations go only through `SECURITY DEFINER` functions with a fixed
+`search_path` that check `auth.uid()`.
+
+**SSR safety:** the client store is a browser singleton. The server render uses the inspection passed in props
+(`useSyncExternalStore` server snapshot) and never mutates the singleton, so there's no cross-request leakage.
+
+**Known trust boundary:** `actor` (`inspector` / `avery`) is asserted by the client. It is a label for the
+audit trail, not an authorization control. Authorization is the user's identity plus RLS.
+
+Conversational memory (Napster `externalClientId`) is **not** the inspection record.
 
 ## Security model (Phase 1)
 
@@ -70,12 +97,11 @@ writes). Conversational memory (Napster `externalClientId`) is **not** the inspe
 
 ## Required before public deployment (not done in Phase 1)
 
-1. **Real authentication** (e.g. Supabase Auth) on `/api/napster/session`. Remove the localhost-only gate only
-   after auth exists.
-2. **Per-user memory identity**: `deriveExternalClientId(authUserId, SITESCRIBE_IDENTITY_SECRET)` (HMAC, 32 chars),
-   never client-supplied.
-3. **Durable rate limiting and quotas** (per user and per IP, daily minutes budget) in a shared store
-   (Upstash/Redis or Supabase). The in-memory guard does not work across serverless instances.
+1. ✅ (Phase 2) **Real authentication** on `/api/napster/session` in cloud mode. Still to do at deploy: remove the
+   localhost-only gate, and make cloud mode mandatory in production (refuse local mode when `VERCEL` is set).
+2. ✅ (Phase 2) **Per-user memory identity** via `deriveExternalClientId` (HMAC, 32 chars), never client-supplied.
+3. ◐ (Phase 2) **Durable per-user quota** in Postgres (`reserve_session_slot`). Still to do: a per-IP limit for the
+   demo account and for magic-link requests (Supabase's built-in email rate limit applies meanwhile).
 4. **Server-side session registry** so the auto-end timer and DELETE survive serverless cold starts. Alternative: a
    scheduled job that ends sessions over budget using `GET /public/sessions` and `DELETE /public/connections/{id}`.
 5. Napster **webhooks** (signature-verified) for session-ended accounting.

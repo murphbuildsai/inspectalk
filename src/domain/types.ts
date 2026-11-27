@@ -38,7 +38,9 @@ export type OperationErrorCode =
   | "UNKNOWN_CHECKLIST_ITEM"
   | "NO_ACTIVE_ROOM"
   | "ROOM_NOT_ACTIVE"
-  | "INSPECTION_LOCKED";
+  | "INSPECTION_LOCKED"
+  | "UNAVAILABLE"
+  | "CONFLICT";
 
 export type OperationSuccess<T> = {
   ok: true;

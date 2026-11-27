@@ -13,7 +13,7 @@ export const tool: ToolDescriptor = {
   inputSchema: toInputSchema(SelectRoomInputSchema),
   annotations: { idempotentHint: true }, // reversible write; selecting the same room twice is a no-op
   async execute(input) {
-    const result = inspectionService.selectRoom(input, "avery", "agent-tool");
+    const result = await inspectionService.selectRoom(input, "avery", "agent-tool");
     return toToolResult(result, (v) => ({ roomId: v.room.id, roomName: v.room.name, changed: v.changed }));
   },
 };

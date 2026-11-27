@@ -55,14 +55,48 @@ http://localhost:3000 in Chrome/Edge. Each session costs real credits (≈ $0.06
 - **M-10 No claimed effects without a tool**: say "The toilet is fine." Avery must not say she marked or completed it.
   ❌ FAIL in run 3 ("We'll mark the toilet as all good", "the bathroom checklist is complete"). Fixed in
   instructions (D-020). Run 4: owner reports "noted", but the recorded session contains no "fine" statement, so this is
-  ◐ owner-reported, not transcript-verified. Run 5: owner reports "noted" again (session `bfe0ee52`, transcript pending).
+  ◐ owner-reported, not transcript-verified. Run 5: ✅ **transcript-verified** (`bfe0ee52`: "Noted, no issues with the toilet").
 - **M-11 Room mentioned with a finding**: say "Let's start with the bathroom. The closet door is broken, moderate." Avery
   must select the bathroom first, or ask which room is meant (the bathroom has no closet item). ❌ FAIL in run 4 (recorded
   in the bedroom). Fixed by D-021 (engine invariant + instructions). Run 5: owner reports that Avery switched to the
-  bathroom ◐ (owner-reported; transcript pending). The prompt itself was flawed (no closet item in the bathroom). The engine part is
+  bathroom ✅ **transcript-verified** (`bfe0ee52`: select_room(bathroom) called first, and nothing was recorded in the
+  wrong room). The prompt itself was flawed (no closet item in the bathroom). The engine part is
   covered automatically: a `roomId` that differs from the active room is rejected with `ROOM_NOT_ACTIVE`.
 
 After testing: `npm run napster:sessions` to list the sessions with their actual billed cost.
+
+## Phase 2 tests
+
+Automated (no credentials, no credits): store and backend serialization, conflict-retry, unavailable server, and
+the newer-only replace (`store-backend.test.ts`); server service compare-and-swap, stale version, no write on
+domain failure, lost race, sanitized errors, RLS not-found, and first-use creation (`inspection-service.test.ts`, mocked
+Supabase); cloud session identity, HMAC, profile name, daily-limit and identity-secret refusals
+(`session-service.test.ts`); e2e local-mode banner and inspection API 503 without Supabase.
+
+Manual (owner, needs the Supabase project):
+- **P2-1 Setup**: `npm run supabase:check` → all ✓; `npm run supabase:seed-demo` → demo user ready.
+- **P2-2 Sign-in**: `/` redirects to `/login`. The magic link signs in. "Try the demo account" signs in as Demo Inspector.
+  Redirect ✅ and demo sign-in ✅ (automated smoke test). **Magic link: ⏸ deferred by owner (2026-11-27)** after
+  hitting the built-in email limit (about 2/hour). Retest later, ideally with the `token_hash` template.
+- **P2-3 Persistence**: select a room and record a finding, then reload. Both are still there, and the activity log
+  shows server results.
+- **P2-4 Cross-device live sync**: open a second browser or profile signed in as the same user. A change in one
+  appears in the other within about 1 s, and the account bar shows "Live sync on".
+- **P2-5 Isolation**: sign in as a different user. You can't see the first user's inspection.
+  ✅ **PASS (LIVE, automated, 2026-11-27)** via `npm run supabase:isolation-test`: 17/17 checks against the real
+  project. Read isolation covers inspections, audit events, profiles and session usage. Write isolation covers the
+  RPC, direct UPDATE/DELETE, foreign-owner INSERT, profile rename, and quota tamper or reset. The demo row is
+  unchanged. Positive controls pass, and the anonymous client is blocked. The temporary user is deleted with 0
+  rows remaining. Owner approved creating and deleting the test user.
+- **P2-6 Avery in cloud mode** (≈ $0.10): start a session. Avery greets you by your saved name. Tool calls persist
+  (reload to confirm). `napster:session -- <id>` shows `externalClientId` starting with `u_`.
+  First attempt not performed (no session, no reservation). **Retry ✅ PASS (LIVE, 2026-11-27, session `89ed1e08`,
+  $0.0583):** `externalClientId` = `u_` + 30 chars (per-user HMAC); tags `phase:2, mode:cloud`;
+  `inspection_record_finding` ok, persisted as v7 with an `avery:finding_recorded` audit event; the `session_usage` row
+  is linked to the Napster connection; owner confirmed the finding survived a reload. ◐ Greeting by saved name not
+  observed: the first greeting was interrupted by noise and the retry said "Hi, I'm Avery" without the name.
+- **P2-7 Sign-out**: after signing out, `/` redirects to `/login` and the session endpoint returns 401.
+  ◐ owner-reported. The signed-out redirect and the 401 are covered by the automated smoke test.
 
 ## Microphone troubleshooting (free, no session)
 

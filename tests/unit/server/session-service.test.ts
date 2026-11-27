@@ -66,6 +66,45 @@ describe("startSession", () => {
     await expect(startSession()).resolves.toMatchObject({ ok: false, error: { code: "ConcurrentSessionLimitReached" } });
   });
 
+  it("cloud mode: per-user HMAC identity, profile name, and the durable allowance RPC", async () => {
+    vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ token: "tok", connection: { id: "sess_9" } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot" ? 42 : null, error: null }));
+    const { startSession } = await load();
+    const result = await startSession({ kind: "cloud", supabase: { rpc } as never, userId: "user-abc", displayName: "Billy" });
+    expect(result.ok).toBe(true);
+    const body = JSON.parse(String((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body.externalClientId).toMatch(/^u_[A-Za-z0-9_-]{30}$/);
+    expect(body.externalClientId).not.toBe("sitescribe-test-inspector-01");
+    expect(body.externalClientProfile).toMatchObject({ name: "Billy" });
+    expect(rpc).toHaveBeenCalledWith("reserve_session_slot", { p_daily_limit: 20, p_min_interval_seconds: 5 });
+    expect(rpc).toHaveBeenCalledWith("attach_session_connection", { p_usage_id: 42, p_connection_id: "sess_9" });
+  });
+
+  it("cloud mode: refuses (without calling Napster) when the daily allowance is used up", async () => {
+    vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const rpc = vi.fn(async () => ({ data: null, error: null }));
+    const { startSession } = await load();
+    await expect(startSession({ kind: "cloud", supabase: { rpc } as never, userId: "u", displayName: null })).resolves.toMatchObject({
+      ok: false,
+      error: { code: "DAILY_LIMIT", status: 429 },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("cloud mode: refuses when the identity secret is missing", async () => {
+    vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "short");
+    vi.stubGlobal("fetch", vi.fn());
+    const { startSession } = await load();
+    await expect(startSession({ kind: "cloud", supabase: { rpc: vi.fn() } as never, userId: "u", displayName: null })).resolves.toMatchObject({
+      ok: false,
+      error: { code: "IDENTITY_NOT_CONFIGURED" },
+    });
+  });
+
   it("rate-limits back-to-back session creation", async () => {
     vi.stubGlobal("fetch", vi.fn(async () =>
       new Response(JSON.stringify({ token: "t", connection: { id: "c" } }), { status: 200 }),

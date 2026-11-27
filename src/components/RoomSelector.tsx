@@ -18,7 +18,7 @@ export function RoomSelector({ property, inspection }: { property: Property; ins
               role="tab"
               aria-selected={active}
               data-testid={`room-${room.id}`}
-              onClick={() => inspectionService.selectRoom({ roomId: room.id }, "inspector", "manual-ui")}
+              onClick={() => void inspectionService.selectRoom({ roomId: room.id }, "inspector", "manual-ui")}
               className={`rounded-md border px-3 py-2 text-left text-sm transition ${
                 active
                   ? "border-teal-600 bg-teal-50 font-semibold text-teal-900 ring-2 ring-teal-600"

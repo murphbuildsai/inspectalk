@@ -13,9 +13,9 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
 
   const roomState = inspection.rooms.find((r) => r.roomId === room.id);
 
-  function submit(event: React.FormEvent) {
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const result = inspectionService.recordFinding(
+    const result = await inspectionService.recordFinding(
       { roomId: room.id, description, severity, ...(itemId ? { checklistItemId: itemId } : {}) },
       "inspector",
       "manual-ui",
@@ -24,9 +24,9 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
     if (result.ok && !result.value.duplicate) setDescription("");
   }
 
-  function sendInvalidPayload() {
+  async function sendInvalidPayload() {
     // Deliberately invalid: exercises the same validation path agent tool calls use.
-    const result = inspectionService.recordFinding(
+    const result = await inspectionService.recordFinding(
       { roomId: room.id, description: "Test invalid severity", severity: "catastrophic" },
       "inspector",
       "manual-ui",
@@ -57,7 +57,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         })}
       </ul>
 
-      <form onSubmit={submit} className="grid gap-2 sm:grid-cols-[1fr_140px_170px_auto]">
+      <form onSubmit={(e) => void submit(e)} className="grid gap-2 sm:grid-cols-[1fr_140px_170px_auto]">
         <label className="sr-only" htmlFor="finding-description">
           Finding description
         </label>
@@ -114,7 +114,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={sendInvalidPayload}
+          onClick={() => void sendInvalidPayload()}
           data-testid="send-invalid"
           className="text-xs text-gray-500 underline hover:text-gray-800"
         >

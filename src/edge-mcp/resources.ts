@@ -25,7 +25,8 @@ export function registerResources(): () => void {
         const { inspection: current, activity } = inspectionService.getState();
         if (current === last) return;
         last = current;
-        if (activity[0]?.channel === "manual-ui") onChange();
+        // Out-of-band = manual UI or another device (realtime sync). Never Avery's own calls.
+        if (activity[0] && activity[0].channel !== "agent-tool") onChange();
       });
     },
   });

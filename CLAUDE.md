@@ -40,7 +40,10 @@ Playwright 1.65.1 · Node ≥ 20.9 (dev machine: 26.13.1). See `docs/DECISIONS.m
 - `src/services/` — client-side singletons wrapping the engine
 - `src/edge-mcp/` — WebMCP registration: one file per tool in `tools/`, registrar `tools/index.ts`, `resources.ts`
 - `src/napster/` — browser Web SDK session controller
-- `src/server/` — server-only: Napster client, session service, spend/request guards, identity
+- `src/server/` — server-only: Napster client, session service, spend/request guards, identity, `inspections/` (server-authoritative persistence)
+- `src/lib/supabase/` — Supabase clients (server = user-scoped, RLS applies; browser); `src/proxy.ts` refreshes auth
+- `supabase/migrations/` — SQL run in the Supabase SQL editor. Mutations only via SECURITY DEFINER functions that check `auth.uid()`
+- **Never mutate the client `inspectionService` singleton during SSR** (it is module-global on the server)
 - `src/agent/avery.ts` — Avery's instructions/persona (pushed by `npm run napster:ensure-agent -- --update`)
 - `src/app/` — Next.js routes (`/`, `/api/napster/session`, `/api/napster/status`)
 - `scripts/napster/` — local admin scripts (key check, catalog, ensure agent, session usage)

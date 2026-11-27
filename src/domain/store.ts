@@ -1,19 +1,15 @@
-import {
-  createInspection,
-  getInspectionSnapshot,
-  recordFinding,
-  selectRoom,
-} from "./operations";
-import type { Actor, Inspection, OperationResult, Property } from "./types";
+import { LocalBackend, type InspectionBackend, type OperationName } from "./backend";
+import { createInspection, getInspectionSnapshot } from "./operations";
+import type { Actor, Finding, Inspection, OperationResult, Property, Room } from "./types";
 
-export type ActivityChannel = "manual-ui" | "agent-tool";
+export type ActivityChannel = "manual-ui" | "agent-tool" | "sync";
 
 export type ActivityEntry = {
   id: number;
   at: string;
   actor: Actor;
   channel: ActivityChannel;
-  operation: "selectRoom" | "recordFinding" | "getState";
+  operation: OperationName | "getState" | "sync";
   args: unknown;
   ok: boolean;
   message: string;
@@ -23,6 +19,7 @@ export type InspectionStoreState = {
   property: Property;
   inspection: Inspection;
   activity: ActivityEntry[];
+  mode: "local" | "cloud";
 };
 
 type Listener = () => void;
@@ -30,23 +27,29 @@ type Listener = () => void;
 const MAX_ACTIVITY = 100;
 
 /**
- * Framework-free store wrapping the pure operations. One instance is shared by
- * the React UI (via useSyncExternalStore) and the Edge MCP tools, so a manual
- * click and an agent tool call run through the identical function.
+ * Framework-free store shared by the React UI and the Edge MCP tools, so a manual click
+ * and an agent tool call run through the identical path. Operations are executed by an
+ * InspectionBackend (local engine or the server) and are serialized per store so the
+ * agent and the inspector can't race each other's versions.
  */
 export class InspectionStore {
   private state: InspectionStoreState;
   private readonly listeners = new Set<Listener>();
   private activitySeq = 0;
+  private queue: Promise<unknown> = Promise.resolve();
+  private backend: InspectionBackend;
 
   constructor(
     property: Property,
     private readonly clock: () => string = () => new Date().toISOString(),
+    backend?: InspectionBackend,
   ) {
+    this.backend = backend ?? new LocalBackend(property, clock);
     this.state = {
       property,
       inspection: createInspection(property, { actor: "inspector", now: clock() }),
       activity: [],
+      mode: this.backend.mode,
     };
   }
 
@@ -59,22 +62,31 @@ export class InspectionStore {
     };
   };
 
+  /** Switch to a backend + starting inspection (e.g. cloud mode after sign-in). */
+  connect(backend: InspectionBackend, inspection: Inspection) {
+    this.backend = backend;
+    this.state = { ...this.state, inspection, activity: [], mode: backend.mode };
+    this.emit();
+  }
+
   selectRoom(input: unknown, actor: Actor, channel: ActivityChannel) {
-    const result = selectRoom(this.state.inspection, this.state.property, input, {
-      actor,
-      now: this.clock(),
-    });
-    this.commit("selectRoom", input, actor, channel, result);
-    return result;
+    return this.run<{ room: Room; changed: boolean }>("selectRoom", input, actor, channel);
   }
 
   recordFinding(input: unknown, actor: Actor, channel: ActivityChannel) {
-    const result = recordFinding(this.state.inspection, this.state.property, input, {
-      actor,
-      now: this.clock(),
-    });
-    this.commit("recordFinding", input, actor, channel, result);
-    return result;
+    return this.run<{ finding: Finding; duplicate: boolean }>("recordFinding", input, actor, channel);
+  }
+
+  /**
+   * Adopt a newer inspection from elsewhere (another device via realtime, or a reload).
+   * Ignored unless it is strictly newer than what we hold.
+   */
+  replaceInspection(inspection: Inspection, note = "Updated from another device") {
+    const current = this.state.inspection;
+    if (inspection.id === current.id && inspection.version <= current.version) return false;
+    this.state = { ...this.state, inspection };
+    this.log({ operation: "sync", args: { version: inspection.version }, actor: "inspector", channel: "sync", ok: true, message: note });
+    return true;
   }
 
   /** Read-only snapshot for the agent. Logged so the activity panel shows every tool call. */
@@ -89,34 +101,54 @@ export class InspectionStore {
     return getInspectionSnapshot(this.state.inspection, this.state.property);
   }
 
-  /** Test/demo helper: restore a fresh inspection. */
+  /** Test/demo helper: restore a fresh local inspection. */
   reset() {
+    this.backend = new LocalBackend(this.state.property, this.clock);
     this.state = {
       property: this.state.property,
       inspection: createInspection(this.state.property, { actor: "inspector", now: this.clock() }),
       activity: [],
+      mode: "local",
     };
     this.emit();
   }
 
-  private commit<T>(
-    operation: ActivityEntry["operation"],
-    args: unknown,
-    actor: Actor,
-    channel: ActivityChannel,
-    result: OperationResult<T>,
-  ) {
-    const inspection = result.ok ? result.inspection : this.state.inspection;
-    this.state = { ...this.state, inspection };
-    this.log({ operation, args, actor, channel, ok: result.ok, message: result.message });
+  private run<T>(op: OperationName, input: unknown, actor: Actor, channel: ActivityChannel): Promise<OperationResult<T>> {
+    const task = this.queue.then(() => this.execute<T>(op, input, actor, channel));
+    this.queue = task.catch(() => undefined);
+    return task;
+  }
+
+  private async execute<T>(op: OperationName, input: unknown, actor: Actor, channel: ActivityChannel): Promise<OperationResult<T>> {
+    let result: OperationResult<T> | null = null;
+    for (let attempt = 0; attempt < 2 && !result; attempt++) {
+      const current = this.state.inspection;
+      let response;
+      try {
+        response = await this.backend.apply(current, { op, input, actor, expectedVersion: current.version });
+      } catch {
+        response = { kind: "error" as const, code: "UNAVAILABLE", message: "The inspection server could not be reached." };
+      }
+      if (response.kind === "conflict") {
+        // Someone else changed it first: adopt their version, then re-run once against it.
+        this.replaceInspection(response.current, "Refreshed after a concurrent change");
+        continue;
+      }
+      result =
+        response.kind === "error"
+          ? { ok: false, code: "UNAVAILABLE", message: `${response.message} Nothing was saved.` }
+          : (response.result as OperationResult<T>);
+    }
+    result ??= { ok: false, code: "CONFLICT", message: "The inspection kept changing; nothing was saved. Try again." };
+
+    if (result.ok) this.state = { ...this.state, inspection: result.inspection };
+    this.log({ operation: op, args: input, actor, channel, ok: result.ok, message: result.message });
+    return result;
   }
 
   private log(entry: Omit<ActivityEntry, "id" | "at">) {
     this.activitySeq += 1;
-    const activity = [{ ...entry, id: this.activitySeq, at: this.clock() }, ...this.state.activity].slice(
-      0,
-      MAX_ACTIVITY,
-    );
+    const activity = [{ ...entry, id: this.activitySeq, at: this.clock() }, ...this.state.activity].slice(0, MAX_ACTIVITY);
     this.state = { ...this.state, activity };
     this.emit();
   }

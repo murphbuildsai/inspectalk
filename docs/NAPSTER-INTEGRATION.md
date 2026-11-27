@@ -99,6 +99,13 @@ against the real API during Phase 1.
 - Session records expose `cost` (USD, finalized on close), `startedAt`/`closedAt`, `externalClientId`, and
   `/items` with tool calls. Verified live.
 
+## Supabase Realtime note (Phase 2, verified live)
+
+With `@supabase/ssr`'s browser client the session is loaded lazily from cookies. Realtime `postgres_changes`
+subscriptions joined before the session loads use the anon key, and RLS then silently drops every event even
+though the channel reports `SUBSCRIBED`. Always call `auth.getSession()` and then `realtime.setAuth(access_token)`
+before subscribing (`src/components/use-live-sync.ts`).
+
 ## Pricing / spend
 
 The docs publish no per-minute price. The quickstart says $6 of free credit is "roughly 100 minutes", which

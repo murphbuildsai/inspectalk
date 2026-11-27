@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRequest } from "@/server/request-guard";
-import { endSession, startSession } from "@/server/session-service";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { endSession, startSession, type SessionPrincipal } from "@/server/session-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +25,20 @@ export async function POST(request: Request) {
   const check = checkRequest(request.headers, request.url);
   if (!check.ok) return errorResponse(403, check.code, "Request rejected.");
 
-  const result = await startSession();
+  let principal: SessionPrincipal = { kind: "local" };
+  if (isSupabaseConfigured()) {
+    // Cloud mode: billable sessions require a signed-in user (per-user identity + durable limits).
+    const { supabase, user } = await getCurrentUser();
+    if (!supabase || !user) return errorResponse(401, "AUTH_REQUIRED", "Sign in to start a session.");
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle<{ display_name: string | null }>();
+    principal = { kind: "cloud", supabase, userId: user.id, displayName: profile?.display_name ?? null };
+  }
+
+  const result = await startSession(principal);
   if (!result.ok) {
     const { status, code, message, retryAfterSeconds } = result.error;
     return errorResponse(status, code, message, retryAfterSeconds);

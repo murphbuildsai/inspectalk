@@ -18,18 +18,23 @@ const fail = (msg) => {
 };
 const pass = (msg) => console.log(`✓ ${msg}`);
 
-function readKey() {
-  if (process.env.NAPSTER_API_KEY) return process.env.NAPSTER_API_KEY.trim();
+function readEnv(name) {
+  if (process.env[name]) return process.env[name].trim();
   if (!existsSync(".env.local")) return null;
   const line = readFileSync(".env.local", "utf8")
     .split(/\r?\n/)
-    .find((l) => l.startsWith("NAPSTER_API_KEY="));
-  return line ? line.slice("NAPSTER_API_KEY=".length).trim().replace(/^["']|["']$/g, "") : null;
+    .find((l) => l.startsWith(`${name}=`));
+  return line ? line.slice(name.length + 1).trim().replace(/^["']|["']$/g, "") : null;
 }
 
-const key = readKey();
-const realKey = key && !key.startsWith("replace-with") && key.length >= 12 ? key : null;
+// Server-only secrets whose VALUES must never appear in git-visible files or the client bundle.
+const SECRET_NAMES = ["NAPSTER_API_KEY", "SUPABASE_SECRET_KEY", "SITESCRIBE_IDENTITY_SECRET", "SITESCRIBE_DEMO_PASSWORD"];
+const secrets = SECRET_NAMES.map((name) => [name, readEnv(name)])
+  .filter(([, v]) => v && !v.startsWith("replace-with") && v.length >= 12);
+const realKey = secrets.find(([n]) => n === "NAPSTER_API_KEY")?.[1] ?? null;
 if (!realKey) console.log("• No real NAPSTER_API_KEY found locally — value scan limited to pattern checks.");
+console.log(`• Scanning for the values of: ${secrets.map(([n]) => n).join(", ") || "(none set)"}`);
+const leakedName = (content) => secrets.find(([, v]) => content.includes(v))?.[0] ?? null;
 
 // 3. gitignore
 try {
@@ -47,16 +52,20 @@ let trackedHits = 0;
 for (const file of tracked) {
   if (!existsSync(file) || statSync(file).size > 2_000_000) continue;
   const content = readFileSync(file, "utf8");
-  if (realKey && content.includes(realKey)) {
+  const leakedInFile = leakedName(content);
+  if (leakedInFile) {
     trackedHits += 1;
-    fail(`API key value found in non-ignored file: ${file}`);
+    fail(`${leakedInFile} value found in non-ignored file: ${file}`);
   }
-  if (/NEXT_PUBLIC_[A-Z_]*(KEY|SECRET|TOKEN)/.test(content) && !file.endsWith("check-secrets.mjs")) {
+  // The Supabase publishable key is public by design (RLS-protected); everything else is suspicious.
+  const publicLike = content.replaceAll("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+  if (/NEXT_PUBLIC_[A-Z_]*(KEY|SECRET|TOKEN)/.test(publicLike) && !file.endsWith("check-secrets.mjs")) {
     fail(`Suspicious NEXT_PUBLIC_ secret-like variable in ${file}`);
   }
+  if (/sb_secret_[A-Za-z0-9_-]{10,}/.test(content)) fail(`Supabase secret key literal found in ${file}`);
   if (file.startsWith(".env") && file !== ".env.example") fail(`Env file is not ignored: ${file}`);
 }
-if (!trackedHits) pass(`No API key value in ${tracked.length} git-visible files`);
+if (!trackedHits) pass(`No server secret values in ${tracked.length} git-visible files`);
 
 // 1b. client bundle
 const staticDir = path.join(".next", "static");
@@ -72,19 +81,22 @@ if (!existsSync(staticDir)) {
       else if (/\.(js|css|html|json|map)$/.test(entry.name)) {
         files += 1;
         const content = readFileSync(full, "utf8");
-        if (realKey && content.includes(realKey)) {
+        const leaked = leakedName(content);
+        if (leaked) {
           hits += 1;
-          fail(`API key value found in client bundle: ${full}`);
+          fail(`${leaked} value found in client bundle: ${full}`);
         }
-        if (content.includes("NAPSTER_API_KEY")) {
-          hits += 1;
-          fail(`NAPSTER_API_KEY reference found in client bundle: ${full}`);
+        for (const name of SECRET_NAMES) {
+          if (content.includes(name)) {
+            hits += 1;
+            fail(`${name} reference found in client bundle: ${full}`);
+          }
         }
       }
     }
   };
   walk(staticDir);
-  if (!hits) pass(`No API key value or NAPSTER_API_KEY reference in ${files} client bundle files`);
+  if (!hits) pass(`No server secret values or secret env references in ${files} client bundle files`);
 }
 
 if (failures) {

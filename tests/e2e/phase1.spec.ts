@@ -18,6 +18,17 @@ test("shows heading, demo-mode banner and disabled live session", async ({ page 
   await expect(page.getByTestId("start-session")).toBeDisabled();
 });
 
+test("runs in local mode without Supabase (no account bar, local banner)", async ({ page }) => {
+  await expect(page.getByTestId("demo-banner")).toContainText("LOCAL MODE");
+  await expect(page.getByTestId("account-bar")).toHaveCount(0);
+});
+
+test("inspection API requires cloud mode", async ({ request }) => {
+  const res = await request.get("/api/inspections", { headers: { "x-sitescribe-client": "sitescribe-web" } });
+  expect(res.status()).toBe(503);
+  expect((await res.json()).error).toBe("CLOUD_NOT_CONFIGURED");
+});
+
 test("page load and reload never request a session token", async ({ page }) => {
   const sessionRequests: string[] = [];
   page.on("request", (req) => {

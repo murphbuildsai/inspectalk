@@ -31,6 +31,23 @@ npm run napster:ensure-agent -- --companion <companionId> --voice marin   # crea
 `ensure-agent` writes `.napster/agent.json` (gitignored, IDs only). Re-running it reuses the same agent;
 add `--update` to push changed instructions from `src/agent/avery.ts`.
 
+## Phase 2: Supabase (cloud mode)
+
+Without Supabase settings the app runs in **local mode** (no sign-in, state lives only in the tab). To enable
+accounts, persistence and live sync:
+
+1. Create a free project at supabase.com.
+2. Dashboard → **SQL Editor** → paste and run `supabase/migrations/0001_phase2_persistence.sql`.
+3. **Authentication → URL Configuration**: Site URL `http://localhost:3000`; add the redirect URL
+   `http://localhost:3000/auth/callback`.
+4. Add to `.env.local` (see `.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `SUPABASE_SECRET_KEY` (scripts only), `SITESCRIBE_IDENTITY_SECRET` (≥ 32 random chars) and
+   `SITESCRIBE_DEMO_PASSWORD` (≥ 12 chars).
+5. Run `npm run supabase:check`, then `npm run supabase:seed-demo`, then restart `npm run dev`.
+6. Recommended: **Authentication → Emails → Magic Link template**. Set the link to
+   `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email` so links work in any browser.
+   Note that Supabase's built-in email sends only about 2 emails/hour; use the demo account for routine testing.
+
 ## Run
 
 ```powershell

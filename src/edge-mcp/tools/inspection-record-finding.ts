@@ -17,7 +17,7 @@ export const tool: ToolDescriptor = {
   inputSchema: toInputSchema(RecordFindingInputSchema),
   annotations: {}, // reversible write: announce, then run
   async execute(input) {
-    const result = inspectionService.recordFinding(input, "avery", "agent-tool");
+    const result = await inspectionService.recordFinding(input, "avery", "agent-tool");
     return toToolResult(result, (v) => ({
       findingId: v.finding.id,
       roomId: v.finding.roomId,

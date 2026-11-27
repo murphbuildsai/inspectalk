@@ -1,9 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { AVERY_INITIAL_SPEECH } from "@/agent/avery";
 import { resolveAgentId } from "./napster/agent-config";
 import { NapsterApiError, createAgentConnection, deleteConnection, getApiKey } from "./napster/client";
-import { resolvePhase1ExternalClientId } from "./identity";
+import { deriveExternalClientId, resolvePhase1ExternalClientId } from "./identity";
 import { SessionGuard } from "./session-guard";
 import { recordUsageEvent } from "./usage-ledger";
 
@@ -44,7 +45,52 @@ export function liveSessionsEnabled(): boolean {
   return process.env.SITESCRIBE_LIVE_SESSIONS_ENABLED === "true";
 }
 
-export async function startSession(): Promise<
+/**
+ * Who the session is for. Cloud mode: the authenticated user (per-user HMAC memory identity,
+ * profile name, durable daily limit in Postgres). Local mode: the Phase 1 test identity.
+ */
+export type SessionPrincipal =
+  | { kind: "cloud"; supabase: SupabaseClient; userId: string; displayName: string | null }
+  | { kind: "local" };
+
+async function resolveIdentity(principal: SessionPrincipal): Promise<
+  | { ok: true; externalClientId: string; profile: Record<string, unknown>; usageId: number | null }
+  | { ok: false; error: SessionServiceError }
+> {
+  if (principal.kind === "local") {
+    return {
+      ok: true,
+      externalClientId: resolvePhase1ExternalClientId(),
+      profile: { role: "property inspector (test identity)", app: "SiteScribe" },
+      usageId: null,
+    };
+  }
+  const secret = process.env.SITESCRIBE_IDENTITY_SECRET ?? "";
+  if (secret.length < 32) {
+    return { ok: false, error: { status: 503, code: "IDENTITY_NOT_CONFIGURED", message: "SITESCRIBE_IDENTITY_SECRET is missing or too short." } };
+  }
+  const dailyLimit = intFromEnv("SITESCRIBE_DAILY_SESSIONS_PER_USER", 20, 1, 200);
+  const { data, error } = await principal.supabase.rpc("reserve_session_slot", {
+    p_daily_limit: dailyLimit,
+    p_min_interval_seconds: 5,
+  });
+  if (error) return { ok: false, error: { status: 503, code: "USAGE_CHECK_FAILED", message: "Couldn't check your session allowance." } };
+  if (data === null || data === undefined) {
+    return { ok: false, error: { status: 429, code: "DAILY_LIMIT", message: "Session allowance reached for now." } };
+  }
+  return {
+    ok: true,
+    externalClientId: deriveExternalClientId(principal.userId, secret),
+    profile: {
+      role: "property inspector",
+      app: "SiteScribe",
+      ...(principal.displayName ? { name: principal.displayName } : {}),
+    },
+    usageId: Number(data),
+  };
+}
+
+export async function startSession(principal: SessionPrincipal = { kind: "local" }): Promise<
   { ok: true; token: string; sessionRef: string; maxMinutes: number } | { ok: false; error: SessionServiceError }
 > {
   if (!liveSessionsEnabled()) {
@@ -86,14 +132,23 @@ export async function startSession(): Promise<
     };
   }
 
+  const identity = await resolveIdentity(principal);
+  if (!identity.ok) return identity;
+
   try {
     const connection = await createAgentConnection(agentId, {
       channelType: "webrtc",
-      externalClientId: resolvePhase1ExternalClientId(),
-      externalClientProfile: { role: "property inspector (test identity)", app: "SiteScribe" },
+      externalClientId: identity.externalClientId,
+      externalClientProfile: identity.profile,
       initialSpeech: AVERY_INITIAL_SPEECH,
-      tags: { app: "sitescribe", env: "dev", phase: "1" },
+      tags: { app: "sitescribe", env: "dev", phase: "2", mode: principal.kind },
     });
+    if (principal.kind === "cloud" && identity.usageId !== null) {
+      await principal.supabase.rpc("attach_session_connection", {
+        p_usage_id: identity.usageId,
+        p_connection_id: connection.connection.id,
+      });
+    }
 
     const sessionRef = randomUUID();
     const maxMinutes = intFromEnv("SITESCRIBE_MAX_SESSION_MINUTES", 8, 1, 30);

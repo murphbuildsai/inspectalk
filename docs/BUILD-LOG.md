@@ -168,6 +168,106 @@ Observations / issues:
   owner-reported until `npm run napster:session -- bfe0ee52-3641-48a0-b519-1cf6a5cfedb1 --transcript` is checked after
   close.
 
+## 2026-11-26/27 — Phase 2: persistence and identity (branch `phase-2/persistence-auth`)
+
+Human decisions: hosted Supabase (D-022), magic link + demo account (D-023), aggregate + version (D-024),
+live sync (D-025). Owner chose to work on a new branch.
+
+Implemented:
+- Migration `supabase/migrations/0001_phase2_persistence.sql`: tables, RLS, profile trigger, Westbrook seed,
+  `apply_inspection_change` (CAS + audit), `reserve_session_slot` / `attach_session_connection`, and the Realtime
+  publication.
+- Supabase SSR clients, Next 16 `src/proxy.ts`, `/login`, `/auth/callback`, `/api/auth/demo`, `/api/auth/signout`.
+- Server-authoritative `GET/POST /api/inspections` and `POST /api/inspections/{id}/operations`. The store backend is
+  abstracted (`LocalBackend` / `HttpBackend`) and operations are serialized.
+- Live sync hook; account bar (name, new inspection, sign-out, sync status).
+- Session endpoint: auth required in cloud mode, HMAC identity, profile name, durable allowance.
+- Scripts `supabase:check`, `supabase:seed-demo`. The secret scan now also covers the Supabase secret key, identity
+  secret and demo password, and flags secret variable *names* in the client bundle.
+- Caught in review: connecting the store during render would also run in SSR against a module singleton shared
+  across requests (a cross-user leak). Fixed: browser-only connect, plus a props-based server snapshot.
+- Caught by the secret scan: a client error message contained the secret's env-var *name* (not its value).
+  Message reworded.
+
+Results: tsc ✅ · Vitest **103/103** ✅ · Playwright **10/10** ✅ (forced local mode) · build ✅ ·
+check:secrets ✅. Live cloud tests P2-1…P2-7: **pending owner Supabase setup.**
+
+### 2026-11-27 — Supabase live setup and smoke tests
+- Owner created the hosted project and ran the migration. The Phase 2 lines were missing from `.env.local`; with
+  owner approval I appended placeholders and generated the identity secret and demo password locally (never
+  displayed). The owner's pasted Supabase values had been commented out (`# `); I uncommented them and removed my
+  empty duplicates. No values were printed at any point.
+- **P2-1 ✅** `supabase:check`: keys present, 5 tables reachable, Westbrook seeded. `supabase:seed-demo` created
+  `demo@sitescribe.test` (Demo Inspector).
+- **Automated live smoke test** (Playwright against the dev server, demo account, **0 Napster session requests,
+  $0**):
+  - signed-out `/` → `/login` ✅
+  - demo sign-in → account bar "Demo Inspector", cloud banner ✅
+  - agent tool `inspection_record_finding` → `ok:true`, persisted, still present after reload ✅ (P2-3)
+  - server-side `ROOM_NOT_ACTIVE` guard ✅
+  - signed-out `GET /api/inspections` → 401 ✅
+  - ❌ **cross-device sync failed**: both contexts reported `SUBSCRIBED`, yet no UPDATE events arrived.
+- **Root cause and fix:** the SSR browser client loads its cookie session lazily, so the Realtime socket was joined
+  with the anon key, and RLS filtered out every row (a silent failure). `useLiveSync` now calls
+  `auth.getSession()` and `realtime.setAuth(userJwt)` before subscribing, and refreshes it on auth changes.
+- **Re-test:** A→B 850 ms, A→B 868 ms, B→A 872 ms; the activity log shows "Updated from another device"; no console
+  errors. **P2-4 ✅** (automated, two browser contexts).
+- Still manual: P2-2 magic link (real email), P2-5 isolation with a second real account, P2-6 Avery in cloud
+  mode (billable), P2-7 sign-out.
+
+### 2026-11-27 — P2-2 magic link: failed for the owner
+- Symptoms: first "link invalid or expired"; then "Couldn't send the link. Try again in a minute", repeatedly.
+- Analysis:
+  1. **Send failure**: Supabase's built-in SMTP allows about 2 emails/hour per project. Our message ("a minute") was
+     wrong and hid the real error code.
+  2. **Link failure**: the default template uses the PKCE `?code=` flow. It only works in the browser that requested
+     the link, and only once (a mail app's in-app browser, another browser, or an older email all fail).
+- Fixes:
+  - `src/lib/auth-errors.ts` maps Supabase codes (`over_email_send_rate_limit`, `otp_expired`,
+    `pkce_verifier_missing`, …) to clear guidance.
+  - The login form shows the real reason, including fragment-reported errors.
+  - The callback forwards sanitized error codes and still supports `token_hash`, so links can work in any browser.
+- Verified on the dev server: `/auth/callback` with an upstream `otp_expired`, nothing, a bogus `token_hash` and a
+  bogus `code` redirects to `/login?error=` `otp_expired`, `link`, `otp_expired` and `pkce_verifier_missing`
+  respectively. Vitest 107/107.
+- Owner action pending: switch the Magic Link email template to the `token_hash` link (cross-browser), then retest
+  after the hourly email limit resets. **Owner deferred P2-2.**
+
+### 2026-11-27 — P2-5 RLS isolation (owner approved a temporary test user)
+- New repeatable script `npm run supabase:isolation-test`. It creates a temporary user with the secret key, signs in
+  with the publishable key, attacks the demo account's data, runs positive controls, then deletes the temporary user.
+- Result: **17/17 ✓** against the live project; demo inspection unchanged (v6); temporary user deleted, 0 rows left.
+
+### 2026-11-27 — P2-6 / P2-7 owner report vs evidence
+- Owner reported "Both worked" for P2-6 (Avery in cloud mode) and P2-7 (sign-out).
+- **P2-6: no evidence that a cloud session ran.** Napster's newest session is still `bfe0ee52` (01:31, local test
+  identity, tag `phase:1`). `session_usage` has 0 rows: a cloud session always reserves one before calling Napster,
+  so it never reached the server. Dev server reports 0 sessions this process. The demo inspection is unchanged since
+  the 02:51 smoke test (no faucet finding). **Not recorded as passed.**
+- **P2-7:** owner-reported only (sign-out leaves no server-side trace to check).
+- **Bonus verification:** session `bfe0ee52` (run 5) has now closed, and its transcript confirms:
+  - **M-10 ✅** "Noted, no issues with the toilet" (no "marked" or "complete").
+  - **M-11 ✅** On "Let's start with the bathroom. The closet door is broken…", Avery called
+    `inspection_select_room(bathroom)` first and did **not** record the closet finding in any room. Minor: she
+    restated it as "you've reported…" instead of asking, which is acceptable because she didn't claim she'd recorded it.
+  - She also confirmed with the room name ("Recorded in the bathroom: …") per D-021.
+
+### 2026-11-27 — P2-6 Avery in cloud mode ✅ (retry)
+- Session `89ed1e08` (23 s, **$0.0583**): per-user `externalClientId` `u_…` (32 chars), tags `phase:2, mode:cloud`.
+  "The faucet is leaking. Moderate." → `inspection_record_finding` ok → saved by the server as v7 with an audit event.
+  The `session_usage` reservation is linked to this connection. The owner reloaded and the finding persisted.
+- Minor: Avery did not greet by the profile name ("Demo Inspector"). The first greeting was interrupted by
+  background noise, and the second omitted the name. Follow-up: put the name in `initialSpeech` explicitly, not
+  only `externalClientProfile`.
+- **Cumulative actual Napster spend: $0.9328 (12.5 min, 9 sessions).**
+
+### Phase 2 status
+- Done and verified: P2-1 setup ✅, P2-3 persistence ✅, P2-4 cross-device sync ✅ (after the Realtime auth fix),
+  P2-5 RLS isolation ✅ (17/17), P2-6 Avery cloud mode ✅ (name greeting ◐), P2-7 sign-out ◐ (owner-reported; the
+  redirect and 401 are automated).
+- Deferred: P2-2 magic link (built-in email limit; retest with the `token_hash` template).
+- Automated: Vitest 107/107, Playwright 10/10, build ✅, check:secrets ✅.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only
