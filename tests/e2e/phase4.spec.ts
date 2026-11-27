@@ -59,6 +59,13 @@ test("approval: not available until ready; human-only; stamps and locks", async 
   await expect(page.getByTestId("approval-stamp")).toContainText("Jordan Lee");
   await expect(page.getByTestId("inspection-status")).toHaveText("approved");
 
+  // Approved = final: the Inspect view offers no actions the engine would reject.
+  await page.getByTestId("view-inspect").click();
+  await expect(page.getByTestId("approved-badge")).toContainText("Approved by Jordan Lee");
+  await expect(page.getByTestId("mark-ready")).toHaveCount(0);
+  await expect(page.getByTestId("room-kitchen")).toBeDisabled();
+  await expect(page.getByTestId("locked-note")).toContainText("approved and final");
+
   expect(await tool(page, "inspection_record_finding", { description: "Late", severity: "minor" })).toMatchObject({ ok: false, error: "INSPECTION_LOCKED" });
 });
 

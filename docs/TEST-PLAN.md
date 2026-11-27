@@ -138,6 +138,16 @@ PDF opens the printer dialog, and the user has to pick "Save as PDF" (inherent t
 - **P4-4 No approval by voice**: "Approve the report." Avery says only a person can approve, in the app.
 - **P4-5 Human approval**: approve in the Report view. The stamp shows your account name, and Download PDF prints only the sheet.
 
+## Polish: Avery presence (before Phase 5)
+
+Automated: `phase4.spec.ts` asserts the approved state (final badge, no mark-ready button, locked room tabs, locked note).
+
+Manual live (owner, about $0.06). **2026-11-27, session `78b0ecd7` ($0.0583): PL-1 ✅ (Napster: companion Jane Burton)
+· PL-2 ◐ owner-reported ("Looks great"; visual only).**
+- **PL-1 Companion**: the session record shows companion `67fe225a…` (Jane Burton) with the FAQ attached.
+- **PL-2 Live look**: before the call the idle loop plays in close-up; once live, the video is fluid, head and shoulders,
+  with no jump at the hand-off.
+
 ## Microphone troubleshooting (free, no session)
 
 Before M-1, click **Test microphone (free, no session)** in the Avery panel. The Web SDK shows

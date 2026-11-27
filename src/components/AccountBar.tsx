@@ -25,6 +25,7 @@ export function AccountBar({
   const [name, setName] = useState(initialName ?? "");
   const [savedName, setSavedName] = useState(initialName);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   async function saveName(event: React.FormEvent) {
     event.preventDefault();
@@ -76,9 +77,32 @@ export function AccountBar({
           Save
         </button>
       </form>
-      <button type="button" onClick={() => void newInspection()} className="rounded border border-draft px-2 py-1 hover:bg-vellum">
-        New inspection
-      </button>
+      {confirmReset ? (
+        <span className="flex items-center gap-1" data-testid="reset-confirm">
+          {isDemo ? "Start the demo over with a fresh inspection?" : "Start a new inspection?"}
+          <button
+            type="button"
+            onClick={() => void newInspection()}
+            className="rounded-md bg-ink px-2 py-1 font-semibold text-white hover:bg-ink/90"
+            data-testid="reset-yes"
+          >
+            {isDemo ? "Reset" : "Start new"}
+          </button>
+          <button type="button" onClick={() => setConfirmReset(false)} className="rounded-md border border-draft px-2 py-1 hover:bg-vellum">
+            Cancel
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirmReset(true)}
+          title={isDemo ? "Fresh inspection for the next person trying the demo. Earlier ones are kept." : undefined}
+          className={`rounded-md border px-2 py-1 ${isDemo ? "border-ink font-semibold text-ink hover:bg-ink-wash" : "border-draft hover:bg-vellum"}`}
+          data-testid="reset-demo"
+        >
+          {isDemo ? "Reset demo" : "New inspection"}
+        </button>
+      )}
       <button type="button" onClick={() => void signOut()} className="ml-auto rounded-md border border-draft px-2 py-1 hover:bg-vellum">
         Sign out
       </button>

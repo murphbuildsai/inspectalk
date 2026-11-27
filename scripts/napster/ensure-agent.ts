@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import {
   AVERY_AGENT_NAME,
   AVERY_AGENT_TAGS,
+  AVERY_COMPANION,
   AVERY_DEFAULT_VOICE,
   AVERY_INSTRUCTIONS,
   AVERY_TEMPERATURE,
@@ -23,7 +24,8 @@ const flag = (name: string) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const companionId = flag("companion");
+// Default companion comes from src/agent/avery.ts so the agent and the UI media can't drift apart.
+const companionId = flag("companion") ?? AVERY_COMPANION.id;
 const voiceId = flag("voice") ?? AVERY_DEFAULT_VOICE;
 const update = args.includes("--update");
 

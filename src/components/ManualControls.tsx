@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SEVERITIES } from "@/domain/schemas";
+import { isLocked } from "@/domain/status";
 import type { Inspection, Room, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
 
@@ -12,6 +13,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
   const roomState = inspection.rooms.find((r) => r.roomId === room.id);
+  const locked = isLocked(inspection);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -64,7 +66,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
                   <button
                     key={s}
                     type="button"
-                    disabled={status === s || inspection.status === "ready_for_review"}
+                    disabled={status === s || locked}
                     onClick={() => void setItem(item.id, s)}
                     title={`Mark ${s}`}
                     aria-label={`Mark ${item.label} ${s}`}
@@ -80,6 +82,15 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         })}
       </ul>
 
+      {locked ? (
+        <p className="mb-2 text-xs text-pencil" data-testid="locked-note">
+          {inspection.status === "approved"
+            ? "This inspection is approved and final. Start a new inspection to record more."
+            : "Locked for review. Reopen it to make changes."}
+        </p>
+      ) : null}
+      {/* A disabled fieldset disables every control inside the form while locked. */}
+      <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0 disabled:opacity-50">
       <form onSubmit={(e) => void submit(e)} className="grid grid-cols-2 gap-2 [&>input]:col-span-2 [&>button]:col-span-2 sm:[&>button]:col-span-1 sm:[&>button]:col-start-2">
         <label className="sr-only" htmlFor="finding-description">
           Finding description
@@ -133,6 +144,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           Record finding
         </button>
       </form>
+      </fieldset>
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button

@@ -6,6 +6,19 @@
 export const AVERY_AGENT_NAME = "SiteScribe Avery (Phase 1)";
 export const AVERY_AGENT_TAGS = { app: "sitescribe", role: "avery", phase: "1" } as const;
 export const AVERY_DEFAULT_VOICE = "marin";
+
+/**
+ * Avery's face: Napster stock companion "Jane Burton" (has a v2 avatar, D-041). Public CDN
+ * media from GET /public/companions/{id}, used for the idle loop and connecting photo.
+ */
+export const AVERY_COMPANION = {
+  id: "67fe225a-5533-4c43-985c-81c9ccf2bc75",
+  stockName: "Jane Burton",
+  photoUrl:
+    "https://syntheticdatastorageprod-cdn-hpgkdta8a7eehggt.z02.azurefd.net/data/89c53581-368e-461f-8517-53d54179c638/df58628e-cdc0-4e64-b8c2-b1b0410c2587/67fe225a-5533-4c43-985c-81c9ccf2bc75/compressed/f402840689c7c030725882fa678603fb-Reference_Woman_Look.jpeg",
+  idleLoopUrl:
+    "https://syntheticdatastorageprod-cdn-hpgkdta8a7eehggt.z02.azurefd.net/data/89c53581-368e-461f-8517-53d54179c638/df58628e-cdc0-4e64-b8c2-b1b0410c2587/67fe225a-5533-4c43-985c-81c9ccf2bc75/video.mp4",
+} as const;
 export const AVERY_TEMPERATURE = 0.6;
 
 export const AVERY_INSTRUCTIONS = `

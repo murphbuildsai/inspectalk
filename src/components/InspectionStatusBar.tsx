@@ -12,6 +12,7 @@ export function InspectionStatusBar({ property, inspection }: { property: Proper
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const pct = Math.round((progress.resolved / progress.total) * 100);
   const locked = inspection.status === "ready_for_review";
+  const approved = inspection.status === "approved";
 
   async function setStatus(status: "ready_for_review" | "in_progress") {
     const r = await inspectionService.setInspectionStatus({ status }, "inspector", "manual-ui");
@@ -21,7 +22,7 @@ export function InspectionStatusBar({ property, inspection }: { property: Proper
 
   return (
     <section
-      className={`rounded-lg border p-4 ${locked ? "border-ink bg-ink-wash" : "border-draft bg-sheet"}`}
+      className={`rounded-lg border p-4 ${approved ? "border-stamp bg-stamp-wash" : locked ? "border-ink bg-ink-wash" : "border-draft bg-sheet"}`}
       data-testid="status-bar"
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -37,7 +38,11 @@ export function InspectionStatusBar({ property, inspection }: { property: Proper
           </div>
         </div>
 
-        {locked ? (
+        {approved ? (
+          <span className="rounded bg-stamp px-2 py-1 text-xs font-semibold text-white" data-testid="approved-badge">
+            Approved{inspection.approval ? ` by ${inspection.approval.approvedBy}` : ""}. Final and locked.
+          </span>
+        ) : locked ? (
           <>
             <span className="rounded bg-ink px-2 py-1 text-xs font-semibold text-white" data-testid="locked-badge">
               Ready for review, locked

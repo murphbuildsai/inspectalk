@@ -362,6 +362,23 @@ as "Jenny". Owner feedback: the print dialog → "Save as PDF" step is clunky. *
 - Results: tsc ✅ · Vitest **142/142** ✅ (incl. a Node PDF render) · Playwright **19/19** ✅ (the downloaded file is
   `%PDF`, no print dialog) · build ✅ · check:secrets ✅.
 
+## 2026-11-27 — Polish before Phase 5 (branch `polish/avery-presence`)
+Owner asked for a more beautiful dashboard, a close-up of Avery, and the fluid motion seen on Napster's companion
+pages. Research: the SDK crops inline video "cover" with no zoom option. The fluid look comes from v2 avatars plus
+each companion's idle-loop video. A catalog scan found 26/2540 stock companions with v2. Owner chose Jane Burton
+(v2), close-up, idle loop + photo, Reset demo, and the approved-state fix (not the larger layout change or green
+screen).
+- Agent companion switched via `ensure-agent --update` (verified: companion `67fe225a…`, voice marin, FAQ attached,
+  instructions identical).
+- Idle loop (853×480) plays before a session; tuned the close-up from screenshots (1.45× → 2.1× → **1.8× anchored at 3%**:
+  whole head visible, acceptably sharp).
+- Approved-state bug (from the owner's screenshot) fixed with `isLocked()`; room tabs now count open findings only.
+- Results: tsc ✅ · Vitest 142/142 ✅ · Playwright **19/19** ✅ (new approved-state assertions) · build ✅ · check:secrets ✅.
+- Live check **2026-11-27, session `78b0ecd7` (20 s, $0.0583)**: Napster confirms companion Jane Burton (`67fe225a…`),
+  FAQ attached, cloud mode. Owner-reported: the live video looks fluid and the close-up frames well ("Looks great").
+  Video quality is owner-observed only; Napster does not report which avatar model rendered.
+- Cumulative Napster spend: **$1.3992** for 12 sessions.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only
