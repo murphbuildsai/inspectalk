@@ -1,0 +1,43 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js / build output
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# SECRETS — never commit
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+!.env.example
+
+# Local Napster resource configuration (agent/companion IDs, usage ledger).
+# Contains no secrets, but is environment-specific.
+.napster/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vercel
+.vercel

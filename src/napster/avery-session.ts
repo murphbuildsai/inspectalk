@@ -1,0 +1,234 @@
+import type {
+  NapsterCompanionApiConfig,
+  NapsterCompanionApiInstance,
+} from "@touchcastllc/napster-companion-api";
+
+/**
+ * Browser-side controller for one Avery WebRTC session via the official
+ * Napster Web SDK (v2). Framework-agnostic and dependency-injected so the
+ * lifecycle (duplicate-init protection, cleanup, error handling) is unit-tested
+ * with a mocked SDK.
+ *
+ * Billing safety: nothing here runs on page load. A session only starts from an
+ * explicit start() call wired to the "Start session" button.
+ */
+
+export type SdkStatus = Parameters<NonNullable<NapsterCompanionApiConfig["onSessionStatusChange"]>>[0];
+type SdkEventMessage = Parameters<NonNullable<NapsterCompanionApiConfig["onData"]>>[0];
+
+export type SessionPhase = "idle" | "starting" | "live" | "ending" | "error";
+
+export type SessionState = {
+  phase: SessionPhase;
+  sdkStatus: SdkStatus | null;
+  error: string | null;
+  events: { at: string; label: string }[];
+};
+
+export type SdkModule = {
+  NapsterCompanionApiSdk: {
+    init: (getToken: () => Promise<string>, config?: NapsterCompanionApiConfig) => Promise<NapsterCompanionApiInstance>;
+  };
+};
+
+export type AveryControllerDeps = {
+  loadSdk: () => Promise<SdkModule>;
+  fetchImpl?: typeof fetch;
+  /** Must register Edge MCP tools before the SDK initializes. */
+  beforeInit?: () => void;
+  now?: () => string;
+};
+
+export const CLIENT_HEADER = { "x-sitescribe-client": "sitescribe-web" } as const;
+
+const FRIENDLY_ERRORS: Record<string, string> = {
+  LIVE_SESSIONS_DISABLED: "Live sessions are disabled on the server (SITESCRIBE_LIVE_SESSIONS_ENABLED).",
+  API_KEY_MISSING: "The server has no Napster API key configured.",
+  AGENT_NOT_CONFIGURED: "No Omniagent configured. Run npm run napster:ensure-agent.",
+  RATE_LIMITED: "Please wait a few seconds before starting another session.",
+  SESSION_CAP_REACHED: "Session cap for this dev server reached (spend guard). Restart the server to reset.",
+  TOO_MANY_ACTIVE: "Another session is still active. End it first.",
+  ConcurrentSessionLimitReached: "Napster concurrent session limit reached.",
+  InactiveSubscription: "Napster account has no remaining credits.",
+  RequestRateLimitExceeded: "Napster rate limit hit. Try again in a moment.",
+};
+
+export class AveryController {
+  private state: SessionState = { phase: "idle", sdkStatus: null, error: null, events: [] };
+  private readonly listeners = new Set<() => void>();
+  private instance: NapsterCompanionApiInstance | null = null;
+  private sessionRef: string | null = null;
+  private cancelRequested = false;
+  private readonly fetchImpl: typeof fetch;
+  private readonly now: () => string;
+
+  constructor(private readonly deps: AveryControllerDeps) {
+    this.fetchImpl = deps.fetchImpl ?? ((...args) => fetch(...args));
+    this.now = deps.now ?? (() => new Date().toISOString());
+  }
+
+  getState = () => this.state;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** Start a session. Ignored (returns false) unless idle or in error — prevents duplicate init. */
+  async start(container: HTMLElement): Promise<boolean> {
+    if (this.state.phase !== "idle" && this.state.phase !== "error") return false;
+    this.cancelRequested = false;
+    this.set({ phase: "starting", sdkStatus: null, error: null });
+    this.event("Start requested");
+
+    try {
+      this.deps.beforeInit?.();
+      const { NapsterCompanionApiSdk } = await this.deps.loadSdk();
+      const instance = await NapsterCompanionApiSdk.init(this.getToken, {
+        layout: { type: "inline", mountContainer: container },
+        style: { view: "rectangle", accentColor: "#0f766e" },
+        agent: {},
+        onSessionStatusChange: (status) => {
+          this.set({ sdkStatus: status });
+          this.event(`SDK status: ${status}`);
+        },
+        onAvatarReady: (isReady) => {
+          if (isReady && this.state.phase === "starting") {
+            this.set({ phase: "live" });
+            this.event("Avery is live");
+          }
+        },
+        onError: (error) => this.handleSdkError(error),
+        onDestroy: () => this.handleDestroyed(),
+        onData: (message) => this.handleData(message),
+      });
+
+      if (this.cancelRequested) {
+        instance.destroy();
+        return false;
+      }
+      this.instance = instance;
+      return true;
+    } catch (error) {
+      this.instance = null;
+      this.set({ phase: "error", error: describeError(error) });
+      this.event(`Start failed: ${describeError(error)}`);
+      return false;
+    }
+  }
+
+  /** End the session and release mic, WebRTC connection and DOM. Safe to call repeatedly. */
+  async end(): Promise<void> {
+    if (this.state.phase === "idle" || this.state.phase === "ending") return;
+    this.cancelRequested = true;
+    const instance = this.instance;
+    this.set({ phase: "ending" });
+    this.event("End requested");
+    if (instance) {
+      instance.destroy(); // fires onDestroy → handleDestroyed
+    } else {
+      await this.releaseServerSession();
+      this.set({ phase: "idle", sdkStatus: null });
+    }
+  }
+
+  private getToken = async (): Promise<string> => {
+    const response = await this.fetchImpl("/api/napster/session", {
+      method: "POST",
+      headers: { ...CLIENT_HEADER },
+      cache: "no-store",
+    });
+    let body: { token?: unknown; sessionRef?: unknown; error?: unknown } = {};
+    try {
+      body = (await response.json()) as typeof body;
+    } catch {
+      // fall through
+    }
+    if (!response.ok || typeof body.token !== "string" || !body.token) {
+      const code = typeof body.error === "string" ? body.error : `HTTP_${response.status}`;
+      throw new SessionTokenError(code);
+    }
+    this.sessionRef = typeof body.sessionRef === "string" ? body.sessionRef : null;
+    this.event("Session token issued by server");
+    return body.token;
+  };
+
+  private handleSdkError(error: Error) {
+    const message = describeError(error);
+    this.event(`SDK error: ${message}`);
+    // Errors don't always end the session; onDestroy tells us when it has.
+    // For a failed getToken the SDK fires onDestroy BEFORE onError, so an error
+    // arriving while idle means the attempt already ended: surface it.
+    if (this.state.phase === "idle") this.set({ phase: "error", error: message });
+    else if (this.state.phase !== "ending") this.set({ error: message });
+  }
+
+  private handleDestroyed() {
+    this.instance = null;
+    const hadError = Boolean(this.state.error) && this.state.phase !== "ending";
+    this.event("Session torn down (mic and WebRTC released)");
+    void this.releaseServerSession();
+    this.set({ phase: hadError ? "error" : "idle", sdkStatus: null });
+  }
+
+  private handleData(message: SdkEventMessage) {
+    if (message.event === "avatar_state_changed" && message.data?.state) {
+      this.event(`Avatar state: ${message.data.state}`);
+    }
+  }
+
+  private async releaseServerSession() {
+    const ref = this.sessionRef;
+    this.sessionRef = null;
+    if (!ref) return;
+    try {
+      await this.fetchImpl("/api/napster/session", {
+        method: "DELETE",
+        headers: { ...CLIENT_HEADER, "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionRef: ref }),
+        keepalive: true,
+      });
+    } catch {
+      // Best effort: the server's max-duration timer is the backstop.
+    }
+  }
+
+  private set(patch: Partial<SessionState>) {
+    this.state = { ...this.state, ...patch };
+    for (const listener of this.listeners) listener();
+  }
+
+  private event(label: string) {
+    this.set({ events: [{ at: this.now(), label }, ...this.state.events].slice(0, 40) });
+  }
+}
+
+export class SessionTokenError extends Error {
+  constructor(readonly code: string) {
+    super(FRIENDLY_ERRORS[code] ?? `Could not obtain a session token (${code}).`);
+    this.name = "SessionTokenError";
+  }
+}
+
+function describeError(error: unknown): string {
+  if (error instanceof SessionTokenError) return error.message;
+  if (error instanceof Error) {
+    const ctx = (
+      error as {
+        context?: { reason?: string; event?: string; name?: string; error?: { name?: string; message?: string } };
+      }
+    ).context;
+    const reason = ctx?.reason ?? ctx?.event;
+    if (error.name === "ConnectionError" && reason === "no_credits_left") return FRIENDLY_ERRORS.InactiveSubscription!;
+    // SDK wraps getUserMedia failures as "Failed to access user media" with context { error, name }.
+    const mediaErrorName = ctx?.name ?? ctx?.error?.name;
+    if (mediaErrorName || /user media/i.test(error.message)) {
+      const detail = ctx?.error?.message ? ` — ${ctx.error.message}` : "";
+      return `Microphone unavailable (${mediaErrorName ?? "unknown"}${detail}). Use "Test microphone" for the cause.`;
+    }
+    return reason ? `${error.name}: ${reason}` : `${error.name}: ${error.message}`;
+  }
+  return "Unknown error";
+}

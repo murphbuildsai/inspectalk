@@ -1,0 +1,49 @@
+{
+  "name": "sitescribe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SiteScribe — conversational property inspections with Avery, a Napster Omniagent.",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "napster:verify-key": "node --env-file-if-exists=.env.local --import tsx scripts/napster/verify-key.ts",
+    "napster:companions": "node --env-file-if-exists=.env.local --import tsx scripts/napster/list-companions.ts",
+    "napster:ensure-agent": "node --env-file-if-exists=.env.local --import tsx scripts/napster/ensure-agent.ts",
+    "napster:sessions": "node --env-file-if-exists=.env.local --import tsx scripts/napster/list-sessions.ts",
+    "napster:session": "node --env-file-if-exists=.env.local --import tsx scripts/napster/inspect-session.ts"
+  },
+  "dependencies": {
+    "@napster-corp/edge-mcp": "0.3.0",
+    "@reduxjs/toolkit": "2.15.0",
+    "@touchcastllc/napster-companion-api": "2.0.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
