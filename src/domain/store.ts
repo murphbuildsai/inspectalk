@@ -108,6 +108,20 @@ export class InspectionStore {
     return this.run<{ room: Room }>("addRoom", input, actor, channel);
   }
 
+  /** Records a photo the browser already uploaded (D-058). Inspector only: Avery can't take photos. */
+  attachPhoto(input: unknown) {
+    return this.run<{ finding: Finding; photo: Finding["photos"][number] }>("attachPhoto", input, "inspector", "manual-ui");
+  }
+
+  /** Inspector only. Returns the storage path so the caller can delete the file. */
+  removePhoto(input: unknown) {
+    return this.run<{ finding: Finding; photoId: string; path: string }>("removePhoto", input, "inspector", "manual-ui");
+  }
+
+  captionPhoto(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ finding: Finding; photoId: string; caption: string; changed: boolean }>("captionPhoto", input, actor, channel);
+  }
+
   /** Human-only (manual UI). No agent tool calls this. */
   approveInspection(input: unknown) {
     return this.run<{ approvedBy: string; approvedAt: string }>("approveInspection", input, "inspector", "manual-ui");

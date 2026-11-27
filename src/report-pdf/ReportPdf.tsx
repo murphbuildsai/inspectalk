@@ -1,4 +1,4 @@
-import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { InspectionReport } from "@/domain/report";
 import type { Severity } from "@/domain/types";
 
@@ -42,6 +42,9 @@ const s = StyleSheet.create({
   disclaimer: { marginTop: 16, paddingTop: 6, borderTopWidth: 1, borderTopColor: C.draft, fontSize: 7.5, color: C.pencil },
   stamp: { position: "absolute", top: 104, right: 44, borderWidth: 3, borderColor: C.stamp, borderRadius: 4, paddingVertical: 5, paddingHorizontal: 10, transform: "rotate(-8deg)", alignItems: "center" },
   draftMark: { position: "absolute", top: 104, right: 44, borderWidth: 1.5, borderStyle: "dashed", borderColor: C.pencil, borderRadius: 4, paddingVertical: 3, paddingHorizontal: 10, transform: "rotate(-8deg)" },
+  photoGrid: { flexDirection: "row", flexWrap: "wrap", marginTop: 4 },
+  photoCell: { width: "33.33%", paddingRight: 8, marginBottom: 8 },
+  photo: { width: "100%", height: 110, objectFit: "contain", backgroundColor: C.draftSoft },
   footer: { position: "absolute", bottom: 24, left: 44, right: 44, flexDirection: "row", justifyContent: "space-between", fontSize: 7, color: C.pencil },
 });
 
@@ -54,8 +57,18 @@ const BADGE: Record<Severity, { backgroundColor: string; color: string; borderWi
 
 const statusText = (s: string) => s.replaceAll("_", " ");
 
-export function ReportPdf({ report, generatedAt }: { report: InspectionReport; generatedAt: string }) {
+export function ReportPdf({
+  report,
+  generatedAt,
+  photoData = {},
+}: {
+  report: InspectionReport;
+  generatedAt: string;
+  /** Photo path → data URL, loaded before rendering (private storage). Missing = expired. */
+  photoData?: Record<string, string | null>;
+}) {
   const findingCount = Object.values(report.severityCounts).reduce((a, b) => a + b, 0);
+  const photoFindings = report.rooms.flatMap((r) => r.findings).filter((f) => f.photos.length > 0);
   return (
     <Document title={report.title} author="SiteScribe" subject="Inspection report" creator="SiteScribe" producer="SiteScribe">
       <Page size="A4" style={s.page}>
@@ -136,12 +149,39 @@ export function ReportPdf({ report, generatedAt }: { report: InspectionReport; g
                     {f.itemLabel ? `${f.itemLabel}, ` : ""}
                     {f.id}
                     {f.edited ? ", corrected" : ""}
+                    {f.photos.length ? `, ${f.photos.length} photo${f.photos.length === 1 ? "" : "s"}` : ""}
                   </Text>
                 </Text>
               </View>
             ))}
           </View>
         ))}
+
+        {photoFindings.length ? (
+          <View>
+            <Text style={s.h2}>Photo evidence</Text>
+            <Text style={s.muted}>Photos taken by the inspector. Captions are the inspector's words.</Text>
+            <View style={s.photoGrid}>
+              {photoFindings.flatMap((f) =>
+                f.photos.map((p) => (
+                  <View key={p.id} style={s.photoCell} wrap={false}>
+                    {photoData[p.path] ? (
+                      <Image src={photoData[p.path]!} style={s.photo} />
+                    ) : (
+                      <View style={[s.photo, { justifyContent: "center", alignItems: "center" }]}>
+                        <Text style={s.muted}>Photo unavailable</Text>
+                      </View>
+                    )}
+                    <Text style={{ fontSize: 8, marginTop: 2 }}>{p.caption}</Text>
+                    <Text style={s.muted}>
+                      {f.roomName}, {f.id}
+                    </Text>
+                  </View>
+                )),
+              )}
+            </View>
+          </View>
+        ) : null}
 
         {report.removedFindings.length ? (
           <View wrap={false}>

@@ -186,6 +186,20 @@ calls reached Napster or the app; see BUILD-LOG). Retest after the mic-state fix
 - **V-4 Pause listening**: press Pause listening, say something; Avery doesn't respond. Resume, and she hears you.
   Stop talking cuts her off mid-sentence.
 
+## Photo evidence
+
+Automated: `photos.test.ts` (7: attach with default caption and audit, limits/duplicates/removed/locked, per-inspection
+cap, Avery caption defaults to the latest photo, remove returns the path, legacy load, resize maths);
+`photos.spec.ts` (2: a 3000×2000 image is stored at 1600×1067, thumbnail, Avery's caption tool, report photo, PDF
+contains an image, remove; a text file is refused).
+
+Manual (owner, after migration 0003, on the deployed site, about $0.10):
+- **PH-1 Phone camera**: on a phone, Add photo opens the rear camera; the photo appears on the finding.
+- **PH-2 During a session**: take a photo while Avery is live (check that the call survives the camera on iPhone).
+- **PH-3 Voice caption**: "Caption that photo: …" updates the caption.
+- **PH-4 PDF**: Download PDF shows the Photo evidence section.
+- **PH-5 Privacy**: the photo link stops working after an hour; another account can't open it.
+
 ## Microphone troubleshooting (free, no session)
 
 Before M-1, click **Test microphone (free, no session)** in the Avery panel. The Web SDK shows

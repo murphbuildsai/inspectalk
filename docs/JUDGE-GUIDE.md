@@ -17,6 +17,7 @@ and removing findings, and preparing the report. A person approves the report.
    - "Actually make the faucet minor." / "Remove that finding, I recorded it by mistake." (she confirms first)
    - "I'm finished, mark it ready for review." (she lists anything still pending)
    - "Summarize the report."
+   - On a finding, tap **Add photo** (your phone camera opens), then: "Caption that photo: water stain under the sink."
 5. Open **Report**, tick the review box, click **Approve report**, then **Download PDF**.
 
 ## What to watch

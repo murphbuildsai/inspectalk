@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { checklistLabel, INSPECTION_STATUS_LABEL, severityLabel } from "@/domain/labels";
-import { buildReport } from "@/domain/report";
+import { buildReport, type ReportFinding } from "@/domain/report";
+import { usePhotoUrls } from "./FindingPhotos";
 import type { Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
 
@@ -158,6 +159,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
                       {f.id}
                       {f.edited ? ", corrected" : ""}
                     </span>
+                    {f.photos.length ? <ReportPhotos photos={f.photos} /> : null}
                   </li>
                 ))}
               </ul>
@@ -234,5 +236,27 @@ export function ReportView({ property, inspection }: { property: Property; inspe
         </section>
       )}
     </div>
+  );
+}
+
+/** Photo evidence under a finding in the report (D-058). Private photos via short-lived links. */
+function ReportPhotos({ photos }: { photos: ReportFinding["photos"] }) {
+  const urls = usePhotoUrls(photos.map((p) => p.path));
+  return (
+    <ul className="mt-1 flex w-full flex-wrap gap-3" data-testid="report-photos">
+      {photos.map((p) => (
+        <li key={p.id} className="w-36 break-inside-avoid">
+          {urls[p.path] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={urls[p.path]!} alt={p.caption} className="h-24 w-36 rounded border border-draft object-cover" />
+          ) : (
+            <span className="grid h-24 w-36 place-items-center rounded border border-dashed border-draft text-[11px] text-pencil">
+              {p.path in urls ? "Photo unavailable" : "Loading…"}
+            </span>
+          )}
+          <p className="mt-0.5 text-[11px] text-pencil">{p.caption}</p>
+        </li>
+      ))}
+    </ul>
   );
 }

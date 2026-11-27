@@ -25,6 +25,7 @@ export type ChecklistItemStatus = z.infer<typeof ChecklistItemStatusSchema>;
 export type Room = z.infer<typeof RoomSchema>;
 export type Property = z.infer<typeof PropertySchema>;
 export type Finding = z.infer<typeof FindingSchema>;
+export type Photo = Finding["photos"][number];
 export type AuditEvent = z.infer<typeof AuditEventSchema>;
 export type Inspection = z.infer<typeof InspectionSchema>;
 
@@ -48,7 +49,8 @@ export type OperationErrorCode =
   | "TRANSITION_NOT_ALLOWED"
   | "ROOM_EXISTS"
   | "ITEM_EXISTS"
-  | "LIMIT_REACHED";
+  | "LIMIT_REACHED"
+  | "UNKNOWN_PHOTO";
 
 export type OperationSuccess<T> = {
   ok: true;

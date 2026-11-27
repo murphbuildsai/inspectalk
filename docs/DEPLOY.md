@@ -9,6 +9,9 @@ Supabase dashboard → **SQL editor** → paste all of `supabase/migrations/0002
 It adds the global daily cap, the running-sessions cap and the time-limit sweep (D-055). Until it runs, starting a
 session shows "Couldn't check your session allowance", locally too.
 
+**Migration 0003 (photo evidence):** also run `supabase/migrations/0003_photo_evidence.sql` once. It creates the private
+`finding-photos` bucket and its access rules. Without it, Add photo fails on the deployed site.
+
 ## 2. GitHub (You + Claude)
 
 1. Claude installs the GitHub CLI (`winget install GitHub.cli`).

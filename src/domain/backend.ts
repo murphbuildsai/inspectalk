@@ -4,6 +4,9 @@ import {
   addChecklistItem,
   addRoom,
   approveInspection,
+  attachPhoto,
+  captionPhoto,
+  removePhoto,
   recordFinding,
   selectRoom,
   setChecklistStatus,
@@ -32,6 +35,9 @@ export const OPERATION_NAMES = [
   "approveInspection",
   "addChecklistItem",
   "addRoom",
+  "attachPhoto",
+  "removePhoto",
+  "captionPhoto",
 ] as const;
 export type OperationName = (typeof OPERATION_NAMES)[number];
 
@@ -96,6 +102,12 @@ export function applyOperation(
       return addChecklistItem(inspection, property, request.input, ctx);
     case "addRoom":
       return addRoom(inspection, property, request.input, ctx);
+    case "attachPhoto":
+      return attachPhoto(inspection, property, request.input, ctx);
+    case "removePhoto":
+      return removePhoto(inspection, property, request.input, ctx);
+    case "captionPhoto":
+      return captionPhoto(inspection, property, request.input, ctx);
   }
 }
 

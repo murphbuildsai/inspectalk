@@ -1,6 +1,7 @@
 import type { ToolDescriptor } from "@napster-corp/edge-mcp";
 import { tool as inspectionAddChecklistItem } from "./inspection-add-checklist-item";
 import { tool as inspectionAddRoom } from "./inspection-add-room";
+import { tool as inspectionCaptionPhoto } from "./inspection-caption-photo";
 import { tool as inspectionGetReportSummary } from "./inspection-get-report-summary";
 import { tool as inspectionGetState } from "./inspection-get-state";
 import { tool as inspectionMarkReadyForReview } from "./inspection-mark-ready-for-review";
@@ -23,6 +24,7 @@ export const EXPOSED_TOOLS: readonly ToolDescriptor[] = [
   inspectionVoidFinding,
   inspectionAddChecklistItem,
   inspectionAddRoom,
+  inspectionCaptionPhoto,
   inspectionMarkReadyForReview,
   inspectionGetState,
   inspectionGetReportSummary,

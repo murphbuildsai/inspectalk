@@ -3,6 +3,9 @@ import { sameLabel, slugify, tidyLabel, uniqueId, withAdditions } from "./additi
 import {
   AddChecklistItemInputSchema,
   AddRoomInputSchema,
+  AttachPhotoInputSchema,
+  CaptionPhotoInputSchema,
+  RemovePhotoInputSchema,
   RecordFindingInputSchema,
   SEVERITIES,
   SelectRoomInputSchema,
@@ -190,6 +193,7 @@ export function recordFinding(
     status: "active",
     updatedAt: null,
     voided: null,
+    photos: [],
   };
 
   next.findings = [...inspection.findings, finding];
@@ -462,6 +466,137 @@ export function approveInspection(
 }
 
 // ---------------------------------------------------------------------------
+// Photo evidence (D-058). The browser uploads the file first, then records it here; the engine only keeps
+// the reference, so the record stays the single source of truth.
+
+export const MAX_PHOTOS_PER_FINDING = 3;
+export const MAX_PHOTOS_PER_INSPECTION = 20;
+
+/** Storage path for a photo: always inside this inspection's folder, so no record can point at another's file. */
+export function photoPath(inspectionId: string, photoId: string): string {
+  return `${inspectionId}/${photoId}.jpg`;
+}
+
+function photoFinding(inspection: Inspection, findingId: string): Finding | OperationFailure {
+  const finding = inspection.findings.find((f) => f.id === findingId);
+  if (!finding) return fail("UNKNOWN_FINDING", `No finding '${findingId}'. Use inspection_get_state for ids.`);
+  return finding;
+}
+
+export function attachPhoto(
+  inspection: Inspection,
+  property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ finding: Finding; photo: Finding["photos"][number] }> {
+  const parsed = AttachPhotoInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const input = parsed.data;
+  const finding = photoFinding(inspection, input.findingId);
+  if ("ok" in finding) return finding;
+  if (finding.status === "voided") return fail("FINDING_VOIDED", `${finding.id} was removed; photos can't be added to it.`);
+  if (finding.photos.some((p) => p.id === input.photoId)) {
+    return fail("INVALID_INPUT", `Photo ${input.photoId} is already attached to ${finding.id}.`);
+  }
+  if (finding.photos.length >= MAX_PHOTOS_PER_FINDING) {
+    return fail("LIMIT_REACHED", `${finding.id} already has ${MAX_PHOTOS_PER_FINDING} photos, the most allowed.`);
+  }
+  const total = inspection.findings.reduce((n, f) => n + f.photos.length, 0);
+  if (total >= MAX_PHOTOS_PER_INSPECTION) {
+    return fail("LIMIT_REACHED", `This inspection already has ${MAX_PHOTOS_PER_INSPECTION} photos, the most allowed.`);
+  }
+
+  const room = findRoom(property, finding.roomId);
+  const photo = {
+    id: input.photoId,
+    path: photoPath(inspection.id, input.photoId),
+    caption: input.caption ? normalizeWhitespace(input.caption) : finding.description,
+    width: input.width ?? null,
+    height: input.height ?? null,
+    addedBy: ctx.actor,
+    addedAt: ctx.now,
+  };
+  // Photos are evidence, not a correction: they don't mark the finding "edited".
+  const updated: Finding = { ...finding, photos: [...finding.photos, photo] };
+  const next = bump(inspection);
+  next.findings = inspection.findings.map((f) => (f.id === finding.id ? updated : f));
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "photo_added", `Photo added to ${finding.id}${room ? ` in ${room.name}` : ""}`, finding.roomId, finding.id, {
+      photoId: photo.id,
+    }),
+  ];
+  return { ok: true, inspection: next, value: { finding: updated, photo }, message: `Photo added to ${finding.id}.` };
+}
+
+export function removePhoto(
+  inspection: Inspection,
+  _property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ finding: Finding; photoId: string; path: string }> {
+  const parsed = RemovePhotoInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const finding = photoFinding(inspection, parsed.data.findingId);
+  if ("ok" in finding) return finding;
+  const photo = finding.photos.find((p) => p.id === parsed.data.photoId);
+  if (!photo) return fail("UNKNOWN_PHOTO", `${finding.id} has no photo '${parsed.data.photoId}'.`);
+
+  const updated: Finding = { ...finding, photos: finding.photos.filter((p) => p.id !== photo.id) };
+  const next = bump(inspection);
+  next.findings = inspection.findings.map((f) => (f.id === finding.id ? updated : f));
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "photo_removed", `Photo removed from ${finding.id}`, finding.roomId, finding.id, { photoId: photo.id }),
+  ];
+  return { ok: true, inspection: next, value: { finding: updated, photoId: photo.id, path: photo.path }, message: `Photo removed from ${finding.id}.` };
+}
+
+export function captionPhoto(
+  inspection: Inspection,
+  _property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ finding: Finding; photoId: string; caption: string; changed: boolean }> {
+  const parsed = CaptionPhotoInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const finding = photoFinding(inspection, parsed.data.findingId);
+  if ("ok" in finding) return finding;
+  if (finding.photos.length === 0) return fail("UNKNOWN_PHOTO", `${finding.id} has no photos yet. The inspector adds them with Add photo.`);
+  const photo = parsed.data.photoId ? finding.photos.find((p) => p.id === parsed.data.photoId) : finding.photos.at(-1);
+  if (!photo) return fail("UNKNOWN_PHOTO", `${finding.id} has no photo '${parsed.data.photoId}'.`);
+
+  const caption = normalizeWhitespace(parsed.data.caption);
+  if (caption === photo.caption) {
+    return { ok: true, inspection, value: { finding, photoId: photo.id, caption, changed: false }, message: "That caption is already set." };
+  }
+  const updated: Finding = {
+    ...finding,
+    photos: finding.photos.map((p) => (p.id === photo.id ? { ...p, caption } : p)),
+  };
+  const next = bump(inspection);
+  next.findings = inspection.findings.map((f) => (f.id === finding.id ? updated : f));
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "photo_captioned", `Photo on ${finding.id} captioned "${caption}"`, finding.roomId, finding.id, {
+      photoId: photo.id,
+      before: photo.caption,
+      after: caption,
+    }),
+  ];
+  return { ok: true, inspection: next, value: { finding: updated, photoId: photo.id, caption, changed: true }, message: `Caption set: "${caption}".` };
+}
+
+// ---------------------------------------------------------------------------
 // Additions (D-052): the inspector asks for a checklist item or room the template lacks.
 
 export const MAX_ADDED_ROOMS = 6;
@@ -634,6 +769,7 @@ export function getInspectionSnapshot(inspection: Inspection, baseProperty: Prop
       status: f.status,
       basis: f.basis,
       recordedBy: f.recordedBy,
+      ...(f.photos.length ? { photos: f.photos.map((p) => ({ id: p.id, caption: p.caption })) } : {}),
       ...(f.voided ? { voidedReason: f.voided.reason } : {}),
     })),
   };
