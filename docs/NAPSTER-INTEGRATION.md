@@ -56,6 +56,11 @@ against the real API during Phase 1.
   with `ALREADY_INITIALIZED`. The docs' React pattern defers `init` by a microtask for StrictMode. We instead
   start only on a button click and guard with a controller state machine plus a global singleton.
 - If `getToken` fails, `onDestroy` fires **before** `onError` (handled in `AveryController.handleSdkError`).
+- **Pause listening / Stop talking (D-053)**, verified from the SDK 2.0.0 type definitions (`NapsterCompanionApiInstance`):
+  `muteMic()`, `unmuteMic()`, `isMicMuted`, `stopAvatarTalking()`. We pass `features: { controls: { enabled: false } }`
+  (`FeatureConfig.controls`) so the SDK's own overlay buttons don't compete with ours and the paused state can't drift.
+  The SDK also offers `features.faceTracking` (camera-based, listens while your mouth moves); not used, since an
+  inspector walks the unit with the phone pointed at walls. No wake-word API exists. Live behaviour not yet verified.
 
 ## Edge MCP — `@napster-corp/edge-mcp@0.3.0`
 
@@ -75,7 +80,7 @@ against the real API during Phase 1.
   are dispatched to `executeTool` in the page.
 - **Registration order**: tools are registered on page mount and again (idempotently) in `beforeInit`, before
   `NapsterCompanionApiSdk.init`.
-- **Tool names**: we use `inspection_select_room`, `inspection_record_finding`, `inspection_get_state`. The docs
+- **Tool names**: we use `inspection_select_room`, `inspection_record_finding`, `inspection_get_state` (10 tools now; see ARCHITECTURE). The docs
   show `namespace.verb` names, but the SDK forwards names to the realtime model unchanged, and realtime function
   names are conventionally `^[a-zA-Z0-9_-]{1,64}$`. Underscores are the lower-risk choice (see DECISIONS D-005).
 

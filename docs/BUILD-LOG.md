@@ -403,6 +403,27 @@ chose the four with the most first-impression impact.
 - Not done (owner deferred): removing duplicated information, single Start/End button with a speaking signal, larger
   base text.
 
+## 2026-11-27 — Voice structure (branch `feature/voice-structure`)
+Design pass committed as `02661b4`. Owner asked which further features to build; they approved the recommended plan:
+pause listening and voice-added rooms/items now, Phase 5 deployment next, photo evidence after that if time allows.
+Declined on purpose: photo-suggested findings (conflicts with "no invented findings"), offline sync (post-hackathon),
+a template editor.
+- D-052 added rooms and items (engine ops, 2 tools, manual controls, report/PDF marking, Avery instructions and
+  PRODUCT.md). Found while testing: an id matching an existing item ("the closet" vs `closet`) now returns
+  ITEM_EXISTS; unknown room ids return UNKNOWN_ROOM now that ids are open slugs.
+- D-053 Pause listening and Stop talking (SDK methods verified in the 2.0.0 types; overlay controls off).
+- Agent instructions pushed with `napster:ensure-agent --update` (accepted by Napster).
+- Results: tsc ✅ · Vitest **153/153** ✅ · Playwright **23/23** ✅ · check:secrets ✅. Screenshots of the added room,
+  item tag and add-item form at desktop and phone sizes.
+- Live check **2026-11-27, session `6d5829d2` (112 s, $0.1166): NOT verified.** The owner reported "All worked",
+  but Napster's transcript holds only Avery's greeting (no user speech, no tool calls), the dev-server log shows no
+  inspection operations during the session, and no inspection changed after the 07:02 reset (checked with the new
+  read-only `scripts/supabase/inspect-inspection.mts`). V-1 to V-4 stay open.
+- Suspected cause: D-053 hid the SDK's overlay controls, including its mic button. If the SDK started muted there
+  was no way to unmute. Fix: when Avery goes live the panel reads the SDK's `isMicMuted`, shows Resume listening if
+  muted, and logs the mic state under Connection details. Vitest 154/154.
+- Cumulative Napster spend: **$1.5158** for 13 sessions.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

@@ -25,6 +25,8 @@ export type SessionState = {
   error: string | null;
   events: { at: string; label: string }[];
   captions: CaptionEntry[];
+  /** Pause listening (D-053): the mic is muted but the session stays open. */
+  micPaused: boolean;
 };
 
 export type SdkModule = {
@@ -62,7 +64,7 @@ const FRIENDLY_ERRORS: Record<string, string> = {
 };
 
 export class AveryController {
-  private state: SessionState = { phase: "idle", sdkStatus: null, error: null, events: [], captions: [] };
+  private state: SessionState = { phase: "idle", sdkStatus: null, error: null, events: [], captions: [], micPaused: false };
   private readonly listeners = new Set<() => void>();
   private instance: NapsterCompanionApiInstance | null = null;
   private sessionRef: string | null = null;
@@ -88,7 +90,7 @@ export class AveryController {
   async start(container: HTMLElement): Promise<boolean> {
     if (this.state.phase !== "idle" && this.state.phase !== "error") return false;
     this.cancelRequested = false;
-    this.set({ phase: "starting", sdkStatus: null, error: null, captions: [] });
+    this.set({ phase: "starting", sdkStatus: null, error: null, captions: [], micPaused: false });
     this.event("Start requested");
 
     try {
@@ -99,6 +101,8 @@ export class AveryController {
         // `avery-stage` lets our CSS apply the close-up crop to the SDK's video (D-042).
         style: { view: "rectangle", accentColor: "#244a6e", className: "avery-stage" },
         agent: this.deps.photoUrl ? { photoUrl: this.deps.photoUrl } : {},
+        // Our panel provides End, Pause listening and Stop talking, so the SDK's overlay buttons are off (D-053).
+        features: { controls: { enabled: false } },
         onSessionStatusChange: (status) => {
           this.set({ sdkStatus: status });
           this.event(`SDK status: ${status}`);
@@ -107,6 +111,8 @@ export class AveryController {
           if (isReady && this.state.phase === "starting") {
             this.set({ phase: "live" });
             this.event("Avery is live");
+            // Mirror the SDK's real mic state: if it starts muted, the panel must offer "Resume listening".
+            queueMicrotask(() => this.syncMicState());
           }
         },
         onError: (error) => this.handleSdkError(error),
@@ -140,6 +146,45 @@ export class AveryController {
     } else {
       await this.releaseServerSession();
       this.set({ phase: "idle", sdkStatus: null });
+    }
+  }
+
+  /** Mute or unmute the inspector's microphone without ending the session. Returns false if not live. */
+  setListeningPaused(paused: boolean): boolean {
+    const instance = this.instance;
+    if (!instance || this.state.phase !== "live") return false;
+    try {
+      if (paused) instance.muteMic();
+      else instance.unmuteMic();
+    } catch (error) {
+      this.event(`Mic toggle failed: ${describeError(error)}`);
+      return false;
+    }
+    const muted = readMicMuted(instance, paused);
+    this.set({ micPaused: muted });
+    this.event(muted ? "Listening paused (microphone muted)" : "Listening resumed");
+    return muted === paused;
+  }
+
+  /** Read the SDK's mic flag into our state and log it (diagnostics under Connection details). */
+  private syncMicState() {
+    const instance = this.instance as { isMicMuted?: boolean } | null;
+    if (!instance || typeof instance.isMicMuted !== "boolean") {
+      this.event("Microphone state: unknown");
+      return;
+    }
+    this.set({ micPaused: instance.isMicMuted });
+    this.event(instance.isMicMuted ? "Microphone is muted. Press Resume listening." : "Microphone is on");
+  }
+
+  /** Interrupt Avery's current reply. */
+  stopTalking(): void {
+    if (!this.instance || this.state.phase !== "live") return;
+    try {
+      this.instance.stopAvatarTalking();
+      this.event("Avery interrupted");
+    } catch (error) {
+      this.event(`Interrupt failed: ${describeError(error)}`);
     }
   }
 
@@ -179,7 +224,7 @@ export class AveryController {
     const hadError = Boolean(this.state.error) && this.state.phase !== "ending";
     this.event("Session torn down (mic and WebRTC released)");
     void this.releaseServerSession();
-    this.set({ phase: hadError ? "error" : "idle", sdkStatus: null });
+    this.set({ phase: hadError ? "error" : "idle", sdkStatus: null, micPaused: false });
   }
 
   private handleData(message: SdkEventMessage) {
@@ -242,4 +287,9 @@ function describeError(error: unknown): string {
     return reason ? `${error.name}: ${reason}` : `${error.name}: ${error.message}`;
   }
   return "Unknown error";
+}
+
+/** The SDK's own flag is the truth when available; otherwise trust the call we just made. */
+function readMicMuted(instance: { isMicMuted?: boolean }, fallback: boolean): boolean {
+  return typeof instance.isMicMuted === "boolean" ? instance.isMicMuted : fallback;
 }

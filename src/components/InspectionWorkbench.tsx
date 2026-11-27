@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { withAdditions } from "@/domain/additions";
 import { INSPECTION_STATUS_LABEL, INSPECTION_STATUS_PILL } from "@/domain/labels";
 import type { Inspection } from "@/domain/types";
 import { ensureEdgeMcpRegistered } from "@/edge-mcp";
@@ -47,7 +48,9 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
     const base = inspectionService.getState();
     return cloud ? { ...base, inspection: cloud.inspection, activity: [], mode: "cloud" as const } : base;
   });
-  const { property, inspection, activity, mode } = useInspection(serverSnapshot);
+  const { property: baseProperty, inspection, activity, mode } = useInspection(serverSnapshot);
+  // Every panel sees the rooms and items added during this inspection (D-052).
+  const property = useMemo(() => withAdditions(baseProperty, inspection), [baseProperty, inspection]);
   const sync = useLiveSync(cloud ? cloud.inspection.id : null);
   const [toolNames, setToolNames] = useState<string[]>([]);
   const [view, setView] = useState<View>("inspect");

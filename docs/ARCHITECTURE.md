@@ -32,7 +32,7 @@ Browser (Next.js client)                                       Server (Next.js r
 | `src/components/` | Minimal test UI |
 | `scripts/napster/` | Local admin CLI (never reachable from the browser) |
 
-## Agent tool surface (Phase 3)
+## Agent tool surface (Phase 3, plus additions)
 
 | Tool | Engine op | Annotations |
 |---|---|---|
@@ -42,9 +42,18 @@ Browser (Next.js client)                                       Server (Next.js r
 | `inspection_update_finding` | `updateFinding` | reversible (before/after audited) |
 | `inspection_void_finding` | `voidFinding` | **destructive**: the SDK tells the agent to confirm first |
 | `inspection_mark_ready_for_review` | `setInspectionStatus` (ready only) | **destructive** |
-| `inspection_get_state` | snapshot (+ progress) | read-only |
+| `inspection_add_checklist_item` | `addChecklistItem` (active room) | additive, only when the inspector asks |
+| `inspection_add_room` | `addRoom` (becomes active) | additive, only when the inspector asks |
+| `inspection_get_state` | snapshot (+ progress, `added` flags) | read-only |
+| `inspection_get_report_summary` | `buildReport` summary | read-only |
 
 Withheld: approval, reopening, hard delete, generic navigation, eval, queries, shell.
+
+**Added rooms and items (D-052).** The property (Westbrook) stays fixed. Rooms and items added during an inspection
+are stored in the inspection (`customRooms`, `customItems`, Zod defaults `[]`, so no migration) and merged over the
+property by `withAdditions()` in `src/domain/additions.ts`: once in `applyOperation` (so every op sees them) and in
+every reader (`getProgress`, `getInspectionSnapshot`, `buildReport`, the workbench). Room ids are now open slugs;
+an id that isn't in the inspection is rejected with `UNKNOWN_ROOM`. Only the four base rooms are drawn on the plan.
 
 ## Data flow: "Record a scratched cabinet door as minor damage"
 

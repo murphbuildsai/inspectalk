@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SEVERITIES } from "@/domain/schemas";
+import { isAddedItem, isAddedRoom } from "@/domain/additions";
 import { CHECKLIST_LABEL, CHECKLIST_PILL, severityLabel } from "@/domain/labels";
 import { isLocked } from "@/domain/status";
 import type { Inspection, Room, Severity } from "@/domain/types";
@@ -13,8 +14,21 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
   const [itemId, setItemId] = useState("");
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
+  const [addingItem, setAddingItem] = useState(false);
+  const [newItem, setNewItem] = useState("");
+
   const roomState = inspection.rooms.find((r) => r.roomId === room.id);
   const locked = isLocked(inspection);
+
+  async function addItem(event: React.FormEvent) {
+    event.preventDefault();
+    const result = await inspectionService.addChecklistItem({ roomId: room.id, label: newItem }, "inspector", "manual-ui");
+    setFeedback({ ok: result.ok, message: result.message });
+    if (result.ok) {
+      setNewItem("");
+      setAddingItem(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -53,7 +67,12 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           const status = roomState?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending";
           return (
             <li key={item.id} className="flex items-center justify-between gap-2 rounded-md bg-vellum py-1 pl-2 pr-1 text-sm">
-              <span className="min-w-0">{item.label}</span>
+              <span className="min-w-0">
+                {item.label}
+                {isAddedItem(inspection, room.id, item.id) && !isAddedRoom(inspection, room.id) ? (
+                  <span className="ml-1.5 rounded border border-dashed border-draft px-1 text-[10px] text-pencil">added</span>
+                ) : null}
+              </span>
               <span className="flex shrink-0 items-center gap-2">
                 {/* The status word shows from sm up; on phones the pressed button carries it (glyph + colour). */}
                 <span
@@ -92,6 +111,40 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           );
         })}
       </ul>
+
+      {!locked ? (
+        addingItem ? (
+          <form onSubmit={(e) => void addItem(e)} className="-mt-2 mb-4 flex gap-2" data-testid="add-item-form">
+            <label htmlFor="add-item-label" className="sr-only">
+              New checklist item for {room.name}
+            </label>
+            <input
+              id="add-item-label"
+              value={newItem}
+              onChange={(e) => setNewItem(e.target.value)}
+              placeholder="e.g. Closet door"
+              maxLength={60}
+              autoFocus
+              className="tap min-w-0 flex-1 rounded border border-draft bg-sheet px-2 py-1.5 text-sm"
+            />
+            <button type="submit" className="tap rounded bg-graphite px-3 py-1.5 text-sm font-medium text-white hover:bg-graphite/90" data-testid="add-item-submit">
+              Add
+            </button>
+            <button type="button" onClick={() => setAddingItem(false)} className="tap rounded border border-draft px-3 py-1.5 text-sm hover:bg-vellum">
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAddingItem(true)}
+            className="tap -mt-2 mb-3 text-xs font-medium text-ink underline-offset-2 hover:underline lg:min-h-0"
+            data-testid="add-item-open"
+          >
+            Add an item to {room.name}
+          </button>
+        )
+      ) : null}
 
       {locked ? (
         <p className="mb-2 text-xs text-pencil" data-testid="locked-note">

@@ -13,7 +13,7 @@ import { AveryController } from "./avery-session";
  * (kept alive across HMR, or in the dev server process during SSR) is then replaced
  * instead of serving a stale shape (Phase 4: missing `captions` crashed the render).
  */
-const CONTROLLER_VERSION = 3;
+const CONTROLLER_VERSION = 4;
 const g = globalThis as typeof globalThis & {
   __SITESCRIBE_AVERY__?: { version: number; controller: AveryController };
 };

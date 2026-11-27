@@ -125,12 +125,18 @@ export function ReportView({ property, inspection }: { property: Property; inspe
           <section key={room.id} className="mt-6 break-inside-avoid">
             <h3 className="font-drafted flex items-baseline gap-2 border-b border-draft pb-1 text-lg font-semibold">
               {room.name}
-              <span className="text-xs font-normal text-pencil">{room.complete ? "Complete" : "Incomplete"}</span>
+              <span className="text-xs font-normal text-pencil">
+                {room.added ? "Added during inspection · " : ""}
+                {room.complete ? "Complete" : "Incomplete"}
+              </span>
             </h3>
             <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               {room.items.map((item) => (
                 <li key={item.label} className="flex justify-between gap-2">
-                  <span>{item.label}</span>
+                  <span>
+                    {item.label}
+                    {item.added && !room.added ? <span className="ml-1.5 text-[11px] text-pencil">added</span> : null}
+                  </span>
                   <span
                     className={
                       item.status === "satisfactory" ? "text-stamp" : item.status === "attention" ? "font-semibold text-redline" : "text-pencil"

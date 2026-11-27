@@ -167,6 +167,23 @@ checked by screenshot, not e2e.
 Manual (free): sign out, check the landing page; sign in with Try the demo; open the account menu, save a name, Reset
 demo (confirm), Sign out. Escape and a click outside close the menu.
 
+## Voice structure: added rooms and items, pause listening
+
+Automated: `additions.test.ts` (9: helpers, add item, duplicates/limits/locks, add room with and without items,
+legacy load); `avery-session.test.ts` (+2: pause only while live and reset on end; stop talking; SDK controls off);
+`tools.test.ts` (10 tools); `additions.spec.ts` (2: Avery's tools add a room and item and the UI, plan note and report
+show them; manual add item and room).
+
+Manual live voice (owner, about $0.10). **2026-11-27, session `6d5829d2`: not verified** (no user speech or tool
+calls reached Napster or the app; see BUILD-LOG). Retest after the mic-state fix.
+- **V-1 Add an item**: "In the bedroom, add ceiling fan to the checklist." Avery selects Bedroom, adds *Ceiling fan*
+  (pending) and confirms once.
+- **V-2 Add a room**: "Add a laundry room with a dryer vent and a washer hookup." The room appears and is active.
+- **V-3 No invention**: "Add a garage." Avery adds it with *General condition* only, or asks what to check; she
+  doesn't make up a list.
+- **V-4 Pause listening**: press Pause listening, say something; Avery doesn't respond. Resume, and she hears you.
+  Stop talking cuts her off mid-sentence.
+
 ## Microphone troubleshooting (free, no session)
 
 Before M-1, click **Test microphone (free, no session)** in the Avery panel. The Web SDK shows

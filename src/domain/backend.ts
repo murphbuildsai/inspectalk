@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { withAdditions } from "./additions";
 import {
+  addChecklistItem,
+  addRoom,
   approveInspection,
   recordFinding,
   selectRoom,
@@ -27,6 +30,8 @@ export const OPERATION_NAMES = [
   "voidFinding",
   "setInspectionStatus",
   "approveInspection",
+  "addChecklistItem",
+  "addRoom",
 ] as const;
 export type OperationName = (typeof OPERATION_NAMES)[number];
 
@@ -70,6 +75,8 @@ export function applyOperation(
   now: string,
 ): OperationResult<unknown> {
   const ctx = { actor: request.actor as Actor, now };
+  // Rooms and items added during this inspection are part of its property from here on (D-052).
+  property = withAdditions(property, inspection);
   switch (request.op) {
     case "selectRoom":
       return selectRoom(inspection, property, request.input, ctx);
@@ -85,6 +92,10 @@ export function applyOperation(
       return setInspectionStatus(inspection, property, request.input, ctx);
     case "approveInspection":
       return approveInspection(inspection, property, request.input, ctx);
+    case "addChecklistItem":
+      return addChecklistItem(inspection, property, request.input, ctx);
+    case "addRoom":
+      return addRoom(inspection, property, request.input, ctx);
   }
 }
 

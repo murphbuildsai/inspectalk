@@ -146,9 +146,22 @@ export function AveryPanel() {
               {lastLine ? (lastLine.kind === "user" ? "You" : "Avery") : `Avery · ${PHASE_LABEL[state.phase]}`}
             </p>
             <p className={`line-clamp-2 text-sm ${lastLine?.kind === "user" ? "text-graphite" : "text-ink"}`}>
-              {lastLine?.text ?? "Listening."}
+              {state.micPaused ? "Listening paused." : (lastLine?.text ?? "Listening.")}
             </p>
           </div>
+          {state.phase === "live" ? (
+            <button
+              type="button"
+              aria-pressed={state.micPaused}
+              aria-label={state.micPaused ? "Resume listening" : "Pause listening"}
+              onClick={() => controller.setListeningPaused(!state.micPaused)}
+              className={`tap shrink-0 rounded-md border px-3 text-sm font-semibold ${
+                state.micPaused ? "border-redline bg-redline-wash text-redline" : "border-draft hover:bg-vellum"
+              }`}
+            >
+              {state.micPaused ? "Resume" : "Pause"}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => void controller.end()}
@@ -181,6 +194,35 @@ export function AveryPanel() {
           End session
         </button>
       </div>
+
+      {state.phase === "live" ? (
+        <div className="mt-2 flex gap-2" data-testid="live-controls">
+          <button
+            type="button"
+            aria-pressed={state.micPaused}
+            onClick={() => controller.setListeningPaused(!state.micPaused)}
+            className={`tap flex-1 rounded-md border px-3 py-2 text-sm font-semibold ${
+              state.micPaused ? "border-redline bg-redline-wash text-redline" : "border-draft hover:bg-vellum"
+            }`}
+            data-testid="pause-listening"
+          >
+            {state.micPaused ? "Resume listening" : "Pause listening"}
+          </button>
+          <button
+            type="button"
+            onClick={() => controller.stopTalking()}
+            className="tap flex-1 rounded-md border border-draft px-3 py-2 text-sm hover:bg-vellum"
+            data-testid="stop-talking"
+          >
+            Stop talking
+          </button>
+        </div>
+      ) : null}
+      {state.micPaused && state.phase === "live" ? (
+        <p className="mt-1.5 text-xs text-redline" role="status">
+          Avery can&apos;t hear you. Resume listening when you&apos;re ready.
+        </p>
+      ) : null}
 
       {state.sdkStatus === "permissionBlocked" || state.sdkStatus === "permissionPending" ? (
         <p className="mt-2 text-xs text-graphite" role="status">
