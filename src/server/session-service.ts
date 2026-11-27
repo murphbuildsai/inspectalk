@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AVERY_INITIAL_SPEECH } from "@/agent/avery";
+import { buildInitialSpeech } from "@/agent/avery";
 import { resolveAgentId } from "./napster/agent-config";
 import { NapsterApiError, createAgentConnection, deleteConnection, getApiKey } from "./napster/client";
 import { deriveExternalClientId, resolvePhase1ExternalClientId } from "./identity";
@@ -140,8 +140,8 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
       channelType: "webrtc",
       externalClientId: identity.externalClientId,
       externalClientProfile: identity.profile,
-      initialSpeech: AVERY_INITIAL_SPEECH,
-      tags: { app: "sitescribe", env: "dev", phase: "2", mode: principal.kind },
+      initialSpeech: buildInitialSpeech(principal.kind === "cloud" ? principal.displayName : null),
+      tags: { app: "sitescribe", env: "dev", phase: "3", mode: principal.kind },
     });
     if (principal.kind === "cloud" && identity.usageId !== null) {
       await principal.supabase.rpc("attach_session_connection", {

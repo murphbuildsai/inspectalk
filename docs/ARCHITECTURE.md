@@ -32,6 +32,20 @@ Browser (Next.js client)                                       Server (Next.js r
 | `src/components/` | Minimal test UI |
 | `scripts/napster/` | Local admin CLI (never reachable from the browser) |
 
+## Agent tool surface (Phase 3)
+
+| Tool | Engine op | Annotations |
+|---|---|---|
+| `inspection_select_room` | `selectRoom` | idempotent |
+| `inspection_record_finding` | `recordFinding` | reversible |
+| `inspection_set_checklist_status` | `setChecklistStatus` | idempotent |
+| `inspection_update_finding` | `updateFinding` | reversible (before/after audited) |
+| `inspection_void_finding` | `voidFinding` | **destructive**: the SDK tells the agent to confirm first |
+| `inspection_mark_ready_for_review` | `setInspectionStatus` (ready only) | **destructive** |
+| `inspection_get_state` | snapshot (+ progress) | read-only |
+
+Withheld: approval, reopening, hard delete, generic navigation, eval, queries, shell.
+
 ## Data flow: "Record a scratched cabinet door as minor damage"
 
 1. The inspector speaks. The Napster realtime model (server side) decides to call `inspection_record_finding`.

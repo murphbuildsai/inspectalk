@@ -77,6 +77,27 @@ export class InspectionStore {
     return this.run<{ finding: Finding; duplicate: boolean }>("recordFinding", input, actor, channel);
   }
 
+  setChecklistStatus(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ roomId: string; checklistItemId: string; status: string; changed: boolean }>(
+      "setChecklistStatus",
+      input,
+      actor,
+      channel,
+    );
+  }
+
+  updateFinding(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ finding: Finding; changed: boolean }>("updateFinding", input, actor, channel);
+  }
+
+  voidFinding(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ finding: Finding; changed: boolean }>("voidFinding", input, actor, channel);
+  }
+
+  setInspectionStatus(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ status: Inspection["status"]; changed: boolean }>("setInspectionStatus", input, actor, channel);
+  }
+
   /**
    * Adopt a newer inspection from elsewhere (another device via realtime, or a reload).
    * Ignored unless it is strictly newer than what we hold.

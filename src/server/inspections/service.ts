@@ -15,7 +15,8 @@ import { WESTBROOK_RESIDENCE } from "@/domain/westbrook";
  */
 
 const PROPERTY = WESTBROOK_RESIDENCE;
-const OPEN_STATUSES = ["not_started", "in_progress"];
+// "Current" = not yet approved. A ready-for-review inspection stays current (shown locked) until approved.
+const OPEN_STATUSES = ["not_started", "in_progress", "ready_for_review"];
 
 type Row = { id: string; version: number; status: string; state: unknown };
 

@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { recordFinding, selectRoom } from "./operations";
+import {
+  recordFinding,
+  selectRoom,
+  setChecklistStatus,
+  setInspectionStatus,
+  updateFinding,
+  voidFinding,
+} from "./operations";
 import { ActorSchema, InspectionSchema } from "./schemas";
 import type { Actor, Inspection, OperationResult, Property } from "./types";
 
@@ -11,7 +18,14 @@ import type { Actor, Inspection, OperationResult, Property } from "./types";
  *    optimistic concurrency and is the source of truth in cloud mode.
  */
 
-export const OPERATION_NAMES = ["selectRoom", "recordFinding"] as const;
+export const OPERATION_NAMES = [
+  "selectRoom",
+  "recordFinding",
+  "setChecklistStatus",
+  "updateFinding",
+  "voidFinding",
+  "setInspectionStatus",
+] as const;
 export type OperationName = (typeof OPERATION_NAMES)[number];
 
 export const ApplyRequestSchema = z
@@ -59,6 +73,14 @@ export function applyOperation(
       return selectRoom(inspection, property, request.input, ctx);
     case "recordFinding":
       return recordFinding(inspection, property, request.input, ctx);
+    case "setChecklistStatus":
+      return setChecklistStatus(inspection, property, request.input, ctx);
+    case "updateFinding":
+      return updateFinding(inspection, property, request.input, ctx);
+    case "voidFinding":
+      return voidFinding(inspection, property, request.input, ctx);
+    case "setInspectionStatus":
+      return setInspectionStatus(inspection, property, request.input, ctx);
   }
 }
 

@@ -26,4 +26,10 @@
 | D-023 | 2026-11-26 | Sign-in: **Supabase Auth email magic link + seeded demo account** (one-click demo sign-in for judges) | Low friction for judges; real users get their own identity | **Owner** |
 | D-024 | 2026-11-26 | Storage: **inspection aggregate (JSONB) + version** (optimistic concurrency) + append-only `audit_events` | Keeps the pure engine unchanged; fastest path. Normalize later if reports need it | **Owner** |
 | D-025 | 2026-11-26 | Cross-device: **live sync via Supabase Realtime** on the inspection row | A phone and laptop stay in sync during an inspection | **Owner** |
+| D-026 | 2026-11-27 | Phase 3 scope: checklist status tool, edit + void findings, ready-for-review status, interactive floor plan | Completes the inspection flow by voice | **Owner** |
+| D-027 | 2026-11-27 | Removing a finding = **void with reason** (kept, crossed out, excluded from the report); `inspection_void_finding` is `destructiveHint` (Avery confirms first) | Honest audit trail | **Owner** |
+| D-028 | 2026-11-27 | An item with open findings stays `attention`; setting it `satisfactory`/`pending` is rejected (`ITEM_HAS_FINDINGS`). Voiding or moving the last finding returns the item to `pending` | The record can't contradict itself | **Owner** |
+| D-029 | 2026-11-27 | Ready for review requires every item resolved, locks edits, and is `destructiveHint`; only the inspector can reopen; **approval is never a tool** | Human approval stays human | Claude (per brief) |
+| D-030 | 2026-11-27 | Phase 3 fields use Zod defaults (`status: active`, `voided: null`, `updatedAt: null`) | Inspections saved before Phase 3 keep loading. Verified live on the demo row | Claude |
+| D-031 | 2026-11-27 | The inspector's name goes into `initialSpeech`, sanitized server-side | Live run P2-6: the profile name alone didn't produce a named greeting | Claude |
 | D-017 | 2026-11-26 | Playwright runs against `next build && next start` on :3100 | Next 16 allows only one `next dev` per project, so e2e can't run while the owner's dev server is up | Claude |

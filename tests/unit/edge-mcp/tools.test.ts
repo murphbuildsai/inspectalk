@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 /**
  * Integration test against the REAL @napster-corp/edge-mcp polyfill (no network,
  * no Napster account): registers SiteScribe's surface on document.modelContext and
@@ -8,6 +8,16 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureEdgeMcpRegistered } from "@/edge-mcp";
 import { EXPOSED_TOOLS } from "@/edge-mcp/tools";
 import { inspectionService } from "@/services/inspection-service";
+
+const EXPECTED_TOOLS = [
+  "inspection_get_state",
+  "inspection_mark_ready_for_review",
+  "inspection_record_finding",
+  "inspection_select_room",
+  "inspection_set_checklist_status",
+  "inspection_update_finding",
+  "inspection_void_finding",
+];
 
 async function call(name: string, args: unknown) {
   const tools = await document.modelContext.getTools();
@@ -27,11 +37,7 @@ beforeEach(() => inspectionService.reset());
 describe("Edge MCP registration", () => {
   it("registers exactly the approved tools, once, with descriptions and schemas", async () => {
     const tools = await document.modelContext.getTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([
-      "inspection_get_state",
-      "inspection_record_finding",
-      "inspection_select_room",
-    ]);
+    expect(tools.map((t) => t.name).sort()).toEqual(EXPECTED_TOOLS);
     for (const t of tools) {
       expect(t.description.length).toBeGreaterThan(20);
       const schema = JSON.parse(t.inputSchema ?? "{}");
@@ -44,11 +50,15 @@ describe("Edge MCP registration", () => {
     for (const t of EXPOSED_TOOLS) expect(t.name).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
   });
 
-  it("marks only get_state as read-only and nothing as destructive", () => {
+  it("marks only get_state read-only, and only void + ready-for-review destructive (confirm first)", () => {
     const byName = Object.fromEntries(EXPOSED_TOOLS.map((t) => [t.name, t.annotations ?? {}]));
-    expect(byName.inspection_get_state!.readOnlyHint).toBe(true);
-    expect(byName.inspection_select_room!.readOnlyHint).toBeFalsy();
-    expect(Object.values(byName).some((a) => a.destructiveHint)).toBe(false);
+    expect(Object.entries(byName).filter(([, a]) => a.readOnlyHint).map(([n]) => n)).toEqual(["inspection_get_state"]);
+    expect(
+      Object.entries(byName)
+        .filter(([, a]) => a.destructiveHint)
+        .map(([n]) => n)
+        .sort(),
+    ).toEqual(["inspection_mark_ready_for_review", "inspection_void_finding"]);
   });
 
   it("exposes the inspection resource", async () => {
@@ -80,11 +90,7 @@ describe("hot-update safety", () => {
     expect(unregistered).toHaveBeenCalledTimes(1);
     expect(document.modelContext.getResources().map((r) => r.uri)).toContain("state://inspection");
     const tools = await document.modelContext.getTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([
-      "inspection_get_state",
-      "inspection_record_finding",
-      "inspection_select_room",
-    ]);
+    expect(tools.map((t) => t.name).sort()).toEqual(EXPECTED_TOOLS);
     expect((g.__SITESCRIBE_EDGE_MCP__ as Reg).source).toEqual(currentSource);
   });
 });
@@ -106,13 +112,13 @@ describe("resource push policy", () => {
 });
 
 describe("tool execution drives the real inspection engine", () => {
-  it("'Let's inspect the kitchen' â†’ inspection_select_room selects the kitchen", async () => {
+  it("'Let's inspect the kitchen' → inspection_select_room selects the kitchen", async () => {
     const res = await call("inspection_select_room", { roomId: "kitchen" });
     expect(res).toMatchObject({ ok: true, result: { roomId: "kitchen" } });
     expect(inspectionService.getState().inspection.activeRoomId).toBe("kitchen");
   });
 
-  it("'Record a scratched cabinet door as minor damage' â†’ structured finding", async () => {
+  it("'Record a scratched cabinet door as minor damage' → structured finding", async () => {
     await call("inspection_select_room", { roomId: "kitchen" });
     const res = await call("inspection_record_finding", {
       description: "Scratched cabinet door",

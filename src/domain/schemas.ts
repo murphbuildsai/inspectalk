@@ -60,6 +60,8 @@ export const RoomStateSchema = z.object({
  * `basis` makes that explicit so Avery can never present a finding as
  * something she verified herself.
  */
+export const FindingStatusSchema = z.enum(["active", "voided"]);
+
 export const FindingSchema = z.object({
   id: z.string(),
   roomId: RoomIdSchema,
@@ -69,6 +71,13 @@ export const FindingSchema = z.object({
   basis: z.literal("reported_by_inspector"),
   recordedBy: ActorSchema,
   recordedAt: z.string().datetime(),
+  // Phase 3 fields. Defaults keep inspections saved before Phase 3 loadable.
+  status: FindingStatusSchema.default("active"),
+  updatedAt: z.string().datetime().nullable().default(null),
+  voided: z
+    .object({ reason: z.string().min(3).max(200), at: z.string().datetime(), by: ActorSchema })
+    .nullable()
+    .default(null),
 });
 
 export const AuditActionSchema = z.enum([
@@ -76,6 +85,10 @@ export const AuditActionSchema = z.enum([
   "room_selected",
   "finding_recorded",
   "finding_duplicate_ignored",
+  "finding_updated",
+  "finding_voided",
+  "checklist_status_set",
+  "status_changed",
 ]);
 
 export const AuditEventSchema = z.object({
@@ -86,6 +99,8 @@ export const AuditEventSchema = z.object({
   summary: z.string(),
   roomId: RoomIdSchema.nullable(),
   findingId: z.string().nullable(),
+  /** Before/after values for edits (Phase 3). */
+  details: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const InspectionSchema = z.object({
@@ -142,3 +157,52 @@ export const RecordFindingInputSchema = z
   .strict();
 
 export const GetStateInputSchema = z.object({}).strict();
+
+const ItemIdSchema = z.string().regex(/^[a-z0-9-]{1,48}$/);
+const FindingIdSchema = z.string().regex(/^fnd-\d{4}$/).describe("Finding id from inspection_get_state, e.g. 'fnd-0007'.");
+
+export const SetChecklistStatusInputSchema = z
+  .object({
+    roomId: RoomIdSchema.optional().describe(
+      "Room the inspector is talking about. Must be the ACTIVE room; otherwise the call is rejected (select the room first).",
+    ),
+    checklistItemId: ItemIdSchema.describe("Checklist item id in the active room, from inspection_get_state (e.g. 'toilet')."),
+    status: ChecklistItemStatusSchema.describe(
+      "satisfactory = inspector said it's fine/no issues; attention = needs attention; pending = not yet checked.",
+    ),
+  })
+  .strict();
+
+export const UpdateFindingInputSchema = z
+  .object({
+    findingId: FindingIdSchema,
+    description: z.string().trim().min(3).max(280).optional().describe("Corrected description, in the inspector's words."),
+    severity: SeveritySchema.optional().describe("Corrected severity stated by the inspector."),
+    checklistItemId: ItemIdSchema.nullable()
+      .optional()
+      .describe("Move the finding to another checklist item in the SAME room (or null for none)."),
+  })
+  .strict()
+  .refine((v) => v.description !== undefined || v.severity !== undefined || v.checklistItemId !== undefined, {
+    message: "Provide at least one of description, severity or checklistItemId.",
+  });
+
+export const VoidFindingInputSchema = z
+  .object({
+    findingId: FindingIdSchema,
+    reason: z.string().trim().min(3).max(200).describe("Why the inspector wants it removed, in their words."),
+  })
+  .strict();
+
+export const SetInspectionStatusInputSchema = z
+  .object({
+    status: z.enum(["ready_for_review", "in_progress"]).describe(
+      "ready_for_review locks the inspection for human review (all checklist items must be resolved). in_progress reopens it (inspector only).",
+    ),
+  })
+  .strict();
+
+/** Agent-facing variant: Avery may only move an inspection TO ready_for_review. */
+export const AgentSetInspectionStatusInputSchema = z
+  .object({ status: z.literal("ready_for_review").describe("Mark the inspection ready for human review.") })
+  .strict();

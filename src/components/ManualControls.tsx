@@ -24,6 +24,11 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
     if (result.ok && !result.value.duplicate) setDescription("");
   }
 
+  async function setItem(checklistItemId: string, status: "satisfactory" | "attention" | "pending") {
+    const result = await inspectionService.setChecklistStatus({ roomId: room.id, checklistItemId, status }, "inspector", "manual-ui");
+    setFeedback({ ok: result.ok, message: result.message });
+  }
+
   async function sendInvalidPayload() {
     // Deliberately invalid: exercises the same validation path agent tool calls use.
     const result = await inspectionService.recordFinding(
@@ -44,13 +49,31 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         {room.checklist.map((item) => {
           const status = roomState?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending";
           return (
-            <li key={item.id} className="flex items-center justify-between rounded bg-gray-50 px-2 py-1 text-sm">
+            <li key={item.id} className="flex items-center justify-between gap-2 rounded bg-gray-50 px-2 py-1 text-sm">
               <span>{item.label}</span>
-              <span
-                className={`text-xs ${status === "attention" ? "font-semibold text-orange-700" : "text-gray-500"}`}
-                data-testid={`checklist-${item.id}`}
-              >
-                {status}
+              <span className="flex items-center gap-1">
+                <span
+                  className={`text-xs ${
+                    status === "attention" ? "font-semibold text-orange-700" : status === "satisfactory" ? "font-semibold text-teal-700" : "text-gray-500"
+                  }`}
+                  data-testid={`checklist-${item.id}`}
+                >
+                  {status}
+                </span>
+                {(["satisfactory", "attention", "pending"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={status === s || inspection.status === "ready_for_review"}
+                    onClick={() => void setItem(item.id, s)}
+                    title={`Mark ${s}`}
+                    aria-label={`Mark ${item.label} ${s}`}
+                    data-testid={`set-${item.id}-${s}`}
+                    className="rounded border border-gray-300 px-1.5 text-[11px] leading-5 hover:bg-white disabled:opacity-30"
+                  >
+                    {s === "satisfactory" ? "✓" : s === "attention" ? "!" : "–"}
+                  </button>
+                ))}
               </span>
             </li>
           );

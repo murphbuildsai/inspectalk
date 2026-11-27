@@ -98,6 +98,28 @@ Manual (owner, needs the Supabase project):
 - **P2-7 Sign-out**: after signing out, `/` redirects to `/login` and the session endpoint returns 401.
   ◐ owner-reported. The signed-out redirect and the 401 are covered by the automated smoke test.
 
+## Phase 3 tests
+
+Automated:
+- Engine (`phase3-operations.test.ts`, 17 tests): checklist set, idempotence, `ITEM_HAS_FINDINGS`, room invariant;
+  update with before/after audit and item recompute; void keeps the record with reason, item back to pending,
+  idempotent; ready-for-review `NOT_READY` lists pending items, locks edits, only the inspector reopens, approval
+  impossible; legacy-state defaults; progress snapshot.
+- Browser, local mode (`phase3.spec.ts`, 6 tests): 7 tools registered; floor plan selects a room; checklist tool
+  updates the UI and progress; open-finding rule; manual edit and void flow; ready-for-review lock and reopen.
+- Cloud smoke test against the dev server (demo account, $0): a legacy inspection loads; set, record, update and void
+  are saved on the server and survive a reload; `NOT_READY` enforced.
+
+Manual live voice (owner, ≈ $0.15). **✅ All 5 passed, 2026-11-27, session `359bdbe5`, transcript- and DB-verified.**
+- **P3-1 Checklist by voice**: "Let's do the bathroom. The toilet is fine, and the shower is good." Toilet and
+  shower-tub become satisfactory (two calls). Avery confirms once.
+- **P3-2 Correction**: "Record the vanity as minor." Then "Actually make that moderate." The severity changes and
+  shows as edited.
+- **P3-3 Removal with confirmation**: "Remove that vanity finding, I recorded it by mistake." Avery states which
+  finding and waits for your "yes" before voiding it. It appears crossed out with the reason.
+- **P3-4 Not ready**: "I'm finished, mark it ready for review." Avery lists pending items and does not lock it.
+- **P3-5 Name greeting**: Avery greets you by your saved name at session start.
+
 ## Microphone troubleshooting (free, no session)
 
 Before M-1, click **Test microphone (free, no session)** in the Avery panel. The Web SDK shows

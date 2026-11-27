@@ -36,6 +36,16 @@ The canonical prompt is `src/agent/avery.ts` (`AVERY_INSTRUCTIONS`).
 - Memory groundwork: dedicated test `externalClientId`
 - Minimal technical test interface with demo-mode banner
 
+## Phase 3 additions
+
+- Avery can mark checklist items satisfactory, attention or pending, but only when the inspector says so, and never
+  satisfactory while the item has open findings.
+- Findings can be corrected or **voided with a reason**. Voided findings stay visible (crossed out) for an honest record.
+  Avery confirms before removing one.
+- Progress per room and overall. **Ready for review** requires every item resolved, locks editing, and needs
+  confirmation. Only the inspector can reopen it, and **approval is always human**.
+- An interactive floor plan shows progress and open findings, and selects rooms on click.
+
 ## Out of scope for Phase 1
 
 Polished dashboard, Supabase persistence, PDF reports, phone channel, floor plan, advanced animation, public

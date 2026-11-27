@@ -4,9 +4,14 @@ import {
   RecordFindingInputSchema,
   SEVERITIES,
   SelectRoomInputSchema,
+  SetChecklistStatusInputSchema,
+  SetInspectionStatusInputSchema,
+  UpdateFindingInputSchema,
+  VoidFindingInputSchema,
 } from "./schemas";
 import type {
   AuditEvent,
+  ChecklistItemStatus,
   Finding,
   Inspection,
   OperationContext,
@@ -149,6 +154,7 @@ export function recordFinding(
   // same content inside the window returns the existing finding unchanged.
   const duplicate = inspection.findings.find(
     (f) =>
+      f.status === "active" &&
       f.roomId === room.id &&
       f.checklistItemId === checklistItemId &&
       f.severity === input.severity &&
@@ -174,6 +180,9 @@ export function recordFinding(
     basis: "reported_by_inspector",
     recordedBy: ctx.actor,
     recordedAt: ctx.now,
+    status: "active",
+    updatedAt: null,
+    voided: null,
   };
 
   next.findings = [...inspection.findings, finding];
@@ -212,35 +221,258 @@ export function recordFinding(
 
 // ---------------------------------------------------------------------------
 
+export function setChecklistStatus(
+  inspection: Inspection,
+  property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ roomId: RoomId; checklistItemId: string; status: ChecklistItemStatus; changed: boolean }> {
+  const parsed = SetChecklistStatusInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const input = parsed.data;
+  const room = activeRoomOrFailure(inspection, property, input.roomId, "checklist update");
+  if ("ok" in room) return room;
+
+  const item = room.checklist.find((c) => c.id === input.checklistItemId);
+  if (!item) {
+    return fail(
+      "UNKNOWN_CHECKLIST_ITEM",
+      `Checklist item '${input.checklistItemId}' does not exist in ${room.name}. Valid items: ${room.checklist.map((c) => c.id).join(", ")}.`,
+    );
+  }
+
+  // D-028: an item with open findings needs attention; it can't be marked fine or unchecked.
+  const open = activeFindingsFor(inspection, room.id, item.id);
+  if (open.length > 0 && input.status !== "attention") {
+    return fail(
+      "ITEM_HAS_FINDINGS",
+      `${item.label} in ${room.name} has ${open.length} open finding(s) (${open.map((f) => f.id).join(", ")}). ` +
+        `It stays 'attention' until those findings are voided or corrected. Nothing was changed.`,
+    );
+  }
+
+  const current = itemStatus(inspection, room.id, item.id);
+  if (current === input.status) {
+    return {
+      ok: true,
+      inspection,
+      value: { roomId: room.id, checklistItemId: item.id, status: current, changed: false },
+      message: `${item.label} in ${room.name} is already ${current}.`,
+    };
+  }
+
+  const next = bump(inspection);
+  next.status = inspection.status === "not_started" ? "in_progress" : inspection.status;
+  next.rooms = withItemStatus(inspection.rooms, room.id, item.id, input.status);
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "checklist_status_set", `${room.name} · ${item.label}: ${current} → ${input.status}`, room.id, null, {
+      checklistItemId: item.id,
+      from: current,
+      to: input.status,
+    }),
+  ];
+  return {
+    ok: true,
+    inspection: next,
+    value: { roomId: room.id, checklistItemId: item.id, status: input.status, changed: true },
+    message: `${item.label} in ${room.name} marked ${input.status}.`,
+  };
+}
+
+export function updateFinding(
+  inspection: Inspection,
+  property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ finding: Finding; changed: boolean }> {
+  const parsed = UpdateFindingInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const input = parsed.data;
+  const finding = inspection.findings.find((f) => f.id === input.findingId);
+  if (!finding) return fail("UNKNOWN_FINDING", `No finding '${input.findingId}'. Use inspection_get_state for ids.`);
+  if (finding.status === "voided") return fail("FINDING_VOIDED", `${finding.id} was removed and can't be edited.`);
+  const room = findRoom(property, finding.roomId)!;
+
+  if (input.checklistItemId && !room.checklist.some((c) => c.id === input.checklistItemId)) {
+    return fail(
+      "UNKNOWN_CHECKLIST_ITEM",
+      `Checklist item '${input.checklistItemId}' does not exist in ${room.name} (the finding's room). Valid items: ${room.checklist.map((c) => c.id).join(", ")}.`,
+    );
+  }
+
+  const updated: Finding = {
+    ...finding,
+    description: input.description !== undefined ? normalizeWhitespace(input.description) : finding.description,
+    severity: input.severity ?? finding.severity,
+    checklistItemId: input.checklistItemId !== undefined ? input.checklistItemId : finding.checklistItemId,
+  };
+  const before = { description: finding.description, severity: finding.severity, checklistItemId: finding.checklistItemId };
+  const after = { description: updated.description, severity: updated.severity, checklistItemId: updated.checklistItemId };
+  if (JSON.stringify(before) === JSON.stringify(after)) {
+    return { ok: true, inspection, value: { finding, changed: false }, message: `${finding.id} already has those values.` };
+  }
+
+  const next = bump(inspection);
+  updated.updatedAt = ctx.now;
+  next.findings = inspection.findings.map((f) => (f.id === finding.id ? updated : f));
+  next.rooms = recomputeItems(next, room.id, [finding.checklistItemId, updated.checklistItemId]);
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "finding_updated", `Updated ${finding.id} in ${room.name}`, room.id, finding.id, { before, after }),
+  ];
+  return { ok: true, inspection: next, value: { finding: updated, changed: true }, message: `Updated ${finding.id} in ${room.name}.` };
+}
+
+export function voidFinding(
+  inspection: Inspection,
+  property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ finding: Finding; changed: boolean }> {
+  const parsed = VoidFindingInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const input = parsed.data;
+  const finding = inspection.findings.find((f) => f.id === input.findingId);
+  if (!finding) return fail("UNKNOWN_FINDING", `No finding '${input.findingId}'. Use inspection_get_state for ids.`);
+  if (finding.status === "voided") {
+    return { ok: true, inspection, value: { finding, changed: false }, message: `${finding.id} was already removed.` };
+  }
+  const room = findRoom(property, finding.roomId)!;
+
+  const next = bump(inspection);
+  const voided: Finding = {
+    ...finding,
+    status: "voided",
+    updatedAt: ctx.now,
+    voided: { reason: normalizeWhitespace(input.reason), at: ctx.now, by: ctx.actor },
+  };
+  next.findings = inspection.findings.map((f) => (f.id === finding.id ? voided : f));
+  next.rooms = recomputeItems(next, room.id, [finding.checklistItemId]);
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "finding_voided", `Removed ${finding.id} in ${room.name}: ${voided.voided!.reason}`, room.id, finding.id, {
+      reason: voided.voided!.reason,
+    }),
+  ];
+  const itemNote =
+    finding.checklistItemId && itemStatus(next, room.id, finding.checklistItemId) === "pending"
+      ? ` Its checklist item is back to pending.`
+      : "";
+  return { ok: true, inspection: next, value: { finding: voided, changed: true }, message: `Removed ${finding.id} from ${room.name}.${itemNote}` };
+}
+
+export function setInspectionStatus(
+  inspection: Inspection,
+  property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ status: Inspection["status"]; changed: boolean }> {
+  const parsed = SetInspectionStatusInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const target = parsed.data.status;
+
+  if (inspection.status === "approved") return fail("INSPECTION_LOCKED", "The inspection is approved and can no longer change.");
+  if (inspection.status === target) {
+    return { ok: true, inspection, value: { status: target, changed: false }, message: `The inspection is already ${target.replaceAll("_", " ")}.` };
+  }
+
+  if (target === "ready_for_review") {
+    const progress = getProgress(inspection, property);
+    if (progress.pendingItems.length > 0) {
+      const sample = progress.pendingItems.slice(0, 6).map((p) => `${p.roomName}: ${p.label}`).join("; ");
+      return fail(
+        "NOT_READY",
+        `${progress.pendingItems.length} checklist item(s) are still pending (${sample}${progress.pendingItems.length > 6 ? "; …" : ""}). ` +
+          `Every item must be satisfactory or attention before review. Nothing was changed.`,
+      );
+    }
+  } else {
+    // Reopening a locked inspection is a human decision.
+    if (inspection.status !== "ready_for_review" || ctx.actor !== "inspector") {
+      return fail("TRANSITION_NOT_ALLOWED", "Only the inspector can reopen an inspection that is ready for review.");
+    }
+  }
+
+  const next = bump(inspection);
+  next.status = target;
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "status_changed", `Inspection ${inspection.status.replaceAll("_", " ")} → ${target.replaceAll("_", " ")}`, null, null, {
+      from: inspection.status,
+      to: target,
+    }),
+  ];
+  return {
+    ok: true,
+    inspection: next,
+    value: { status: target, changed: true },
+    message: target === "ready_for_review" ? "Inspection marked ready for review and locked for editing." : "Inspection reopened.",
+  };
+}
+
+/** Per-room and overall checklist progress (an item is resolved when it is not pending). */
+export function getProgress(inspection: Inspection, property: Property) {
+  const pendingItems: { roomId: RoomId; roomName: string; itemId: string; label: string }[] = [];
+  const rooms = property.rooms.map((room) => {
+    let resolved = 0;
+    for (const item of room.checklist) {
+      if (itemStatus(inspection, room.id, item.id) === "pending") {
+        pendingItems.push({ roomId: room.id, roomName: room.name, itemId: item.id, label: item.label });
+      } else resolved += 1;
+    }
+    return { roomId: room.id, resolved, total: room.checklist.length, complete: resolved === room.checklist.length };
+  });
+  const total = rooms.reduce((n, r) => n + r.total, 0);
+  const resolved = rooms.reduce((n, r) => n + r.resolved, 0);
+  return { rooms, resolved, total, pendingItems, readyForReview: pendingItems.length === 0 };
+}
+
 /** Compact, serializable view of the inspection, used by the agent tool + resource. */
 export function getInspectionSnapshot(inspection: Inspection, property: Property) {
   const activeRoom = inspection.activeRoomId ? findRoom(property, inspection.activeRoomId) : undefined;
+  const progress = getProgress(inspection, property);
   return {
     property: { name: property.name, isFictional: property.isFictional },
     inspection: { id: inspection.id, type: inspection.type, status: inspection.status, version: inspection.version },
     activeRoom: activeRoom ? { id: activeRoom.id, name: activeRoom.name } : null,
     validSeverities: SEVERITIES,
+    progress: {
+      resolvedItems: progress.resolved,
+      totalItems: progress.total,
+      readyForReview: progress.readyForReview,
+      pendingItems: progress.pendingItems.map((p) => `${p.roomName}: ${p.label}`),
+    },
     rooms: property.rooms.map((room) => {
-      const state = inspection.rooms.find((rs) => rs.roomId === room.id);
+      const roomProgress = progress.rooms.find((r) => r.roomId === room.id)!;
       return {
         id: room.id,
         name: room.name,
-        checklist: room.checklist.map((item) => ({
-          id: item.id,
-          label: item.label,
-          status: state?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending",
-        })),
-        findingCount: inspection.findings.filter((f) => f.roomId === room.id).length,
+        complete: roomProgress.complete,
+        checklist: room.checklist.map((item) => ({ id: item.id, label: item.label, status: itemStatus(inspection, room.id, item.id) })),
+        openFindingCount: inspection.findings.filter((f) => f.roomId === room.id && f.status === "active").length,
       };
     }),
+    // Voided findings are listed (honest record) but clearly marked.
     findings: inspection.findings.map((f) => ({
       id: f.id,
       roomId: f.roomId,
       checklistItemId: f.checklistItemId,
       description: f.description,
       severity: f.severity,
+      status: f.status,
       basis: f.basis,
       recordedBy: f.recordedBy,
+      ...(f.voided ? { voidedReason: f.voided.reason } : {}),
     })),
   };
 }
@@ -254,6 +486,53 @@ function bump(inspection: Inspection): Inspection {
   return { ...inspection, sequence: inspection.sequence + 1, version: inspection.version + 1 };
 }
 
+function itemStatus(inspection: Inspection, roomId: RoomId, itemId: string): ChecklistItemStatus {
+  return inspection.rooms.find((r) => r.roomId === roomId)?.checklist.find((c) => c.itemId === itemId)?.status ?? "pending";
+}
+
+function activeFindingsFor(inspection: Inspection, roomId: RoomId, itemId: string): Finding[] {
+  return inspection.findings.filter((f) => f.status === "active" && f.roomId === roomId && f.checklistItemId === itemId);
+}
+
+function withItemStatus(rooms: Inspection["rooms"], roomId: RoomId, itemId: string, status: ChecklistItemStatus) {
+  return rooms.map((rs) =>
+    rs.roomId !== roomId ? rs : { ...rs, checklist: rs.checklist.map((c) => (c.itemId === itemId ? { ...c, status } : c)) },
+  );
+}
+
+/**
+ * After a finding is moved or voided: an item with open findings is 'attention'; an item that
+ * was 'attention' only because of findings and now has none goes back to 'pending' (re-check).
+ */
+function recomputeItems(next: Inspection, roomId: RoomId, itemIds: (string | null)[]) {
+  let rooms = next.rooms;
+  for (const itemId of new Set(itemIds.filter((id): id is string => Boolean(id)))) {
+    const hasOpen = activeFindingsFor(next, roomId, itemId).length > 0;
+    const current = itemStatus({ ...next, rooms }, roomId, itemId);
+    if (hasOpen && current !== "attention") rooms = withItemStatus(rooms, roomId, itemId, "attention");
+    if (!hasOpen && current === "attention") rooms = withItemStatus(rooms, roomId, itemId, "pending");
+  }
+  return rooms;
+}
+
+function activeRoomOrFailure(
+  inspection: Inspection,
+  property: Property,
+  requestedRoomId: RoomId | undefined,
+  what: string,
+): Room | OperationFailure {
+  if (!inspection.activeRoomId) return fail("NO_ACTIVE_ROOM", "No room is active. Select the room first (inspection_select_room).");
+  const room = findRoom(property, inspection.activeRoomId)!;
+  if (requestedRoomId && requestedRoomId !== room.id) {
+    const requested = findRoom(property, requestedRoomId);
+    return fail(
+      "ROOM_NOT_ACTIVE",
+      `The active room is ${room.name}, but the ${what} was for ${requested?.name ?? requestedRoomId}. Select that room first with inspection_select_room, or ask which room they mean. Nothing was changed.`,
+    );
+  }
+  return room;
+}
+
 function audit(
   next: Inspection,
   ctx: OperationContext,
@@ -261,9 +540,11 @@ function audit(
   summary: string,
   roomId: RoomId | null,
   findingId: string | null,
+  details?: Record<string, unknown>,
 ): AuditEvent {
   return {
     id: `evt-${String(next.sequence).padStart(4, "0")}`,
+    ...(details ? { details } : {}),
     at: ctx.now,
     actor: ctx.actor,
     action,

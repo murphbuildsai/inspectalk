@@ -40,7 +40,12 @@ export type OperationErrorCode =
   | "ROOM_NOT_ACTIVE"
   | "INSPECTION_LOCKED"
   | "UNAVAILABLE"
-  | "CONFLICT";
+  | "CONFLICT"
+  | "UNKNOWN_FINDING"
+  | "FINDING_VOIDED"
+  | "ITEM_HAS_FINDINGS"
+  | "NOT_READY"
+  | "TRANSITION_NOT_ALLOWED";
 
 export type OperationSuccess<T> = {
   ok: true;

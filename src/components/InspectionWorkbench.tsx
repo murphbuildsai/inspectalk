@@ -10,6 +10,8 @@ import { ActivityLog } from "./ActivityLog";
 import { useLiveSync } from "./use-live-sync";
 import { AveryPanel } from "./AveryPanel";
 import { FindingsList } from "./FindingsList";
+import { FloorPlan } from "./FloorPlan";
+import { InspectionStatusBar } from "./InspectionStatusBar";
 import { ManualControls } from "./ManualControls";
 import { RoomSelector } from "./RoomSelector";
 import { useInspection } from "./use-inspection";
@@ -93,6 +95,8 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
         </div>
 
         <div className="space-y-6">
+          <InspectionStatusBar property={property} inspection={inspection} />
+          <FloorPlan property={property} inspection={inspection} />
           <RoomSelector property={property} inspection={inspection} />
           {activeRoom ? (
             <ManualControls room={activeRoom} inspection={inspection} />

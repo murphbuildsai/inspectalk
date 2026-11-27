@@ -268,6 +268,44 @@ check:secrets ✅. Live cloud tests P2-1…P2-7: **pending owner Supabase setup.
 - Deferred: P2-2 magic link (built-in email limit; retest with the `token_hash` template).
 - Automated: Vitest 107/107, Playwright 10/10, build ✅, check:secrets ✅.
 
+## 2026-11-27 — Phase 3: full inspection flow (branch `phase-3/inspection-flow`)
+
+Human decisions: all four capabilities (D-026), void with reason (D-027), no "satisfactory" with open findings
+(D-028).
+
+Implemented:
+- Engine: `setChecklistStatus`, `updateFinding`, `voidFinding`, `setInspectionStatus`, and `getProgress`. Findings
+  gain `status`, `voided` and `updatedAt` (with defaults, D-030), and audit events gain `details` (before/after).
+- Tools (7 total): + `inspection_set_checklist_status`, `inspection_update_finding`, `inspection_void_finding`
+  (destructive), `inspection_mark_ready_for_review` (destructive, can only set ready_for_review). Approval and
+  reopening are deliberately not tools.
+- Avery's instructions cover checklist, corrections, removal with spoken confirmation and finishing. The name is
+  added to `initialSpeech` (D-031). Pushed and verified identical on the agent.
+- UI: status bar with progress and ready/reopen, SVG floor plan, per-item ✓/!/– controls, severity editing,
+  remove-with-reason, voided findings crossed out.
+- Server: ready-for-review inspections stay "current" (otherwise a reload would have created a new inspection).
+- Housekeeping: fixed garbled characters and a BOM in `tools.test.ts`, introduced in Phase 2 by a PowerShell
+  rewrite (it read UTF-8 as ANSI). No other files affected.
+
+Results: tsc ✅ · Vitest **127/127** ✅ · Playwright **16/16** ✅ · build ✅ · check:secrets ✅ · cloud smoke test ✅ ($0).
+Live voice P3-1…P3-5: pending owner.
+
+### 2026-11-27 — Phase 3 live voice test ✅ (transcript- and DB-verified)
+Session `359bdbe5` (151 s, **$0.1749**, `externalClientId` `u_…`, cloud), inspection now v18:
+- **P3-5 ✅** "Hi Jenny"; "Your name is Jenny" (profile name via `initialSpeech`, D-031).
+- **P3-1 ✅** "The toilet is fine and the shower is good" → two `set_checklist_status` calls; one confirmation. Avery said
+  truthfully that the toilet was "already" satisfactory (set by the smoke test).
+- **P3-2 ✅** "Actually, the vanity has moderate damage" → `update_finding(fnd-0016, moderate)`, saved as edited.
+- **P3-3 ✅** "Remove that vanity finding…" → Avery stated the exact finding and asked for a reason **before** calling;
+  `void_finding` only after "Yes…". Saved as voided by Avery with the reason; vanity-sink returned to pending
+  (D-028).
+- **P3-4 ✅** "I'm finished, mark it ready for review" → `get_state`, listed pending items, did not lock (still
+  `in_progress`).
+- Observations: recording a finding on an item already marked satisfactory correctly set it to attention. After a
+  severity correction the description text ("minor damage") no longer matched the severity; it's inspector-worded
+  and Avery quoted both honestly, so no change. The session tag still said `phase:2`; it now says `phase:3`.
+- **Cumulative actual Napster spend: $1.1077 (15.0 min, 11 sessions).**
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

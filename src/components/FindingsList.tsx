@@ -1,6 +1,9 @@
 "use client";
 
-import type { Inspection, Property, Severity } from "@/domain/types";
+import { useState } from "react";
+import { SEVERITIES } from "@/domain/schemas";
+import type { Finding, Inspection, Property, Severity } from "@/domain/types";
+import { inspectionService } from "@/services/inspection-service";
 
 const SEVERITY_STYLE: Record<Severity, string> = {
   cosmetic: "bg-gray-100 text-gray-700",
@@ -10,36 +13,118 @@ const SEVERITY_STYLE: Record<Severity, string> = {
 };
 
 export function FindingsList({ property, inspection }: { property: Property; inspection: Inspection }) {
+  const active = inspection.findings.filter((f) => f.status === "active").length;
+  const locked = inspection.status === "ready_for_review" || inspection.status === "approved";
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
   return (
     <section className="rounded-lg border border-gray-200 bg-white p-4">
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
-        Current findings ({inspection.findings.length})
+        Current findings ({active}
+        {inspection.findings.length > active ? ` · ${inspection.findings.length - active} removed` : ""})
       </h2>
       {inspection.findings.length === 0 ? (
         <p className="text-sm text-gray-500">No findings recorded yet.</p>
       ) : (
         <ul className="divide-y divide-gray-100" data-testid="findings-list">
-          {[...inspection.findings].reverse().map((f) => {
-            const room = property.rooms.find((r) => r.id === f.roomId);
-            const item = room?.checklist.find((c) => c.id === f.checklistItemId);
-            return (
-              <li key={f.id} className="py-2 text-sm" data-testid="finding">
-                <div className="flex items-center gap-2">
-                  <span className={`rounded px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLE[f.severity]}`}>
-                    {f.severity}
-                  </span>
-                  <span className="font-medium">{f.description}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-gray-500">
-                  {f.id} · {room?.name}
-                  {item ? ` · ${item.label}` : ""} · reported by inspector · recorded via{" "}
-                  {f.recordedBy === "avery" ? "Avery (tool call)" : "manual control"}
-                </p>
-              </li>
-            );
-          })}
+          {[...inspection.findings].reverse().map((f) => (
+            <FindingRow key={f.id} finding={f} property={property} locked={locked} onResult={setFeedback} />
+          ))}
         </ul>
       )}
+      {feedback ? (
+        <p role="status" className={`mt-2 text-xs ${feedback.ok ? "text-teal-700" : "text-red-700"}`} data-testid="finding-feedback">
+          {feedback.message}
+        </p>
+      ) : null}
     </section>
+  );
+}
+
+function FindingRow({
+  finding: f,
+  property,
+  locked,
+  onResult,
+}: {
+  finding: Finding;
+  property: Property;
+  locked: boolean;
+  onResult: (r: { ok: boolean; message: string }) => void;
+}) {
+  const [removing, setRemoving] = useState(false);
+  const [reason, setReason] = useState("");
+  const room = property.rooms.find((r) => r.id === f.roomId);
+  const item = room?.checklist.find((c) => c.id === f.checklistItemId);
+  const voided = f.status === "voided";
+
+  async function changeSeverity(severity: Severity) {
+    const r = await inspectionService.updateFinding({ findingId: f.id, severity }, "inspector", "manual-ui");
+    onResult({ ok: r.ok, message: r.message });
+  }
+
+  async function remove() {
+    const r = await inspectionService.voidFinding({ findingId: f.id, reason }, "inspector", "manual-ui");
+    onResult({ ok: r.ok, message: r.message });
+    if (r.ok) setRemoving(false);
+  }
+
+  return (
+    <li className={`py-2 text-sm ${voided ? "opacity-60" : ""}`} data-testid="finding" data-status={f.status}>
+      <div className="flex flex-wrap items-center gap-2">
+        {voided ? (
+          <span className="rounded bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-600">removed</span>
+        ) : locked ? (
+          <span className={`rounded px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLE[f.severity]}`}>{f.severity}</span>
+        ) : (
+          <select
+            aria-label={`Severity of ${f.id}`}
+            value={f.severity}
+            onChange={(e) => void changeSeverity(e.target.value as Severity)}
+            className={`rounded px-1 py-0.5 text-xs font-medium ${SEVERITY_STYLE[f.severity]}`}
+            data-testid={`severity-${f.id}`}
+          >
+            {SEVERITIES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        )}
+        <span className={`font-medium ${voided ? "line-through" : ""}`}>{f.description}</span>
+        {!voided && !locked ? (
+          removing ? (
+            <span className="ml-auto flex items-center gap-1">
+              <input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Reason, e.g. recorded by mistake"
+                maxLength={200}
+                aria-label={`Reason for removing ${f.id}`}
+                className="w-48 rounded border border-gray-300 px-2 py-0.5 text-xs"
+                data-testid={`void-reason-${f.id}`}
+              />
+              <button type="button" onClick={() => void remove()} className="rounded bg-red-700 px-2 py-0.5 text-xs text-white" data-testid={`void-confirm-${f.id}`}>
+                Remove
+              </button>
+              <button type="button" onClick={() => setRemoving(false)} className="rounded border border-gray-300 px-2 py-0.5 text-xs">
+                Cancel
+              </button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setRemoving(true)} className="ml-auto text-xs text-gray-500 underline hover:text-red-700" data-testid={`void-${f.id}`}>
+              Remove…
+            </button>
+          )
+        ) : null}
+      </div>
+      <p className="mt-0.5 text-xs text-gray-500">
+        {f.id} · {room?.name}
+        {item ? ` · ${item.label}` : ""} · reported by inspector · recorded via{" "}
+        {f.recordedBy === "avery" ? "Avery (tool call)" : "manual control"}
+        {f.updatedAt && !voided ? " · edited" : ""}
+        {f.voided ? ` · removed by ${f.voided.by === "avery" ? "Avery" : "inspector"}: “${f.voided.reason}”` : ""}
+      </p>
+    </li>
   );
 }
