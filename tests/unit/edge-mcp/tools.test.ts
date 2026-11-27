@@ -12,6 +12,7 @@ import { inspectionService } from "@/services/inspection-service";
 const EXPECTED_TOOLS = [
   "inspection_add_checklist_item",
   "inspection_add_room",
+  "inspection_caption_photo",
   "inspection_get_report_summary",
   "inspection_get_state",
   "inspection_mark_ready_for_review",

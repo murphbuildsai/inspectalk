@@ -5,6 +5,7 @@ import { severityLabel } from "@/domain/labels";
 import { SEVERITIES } from "@/domain/schemas";
 import type { Finding, Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
+import { FindingPhotos } from "./FindingPhotos";
 
 const SEVERITY_STYLE: Record<Severity, string> = {
   cosmetic: "bg-draft-soft text-graphite",
@@ -127,6 +128,7 @@ function FindingRow({
         <span className="tabular-nums">{f.id}</span>
         {f.voided ? ` Removed by ${f.voided.by === "avery" ? "Avery" : "the inspector"}: “${f.voided.reason}”` : ""}
       </p>
+      <FindingPhotos finding={f} locked={locked} onResult={onResult} />
     </li>
   );
 }

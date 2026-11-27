@@ -63,6 +63,18 @@ export const RoomStateSchema = z.object({
  */
 export const FindingStatusSchema = z.enum(["active", "voided"]);
 
+/** Photo evidence (D-058). The file lives in private storage at `path`; the record keeps who added it and its caption. */
+export const PhotoIdSchema = z.string().regex(/^pho-[a-z0-9]{8,32}$/).describe("Photo id from inspection_get_state, e.g. 'pho-1a2b3c4d5e6f'.");
+export const PhotoSchema = z.object({
+  id: PhotoIdSchema,
+  path: z.string().min(1).max(200),
+  caption: z.string().min(1).max(140),
+  width: z.number().int().positive().max(10000).nullable().default(null),
+  height: z.number().int().positive().max(10000).nullable().default(null),
+  addedBy: ActorSchema,
+  addedAt: z.string().datetime(),
+});
+
 export const FindingSchema = z.object({
   id: z.string(),
   roomId: RoomIdSchema,
@@ -79,6 +91,8 @@ export const FindingSchema = z.object({
     .object({ reason: z.string().min(3).max(200), at: z.string().datetime(), by: ActorSchema })
     .nullable()
     .default(null),
+  /** Photo evidence (D-058). Default keeps earlier inspections loadable. */
+  photos: z.array(PhotoSchema).max(3).default([]),
 });
 
 export const AuditActionSchema = z.enum([
@@ -93,6 +107,9 @@ export const AuditActionSchema = z.enum([
   "report_approved",
   "room_added",
   "checklist_item_added",
+  "photo_added",
+  "photo_removed",
+  "photo_captioned",
 ]);
 
 export const AuditEventSchema = z.object({
@@ -256,6 +273,30 @@ export const AddRoomInputSchema = z
       .max(8)
       .optional()
       .describe("Checklist items the inspector named for this room. Omit if they named none: it gets a single 'General condition' item."),
+  })
+  .strict();
+
+const CaptionSchema = z.string().trim().min(2).max(140);
+
+export const AttachPhotoInputSchema = z
+  .object({
+    findingId: z.string().regex(/^fnd-\d{4}$/),
+    photoId: PhotoIdSchema,
+    caption: CaptionSchema.optional(),
+    width: z.number().int().positive().max(10000).optional(),
+    height: z.number().int().positive().max(10000).optional(),
+  })
+  .strict();
+
+export const RemovePhotoInputSchema = z
+  .object({ findingId: z.string().regex(/^fnd-\d{4}$/), photoId: PhotoIdSchema })
+  .strict();
+
+export const CaptionPhotoInputSchema = z
+  .object({
+    findingId: z.string().regex(/^fnd-\d{4}$/).describe("Finding id from inspection_get_state, e.g. 'fnd-0007'."),
+    photoId: PhotoIdSchema.optional().describe("Which photo of that finding. Omit for its most recent photo."),
+    caption: CaptionSchema.describe("The caption, in the inspector's words (e.g. 'Water stain under the sink')."),
   })
   .strict();
 

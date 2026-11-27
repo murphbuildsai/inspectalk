@@ -12,6 +12,8 @@ export type ReportFinding = Pick<Finding, "id" | "description" | "severity" | "r
   roomName: string;
   itemLabel: string | null;
   edited: boolean;
+  /** Photo evidence (D-058): references only; the files stay in private storage. */
+  photos: { id: string; path: string; caption: string }[];
 };
 
 export type InspectionReport = {
@@ -52,6 +54,7 @@ export function buildReport(inspection: Inspection, baseProperty: Property): Ins
       roomName: room?.name ?? f.roomId,
       itemLabel: room?.checklist.find((c) => c.id === f.checklistItemId)?.label ?? null,
       edited: Boolean(f.updatedAt),
+      photos: f.photos.map((p) => ({ id: p.id, path: p.path, caption: p.caption })),
     };
   };
   const active = inspection.findings.filter((f) => f.status === "active");

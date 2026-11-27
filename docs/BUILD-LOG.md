@@ -461,6 +461,17 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-27 — Photo evidence (branch `feature/photo-evidence`)
+`SITESCRIBE_IDENTITY_SECRET` synced to Vercel from `.env.local` (owner approved) and production redeployed. Owner chose
+the full photo scope and 24-hour deletion for demo photos.
+- D-058 engine ops attach/remove/caption, private bucket + storage RLS (migration `0003_photo_evidence.sql`, owner
+  runs it), browser resize/re-encode, Add photo with the phone camera, thumbnails, full view, report and PDF section,
+  Avery's `inspection_caption_photo` (11 tools), instructions pushed to Napster. Found in screenshots: adding a photo
+  marked the finding "corrected"; photo ops no longer set `updatedAt`.
+- D-059 demo photos deleted after 24 hours.
+- Results: tsc ✅ · Vitest **164/164** ✅ · Playwright **25/25** ✅ · build ✅ · check:secrets ✅.
+- Pending: migration 0003, deploy, and the owner's phone test PH-1 to PH-5.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

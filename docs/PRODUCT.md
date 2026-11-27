@@ -52,6 +52,10 @@ The canonical prompt is `src/agent/avery.ts` (`AVERY_INSTRUCTIONS`).
   only what the inspector explicitly asks for, in their words; she never invents items, and a new room without named
   items gets a single "General condition" item. Additions belong to that inspection only, start as pending, count
   toward ready-for-review, and are marked "added" in the report and PDF.
+- **Photo evidence**: the inspector adds up to 3 photos per finding (the phone camera opens directly). Photos are shrunk
+  and stripped of location data before upload, stored privately, and appear in the report and PDF with captions.
+  Avery can caption a photo by voice but can't take, add, remove or describe photos. Demo-account photos are deleted
+  after 24 hours.
 - **Pause listening** mutes the microphone without ending the session; Avery hears nothing until it is resumed.
 
 ## Out of scope for Phase 1

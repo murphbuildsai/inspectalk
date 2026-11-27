@@ -44,7 +44,8 @@ Browser (Next.js client)                                       Server (Next.js r
 | `inspection_mark_ready_for_review` | `setInspectionStatus` (ready only) | **destructive** |
 | `inspection_add_checklist_item` | `addChecklistItem` (active room) | additive, only when the inspector asks |
 | `inspection_add_room` | `addRoom` (becomes active) | additive, only when the inspector asks |
-| `inspection_get_state` | snapshot (+ progress, `added` flags) | read-only |
+| `inspection_caption_photo` | `captionPhoto` | idempotent; Avery can't add or remove photos |
+| `inspection_get_state` | snapshot (+ progress, `added` flags, photo ids and captions) | read-only |
 | `inspection_get_report_summary` | `buildReport` summary | read-only |
 
 Withheld: approval, reopening, hard delete, generic navigation, eval, queries, shell.
@@ -54,6 +55,10 @@ are stored in the inspection (`customRooms`, `customItems`, Zod defaults `[]`, s
 property by `withAdditions()` in `src/domain/additions.ts`: once in `applyOperation` (so every op sees them) and in
 every reader (`getProgress`, `getInspectionSnapshot`, `buildReport`, the workbench). Room ids are now open slugs;
 an id that isn't in the inspection is rejected with `UNKNOWN_ROOM`. Only the four base rooms are drawn on the plan.
+
+**Photo evidence (D-058).** `src/services/photos.ts` prepares (resize, re-encode, strip EXIF), uploads to the private
+`finding-photos` bucket (migration 0003), then records the reference through the engine; if recording fails the file
+is deleted. Local mode keeps photos in the tab. Display and the PDF use short-lived signed URLs.
 
 ## Data flow: "Record a scratched cabinet door as minor damage"
 

@@ -7,6 +7,7 @@ import type { Inspection } from "@/domain/types";
 import { ensureEdgeMcpRegistered } from "@/edge-mcp";
 import { HttpBackend } from "@/services/http-backend";
 import { inspectionService } from "@/services/inspection-service";
+import { purgeExpiredDemoPhotos } from "@/services/photos";
 import { AccountMenu } from "./AccountMenu";
 import { ActivityLog } from "./ActivityLog";
 import { AveryPanel } from "./AveryPanel";
@@ -54,6 +55,12 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   const sync = useLiveSync(cloud ? cloud.inspection.id : null);
   const [toolNames, setToolNames] = useState<string[]>([]);
   const [view, setView] = useState<View>("inspect");
+
+  // Shared demo account: delete its photos older than 24 hours (D-059). Best effort, browser only.
+  const isDemo = cloud?.isDemo ?? false;
+  useEffect(() => {
+    if (isDemo) void purgeExpiredDemoPhotos().catch(() => 0);
+  }, [isDemo]);
 
   // Register the Edge MCP surface on mount (browser only), BEFORE any SDK init. Free; starts no session.
   useEffect(() => {
