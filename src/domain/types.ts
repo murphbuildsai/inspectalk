@@ -45,7 +45,10 @@ export type OperationErrorCode =
   | "FINDING_VOIDED"
   | "ITEM_HAS_FINDINGS"
   | "NOT_READY"
-  | "TRANSITION_NOT_ALLOWED";
+  | "TRANSITION_NOT_ALLOWED"
+  | "ROOM_EXISTS"
+  | "ITEM_EXISTS"
+  | "LIMIT_REACHED";
 
 export type OperationSuccess<T> = {
   ok: true;

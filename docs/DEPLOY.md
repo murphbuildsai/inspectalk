@@ -1,0 +1,69 @@
+# Deploying SiteScribe (Phase 5)
+
+GitHub repo → Vercel import (D-057). Every push to `main` redeploys production; other branches get preview URLs.
+Steps marked **You** need your accounts or secrets; Claude never sees secret values.
+
+## 1. Supabase: run migration 0002 (You, about 1 minute)
+
+Supabase dashboard → **SQL editor** → paste all of `supabase/migrations/0002_phase5_spend_caps.sql` → **Run**.
+It adds the global daily cap, the running-sessions cap and the time-limit sweep (D-055). Until it runs, starting a
+session shows "Couldn't check your session allowance", locally too.
+
+## 2. GitHub (You + Claude)
+
+1. Claude installs the GitHub CLI (`winget install GitHub.cli`).
+2. **You** sign in: run `gh auth login` in a terminal and follow the browser prompt.
+3. Claude creates the repo you approve (name and visibility) and pushes `main`. Before any push,
+   `npm run check:repo-secrets` must pass (it searches every commit for the real secret values).
+
+## 3. Vercel (You)
+
+Vercel dashboard → **Add New… → Project** → import the GitHub repo. Framework: Next.js (detected). Leave the build
+command as is. Before the first deploy, open **Environment Variables** and add these for *Production* and
+*Preview*. Type the secret values yourself; copy them from your `.env.local`.
+
+| Name | Value | Secret? |
+|---|---|---|
+| `NAPSTER_API_KEY` | your key | **yes** |
+| `NAPSTER_AGENT_ID` | `06420d90-a3ad-4d9b-b2cf-7e842420a5c9` | no |
+| `SITESCRIBE_LIVE_SESSIONS_ENABLED` | `true` (set `false` to switch off all paid sessions) | no |
+| `NEXT_PUBLIC_SUPABASE_URL` | from `.env.local` | public by design |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from `.env.local` | public by design |
+| `SITESCRIBE_IDENTITY_SECRET` | same as `.env.local` (keeps Avery's memory of you) | **yes** |
+| `SITESCRIBE_DEMO_ENABLED` | `true` | no |
+| `SITESCRIBE_DEMO_EMAIL` | `demo@sitescribe.test` | no |
+| `SITESCRIBE_DEMO_PASSWORD` | from `.env.local` | **yes** |
+| `SITESCRIBE_DAILY_SESSIONS_PER_USER` | `20` | no |
+| `SITESCRIBE_GLOBAL_DAILY_SESSIONS` | `40` | no |
+| `SITESCRIBE_MAX_ACTIVE_SESSIONS` | `3` | no |
+| `SITESCRIBE_MAX_SESSION_MINUTES` | `8` | no |
+
+Do **not** add `SUPABASE_SECRET_KEY`: only local admin scripts use it. Never add a `NEXT_PUBLIC_` prefix to a secret.
+Keep "Automatically expose System Environment Variables" on (default): the session endpoint trusts the deployment's
+own `*.vercel.app` hostnames through them (D-056). For a custom domain, also set `SITESCRIBE_ALLOWED_HOSTS`.
+
+## 4. Supabase Auth URLs (You)
+
+Supabase → **Authentication → URL Configuration**:
+- **Site URL**: your production URL, e.g. `https://sitescribe.vercel.app`
+- **Redirect URLs**: add `https://<production-host>/auth/callback` and, for previews,
+  `https://*-<your-vercel-team>.vercel.app/auth/callback`. Keep `http://localhost:3000/auth/callback`.
+
+## 5. Verify (Claude, free), then a live test (You, about $0.10)
+
+Claude checks the deployed site without starting a session: pages load, the session endpoint refuses requests
+without sign-in or from other sites, the bundle holds no secrets. Then you run the live voice test on the real URL,
+on a laptop and on your phone, and Claude verifies it in Napster's records.
+
+## Spend protection in production (D-055)
+
+| Limit | Where | Default |
+|---|---|---|
+| Sessions per user per 24 h | Postgres | 20 |
+| Sessions, all users, per 24 h | Postgres | 40 |
+| Sessions running at once | Postgres | 3 |
+| Minutes per session | Browser auto-end + server sweep | 8 |
+| Kill switch | `SITESCRIBE_LIVE_SESSIONS_ENABLED=false` + redeploy | — |
+
+Worst case at about $0.06 per minute: 40 × 8 min ≈ $19 a day. The sweep runs whenever someone starts or ends a session;
+a tab left open is also stopped by the browser timer and the Napster player's inactivity check.

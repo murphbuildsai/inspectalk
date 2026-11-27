@@ -3,9 +3,11 @@ import type { NapsterCompanionApiConfig } from "@touchcastllc/napster-companion-
 import { AveryController, type SdkModule } from "@/napster/avery-session";
 
 /** MOCKED Napster Web SDK — no network, no billing. Live behaviour is verified manually. */
-function setup(opts: { tokenOk?: boolean } = {}) {
+function setup(opts: { tokenOk?: boolean; micMuted?: boolean } = {}) {
   let config: NapsterCompanionApiConfig | undefined;
   let getToken: (() => Promise<string>) | undefined;
+  let micMuted = opts.micMuted ?? false;
+  const stopAvatarTalking = vi.fn();
   const destroy = vi.fn(() => {
     config?.onAvatarReady?.(false);
     config?.onDestroy?.();
@@ -13,13 +15,22 @@ function setup(opts: { tokenOk?: boolean } = {}) {
   const init = vi.fn(async (gt: () => Promise<string>, cfg?: NapsterCompanionApiConfig) => {
     getToken = gt;
     config = cfg;
-    return { destroy, sessionId: "sess_mock" } as never;
+    return {
+      destroy,
+      sessionId: "sess_mock",
+      muteMic: vi.fn(() => (micMuted = true)),
+      unmuteMic: vi.fn(() => (micMuted = false)),
+      get isMicMuted() {
+        return micMuted;
+      },
+      stopAvatarTalking,
+    } as never;
   });
   const fetchImpl = vi.fn(async (_url: string | URL | Request, req?: RequestInit) => {
     if (req?.method === "DELETE") return new Response(JSON.stringify({ ended: true }));
     return opts.tokenOk === false
       ? new Response(JSON.stringify({ error: "LIVE_SESSIONS_DISABLED" }), { status: 403 })
-      : new Response(JSON.stringify({ token: "tok_mock", sessionRef: "8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11" }));
+      : new Response(JSON.stringify({ token: "tok_mock", sessionRef: "8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11", maxMinutes: 8 }));
   });
   const order: string[] = [];
   const beforeInit = vi.fn(() => order.push("edge-mcp"));
@@ -30,13 +41,72 @@ function setup(opts: { tokenOk?: boolean } = {}) {
   const controller = new AveryController({ loadSdk, fetchImpl: fetchImpl as unknown as typeof fetch, beforeInit });
   const container = {} as HTMLElement;
   return {
-    controller, container, init, destroy, fetchImpl, beforeInit, order,
+    controller, container, init, destroy, fetchImpl, beforeInit, order, stopAvatarTalking,
+    mute: (v: boolean) => (micMuted = v),
     cfg: () => config!,
     token: () => getToken!(),
   };
 }
 
 describe("AveryController (mocked SDK)", () => {
+  it("pause listening mutes the mic without ending the session; only while live (D-053)", async () => {
+    const t = setup();
+    expect(t.controller.setListeningPaused(true)).toBe(false); // idle: nothing to mute
+    await t.controller.start(t.container);
+    expect(t.controller.setListeningPaused(true)).toBe(false); // starting, not live yet
+    t.cfg().onAvatarReady?.(true);
+    expect(t.controller.setListeningPaused(true)).toBe(true);
+    expect(t.controller.getState()).toMatchObject({ phase: "live", micPaused: true });
+    expect(t.controller.setListeningPaused(false)).toBe(true);
+    expect(t.controller.getState().micPaused).toBe(false);
+    t.controller.setListeningPaused(true);
+    await t.controller.end();
+    expect(t.controller.getState()).toMatchObject({ phase: "idle", micPaused: false });
+  });
+
+  it("mirrors the SDK mic state when Avery goes live, so a muted start shows Resume listening", async () => {
+    const t = setup({ micMuted: true });
+    await t.controller.start(t.container);
+    t.cfg().onAvatarReady?.(true);
+    await Promise.resolve();
+    expect(t.controller.getState()).toMatchObject({ phase: "live", micPaused: true });
+    expect(t.controller.getState().events.some((e) => e.label.includes("Microphone is muted"))).toBe(true);
+    expect(t.controller.setListeningPaused(false)).toBe(true);
+    expect(t.controller.getState().micPaused).toBe(false);
+  });
+
+  it("stop talking interrupts Avery only while live; the SDK keeps its own controls (D-054)", async () => {
+    const t = setup();
+    await t.controller.start(t.container);
+    t.controller.stopTalking();
+    expect(t.stopAvatarTalking).not.toHaveBeenCalled();
+    t.cfg().onAvatarReady?.(true);
+    t.controller.stopTalking();
+    expect(t.stopAvatarTalking).toHaveBeenCalledTimes(1);
+    expect(t.cfg().features).toBeUndefined();
+    await t.controller.end();
+  });
+
+  it("mirrors a mute made with the SDK's own button, and ends at the server time limit", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup();
+      await t.controller.start(t.container);
+      await t.token(); // server says maxMinutes: 8
+      t.cfg().onAvatarReady?.(true);
+      await Promise.resolve();
+      expect(t.controller.getState().micPaused).toBe(false);
+      t.mute(true); // the SDK's mic button
+      vi.advanceTimersByTime(1000);
+      expect(t.controller.getState().micPaused).toBe(true);
+      vi.advanceTimersByTime(8 * 60_000);
+      expect(t.destroy).toHaveBeenCalled();
+      expect(t.controller.getState().phase).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does nothing until start() is called explicitly", () => {
     const t = setup();
     expect(t.init).not.toHaveBeenCalled();

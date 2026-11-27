@@ -10,7 +10,8 @@ import { inspectionService } from "@/services/inspection-service";
  * complete rooms get a stamp-green check; the active room is washed in ink blue.
  * Clicking a room selects it through the SAME engine path as Avery's tool.
  */
-const ROOMS: Record<RoomId, { x: number; y: number; w: number; h: number; door: [number, number, number, number] }> = {
+// Only Westbrook's four drawn rooms have a shape; rooms added during an inspection are listed under the plan.
+const ROOMS: Partial<Record<RoomId, { x: number; y: number; w: number; h: number; door: [number, number, number, number] }>> = {
   "living-room": { x: 30, y: 30, w: 300, h: 210, door: [180, 240, 230, 240] },
   kitchen: { x: 330, y: 30, w: 220, h: 130, door: [330, 90, 330, 130] },
   bathroom: { x: 330, y: 160, w: 220, h: 80, door: [380, 240, 420, 240] },
@@ -59,6 +60,7 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
 
         {property.rooms.map((room) => {
           const b = ROOMS[room.id];
+          if (!b) return null;
           const rp = progress.rooms.find((r) => r.roomId === room.id)!;
           const open = inspection.findings.filter((f) => f.roomId === room.id && f.status === "active").length;
           const active = inspection.activeRoomId === room.id;
@@ -82,10 +84,10 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
               <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={active ? "#e2eaf2" : "#fbfcfa"} stroke="#1f2428" strokeWidth="5" />
               {/* door opening + swing */}
               <line x1={b.door[0]} y1={b.door[1]} x2={b.door[2]} y2={b.door[3]} stroke={active ? "#e2eaf2" : "#fbfcfa"} strokeWidth="7" />
-              <text x={b.x + 16} y={b.y + 30} fontSize="17" fontWeight="700" fill="#1f2428" style={{ fontStretch: "82%" }}>
+              <text x={b.x + 16} y={b.y + 30} fontSize="17" fontWeight="700" fill="#1f2428" className="plan-name" style={{ fontStretch: "82%" }}>
                 {room.name}
               </text>
-              <text x={b.x + 16} y={b.y + 50} fontSize="12" fill="#5e676c">
+              <text x={b.x + 16} y={b.y + 50} fontSize="12" fill="#5e676c" className="plan-meta">
                 {rp.resolved} of {rp.total} items checked
               </text>
               {/* progress ticks: one per checklist item */}
@@ -127,6 +129,12 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
       <p className="mt-1 text-[11px] text-pencil">
         Redline cloud: open findings. Green check: every item checked. Click a room to work in it.
       </p>
+      {property.rooms.some((r) => !ROOMS[r.id]) ? (
+        <p className="mt-1 text-[11px] text-pencil" data-testid="plan-added-rooms">
+          Added during this inspection (not drawn):{" "}
+          <span className="font-medium text-graphite">{property.rooms.filter((r) => !ROOMS[r.id]).map((r) => r.name).join(", ")}</span>
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -72,6 +72,11 @@ npm run test:e2e      # Playwright, live sessions forced OFF
 npm run napster:sessions   # list real sessions + ESTIMATED spend
 ```
 
+## Deploy
+
+See [docs/DEPLOY.md](docs/DEPLOY.md): Supabase migration 0002, GitHub, Vercel environment variables, Supabase Auth
+URLs and the production spend caps. Run `npm run check:repo-secrets` before pushing anywhere public.
+
 ## Docs
 
 [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Napster integration](docs/NAPSTER-INTEGRATION.md) ·

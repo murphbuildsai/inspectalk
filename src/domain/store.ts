@@ -98,6 +98,16 @@ export class InspectionStore {
     return this.run<{ status: Inspection["status"]; changed: boolean }>("setInspectionStatus", input, actor, channel);
   }
 
+  /** Adds a checklist item to the active room (D-052). */
+  addChecklistItem(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ room: Room; item: { id: string; label: string } }>("addChecklistItem", input, actor, channel);
+  }
+
+  /** Adds a room to this inspection and makes it active (D-052). */
+  addRoom(input: unknown, actor: Actor, channel: ActivityChannel) {
+    return this.run<{ room: Room }>("addRoom", input, actor, channel);
+  }
+
   /** Human-only (manual UI). No agent tool calls this. */
   approveInspection(input: unknown) {
     return this.run<{ approvedBy: string; approvedAt: string }>("approveInspection", input, "inspector", "manual-ui");

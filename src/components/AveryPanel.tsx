@@ -67,9 +67,26 @@ export function AveryPanel() {
   const canStart =
     !busy && Boolean(readiness?.liveSessionsEnabled && readiness.apiKeyConfigured && readiness.agentConfigured);
 
+  // Phones: dock the stage into a bottom bar once the panel scrolls out of view during a session (D-046).
+  const slotRef = useRef<HTMLDivElement>(null);
+  const [slotVisible, setSlotVisible] = useState(true);
+  useEffect(() => {
+    const slot = slotRef.current;
+    if (!slot || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setSlotVisible((entry?.intersectionRatio ?? 1) > 0.25), {
+      threshold: [0, 0.25, 0.5, 1],
+    });
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, []);
+  const docked = busy && !slotVisible;
+  const lastLine = [...(state.captions ?? [])].reverse().find((c) => c.kind !== "tool");
+
   return (
     <section className="overflow-hidden rounded-lg border border-draft bg-sheet" aria-label="Avery session">
-      <div className="avery-stage relative aspect-[4/3] w-full overflow-hidden bg-graphite lg:aspect-[4/5]">
+      {/* The slot keeps the panel's shape while the stage itself docks (same element: video keeps playing). */}
+      <div ref={slotRef} className="relative aspect-square w-full bg-graphite lg:aspect-[4/5]">
+      <div className={`avery-stage absolute inset-0 overflow-hidden bg-graphite ${docked ? "avery-docked" : ""}`}>
         {state.phase === "idle" || state.phase === "error" ? (
           <>
             {/* Before a session: the companion's idle loop (still photo if reduced motion is on). */}
@@ -93,7 +110,7 @@ export function AveryPanel() {
         {/* The SDK owns this element's children; React never renders inside it. */}
         <div ref={containerRef} className="absolute inset-0" data-testid="avatar-container" />
         {state.phase === "idle" || state.phase === "error" ? (
-          <div className="pointer-events-none absolute inset-0 flex flex-col justify-end p-5 text-vellum">
+          <div className="avery-stage-overlay pointer-events-none absolute inset-0 flex flex-col justify-end p-5 text-vellum">
             <p className="font-drafted text-3xl font-bold leading-none">Avery</p>
             <p className="mt-2 max-w-[28ch] text-sm text-draft">
               Your inspection partner. Talk through each room; she records what you report.
@@ -102,7 +119,7 @@ export function AveryPanel() {
         ) : null}
         <span
           data-testid="session-status"
-          className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${
+          className={`avery-stage-overlay absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${
             state.phase === "live"
               ? "bg-stamp text-white"
               : state.phase === "error"
@@ -116,6 +133,45 @@ export function AveryPanel() {
           {state.sdkStatus && state.phase !== "idle" && state.phase !== "live" ? `, ${state.sdkStatus}` : ""}
         </span>
       </div>
+      </div>
+
+      {docked ? (
+        <div
+          className="fixed inset-x-0 bottom-0 z-40 flex h-[108px] items-center gap-3 border-t border-draft bg-sheet/95 pl-[108px] pr-3 shadow-[0_-4px_16px_rgb(31_36_40/0.12)] backdrop-blur md:hidden"
+          data-testid="avery-dock"
+        >
+          <div className="min-w-0 flex-1" aria-live="polite">
+            <p className="text-[11px] text-pencil">
+              <span className={`mr-1 inline-block h-2 w-2 rounded-full ${state.phase === "live" ? "bg-stamp" : "bg-draft"}`} aria-hidden="true" />
+              {lastLine ? (lastLine.kind === "user" ? "You" : "Avery") : `Avery · ${PHASE_LABEL[state.phase]}`}
+            </p>
+            <p className={`line-clamp-2 text-sm ${lastLine?.kind === "user" ? "text-graphite" : "text-ink"}`}>
+              {state.micPaused ? "Listening paused." : (lastLine?.text ?? "Listening.")}
+            </p>
+          </div>
+          {state.phase === "live" ? (
+            <button
+              type="button"
+              aria-pressed={state.micPaused}
+              aria-label={state.micPaused ? "Resume listening" : "Pause listening"}
+              onClick={() => controller.setListeningPaused(!state.micPaused)}
+              className={`tap shrink-0 rounded-md border px-3 text-sm font-semibold ${
+                state.micPaused ? "border-redline bg-redline-wash text-redline" : "border-draft hover:bg-vellum"
+              }`}
+            >
+              {state.micPaused ? "Resume" : "Pause"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void controller.end()}
+            className="tap shrink-0 rounded-md border border-graphite px-3 text-sm font-semibold hover:bg-vellum"
+          >
+            End
+          </button>
+        </div>
+      ) : null}
+
       <div className="p-4">
 
       <div className="flex gap-2">
@@ -124,7 +180,7 @@ export function AveryPanel() {
           data-testid="start-session"
           disabled={!canStart}
           onClick={() => containerRef.current && void controller.start(containerRef.current)}
-          className="flex-1 rounded-md bg-ink px-3 py-2.5 text-sm font-semibold text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-draft"
+          className="tap flex-1 rounded-md bg-ink px-3 py-2.5 text-sm font-semibold text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-draft"
         >
           {state.phase === "starting" ? "Starting…" : "Start session"}
         </button>
@@ -133,11 +189,40 @@ export function AveryPanel() {
           data-testid="end-session"
           disabled={state.phase !== "starting" && state.phase !== "live"}
           onClick={() => void controller.end()}
-          className="flex-1 rounded-md border border-graphite px-3 py-2.5 text-sm font-semibold hover:bg-vellum disabled:cursor-not-allowed disabled:opacity-40"
+          className="tap flex-1 rounded-md border border-graphite px-3 py-2.5 text-sm font-semibold hover:bg-vellum disabled:cursor-not-allowed disabled:opacity-40"
         >
           End session
         </button>
       </div>
+
+      {state.phase === "live" ? (
+        <div className="mt-2 flex gap-2" data-testid="live-controls">
+          <button
+            type="button"
+            aria-pressed={state.micPaused}
+            onClick={() => controller.setListeningPaused(!state.micPaused)}
+            className={`tap flex-1 rounded-md border px-3 py-2 text-sm font-semibold ${
+              state.micPaused ? "border-redline bg-redline-wash text-redline" : "border-draft hover:bg-vellum"
+            }`}
+            data-testid="pause-listening"
+          >
+            {state.micPaused ? "Resume listening" : "Pause listening"}
+          </button>
+          <button
+            type="button"
+            onClick={() => controller.stopTalking()}
+            className="tap flex-1 rounded-md border border-draft px-3 py-2 text-sm hover:bg-vellum"
+            data-testid="stop-talking"
+          >
+            Stop talking
+          </button>
+        </div>
+      ) : null}
+      {state.micPaused && state.phase === "live" ? (
+        <p className="mt-1.5 text-xs text-redline" role="status">
+          Avery can&apos;t hear you. Resume listening when you&apos;re ready.
+        </p>
+      ) : null}
 
       {state.sdkStatus === "permissionBlocked" || state.sdkStatus === "permissionPending" ? (
         <p className="mt-2 text-xs text-graphite" role="status">
@@ -152,7 +237,7 @@ export function AveryPanel() {
           data-testid="test-mic"
           onClick={() => void testMicrophone()}
           disabled={micChecking || state.phase === "live"}
-          className="text-xs text-pencil underline hover:text-graphite disabled:opacity-40"
+          className="tap inline-flex items-center text-xs text-pencil underline hover:text-graphite disabled:opacity-40 lg:inline"
         >
           {micChecking ? "Testing microphone…" : "Test microphone (free, no session)"}
         </button>
@@ -177,29 +262,37 @@ export function AveryPanel() {
         </p>
       ) : null}
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-pencil" data-testid="readiness">
-        <dt>Live sessions</dt>
-        <dd>{readiness ? (readiness.liveSessionsEnabled ? "enabled" : "disabled") : "…"}</dd>
-        <dt>Server API key</dt>
-        <dd>{readiness ? (readiness.apiKeyConfigured ? "configured" : "missing") : "…"}</dd>
-        <dt>Omniagent</dt>
-        <dd>{readiness ? (readiness.agentConfigured ? "configured" : "not created") : "…"}</dd>
-        <dt>Sessions (this server)</dt>
-        <dd>{readiness ? `${readiness.sessionsCreatedThisProcess} / ${readiness.sessionCap}` : "…"}</dd>
-      </dl>
-
-      {state.events.length ? (
-        <details className="mt-3 text-[11px] text-pencil">
-          <summary className="cursor-pointer">Session events ({state.events.length})</summary>
-          <ol className="mt-1 max-h-40 space-y-0.5 overflow-y-auto">
-            {state.events.map((e, i) => (
-              <li key={`${e.at}-${i}`}>
-                <time className="tabular-nums">{e.at.slice(11, 19)}</time> {e.label}
-              </li>
-            ))}
-          </ol>
-        </details>
+      {readiness && !busy && !canStart ? (
+        <p className="mt-2 text-xs text-redline" role="status" data-testid="not-ready">
+          Live sessions aren&apos;t available on this server right now. Connection details shows why.
+        </p>
       ) : null}
+
+      <details className="mt-3 text-[11px] text-pencil" data-testid="diagnostics">
+        <summary className="tap inline-flex cursor-pointer items-center lg:list-item">Connection details</summary>
+        <dl className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5" data-testid="readiness">
+          <dt>Live sessions</dt>
+          <dd>{readiness ? (readiness.liveSessionsEnabled ? "enabled" : "disabled") : "…"}</dd>
+          <dt>Server API key</dt>
+          <dd>{readiness ? (readiness.apiKeyConfigured ? "configured" : "missing") : "…"}</dd>
+          <dt>Omniagent</dt>
+          <dd>{readiness ? (readiness.agentConfigured ? "configured" : "not created") : "…"}</dd>
+          <dt>Sessions (this server)</dt>
+          <dd>{readiness ? `${readiness.sessionsCreatedThisProcess} / ${readiness.sessionCap}` : "…"}</dd>
+        </dl>
+        {state.events.length ? (
+          <>
+            <p className="mt-2 font-semibold">Session events ({state.events.length})</p>
+            <ol className="mt-1 max-h-40 space-y-0.5 overflow-y-auto">
+              {state.events.map((e, i) => (
+                <li key={`${e.at}-${i}`}>
+                  <time className="tabular-nums">{e.at.slice(11, 19)}</time> {e.label}
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : null}
+      </details>
       </div>
     </section>
   );

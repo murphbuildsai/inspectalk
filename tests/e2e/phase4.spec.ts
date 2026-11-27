@@ -57,7 +57,7 @@ test("approval: not available until ready; human-only; stamps and locks", async 
   await page.getByTestId("approver-name").fill("Jordan Lee");
   await page.getByTestId("approve-report").click();
   await expect(page.getByTestId("approval-stamp")).toContainText("Jordan Lee");
-  await expect(page.getByTestId("inspection-status")).toHaveText("approved");
+  await expect(page.getByTestId("inspection-status")).toHaveText("Approved");
 
   // Approved = final: the Inspect view offers no actions the engine would reject.
   await page.getByTestId("view-inspect").click();
@@ -70,7 +70,7 @@ test("approval: not available until ready; human-only; stamps and locks", async 
 });
 
 test("Download PDF downloads a real PDF file (no print dialog); Print still prints", async ({ page }, testInfo) => {
-  await expect(page.getByTestId("captions")).toContainText("Captions appear here once you start a session");
+  await expect(page.getByTestId("captions")).toContainText("start with the kitchen");
   await expect(page.getByTestId("floor-plan")).toBeVisible();
   await page.getByTestId("view-report").click();
 

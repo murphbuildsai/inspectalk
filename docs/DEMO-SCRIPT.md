@@ -3,7 +3,7 @@
 **Goal:** show Conversation-to-Completion. A move-out inspection goes from empty to an approved report by talking to
 Avery, while every change happens in the real app (findings, checklist, plan, report).
 
-**Setup (before recording):** sign in with **Try the demo account** and click **New inspection**. Mark most items
+**Setup (before recording):** sign in with **Try the demo** and choose **Reset demo** in the account menu. Mark most items
 satisfactory with the ✓ buttons, leaving the kitchen and bathroom pending. Keep the **Conversation** panel visible.
 Allow the microphone. Use a quiet room and a headset.
 

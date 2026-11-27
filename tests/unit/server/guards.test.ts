@@ -38,8 +38,13 @@ describe("checkRequest", () => {
   it("accepts same-origin local requests with the client header", () => {
     expect(checkRequest(H(good), "http://localhost:3000/api/napster/session")).toEqual({ ok: true });
   });
-  it("rejects non-local hosts (no public credit-consuming endpoint in Phase 1)", () => {
-    expect(checkRequest(H({ ...good, host: "sitescribe.vercel.app" }), "https://sitescribe.vercel.app/api")).toMatchObject({ ok: false, code: "LOCAL_ONLY" });
+  it("rejects hosts that aren't this deployment (D-056)", () => {
+    const vercel = { ...good, host: "sitescribe.vercel.app", origin: "https://sitescribe.vercel.app" };
+    expect(checkRequest(H(vercel), "https://sitescribe.vercel.app/api", {})).toMatchObject({ ok: false, code: "HOST_NOT_ALLOWED" });
+    expect(checkRequest(H(vercel), "https://sitescribe.vercel.app/api", { VERCEL_PROJECT_PRODUCTION_URL: "sitescribe.vercel.app" })).toEqual({ ok: true });
+    expect(checkRequest(H(vercel), "https://sitescribe.vercel.app/api", { VERCEL_URL: "other-abc.vercel.app" })).toMatchObject({ ok: false });
+    const custom = { ...good, host: "demo.sitescribe.app", origin: "https://demo.sitescribe.app" };
+    expect(checkRequest(H(custom), "https://demo.sitescribe.app/api", { SITESCRIBE_ALLOWED_HOSTS: "x.test, Demo.SiteScribe.app" })).toEqual({ ok: true });
   });
   it("rejects missing client header", () => {
     const { ["x-sitescribe-client"]: _drop, ...rest } = good;

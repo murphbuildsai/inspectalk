@@ -1,5 +1,6 @@
 import { getProgress } from "./operations";
 import { SEVERITIES } from "./schemas";
+import { withAdditions } from "./additions";
 import type { AuditEvent, Finding, Inspection, Property, Severity } from "./types";
 
 /**
@@ -26,7 +27,9 @@ export type InspectionReport = {
     id: string;
     name: string;
     complete: boolean;
-    items: { label: string; status: string; findingIds: string[] }[];
+    /** Added during this inspection (D-052). */
+    added: boolean;
+    items: { label: string; status: string; findingIds: string[]; added: boolean }[];
     findings: ReportFinding[];
   }[];
   removedFindings: (ReportFinding & { reason: string; removedBy: string })[];
@@ -36,7 +39,8 @@ export type InspectionReport = {
 
 const TYPE_LABEL: Record<Inspection["type"], string> = { move_in: "Move-in", move_out: "Move-out" };
 
-export function buildReport(inspection: Inspection, property: Property): InspectionReport {
+export function buildReport(inspection: Inspection, baseProperty: Property): InspectionReport {
+  const property = withAdditions(baseProperty, inspection);
   const progress = getProgress(inspection, property);
   const toReport = (f: Finding): ReportFinding => {
     const room = property.rooms.find((r) => r.id === f.roomId);
@@ -63,8 +67,10 @@ export function buildReport(inspection: Inspection, property: Property): Inspect
       id: room.id,
       name: room.name,
       complete: progress.rooms.find((r) => r.roomId === room.id)!.complete,
+      added: inspection.customRooms.some((r) => r.id === room.id),
       items: room.checklist.map((item) => ({
         label: item.label,
+        added: inspection.customItems.some((c) => c.roomId === room.id && c.id === item.id),
         status: state?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending",
         findingIds: roomFindings.filter((f) => f.checklistItemId === item.id).map((f) => f.id),
       })),

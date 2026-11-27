@@ -5,12 +5,14 @@ video avatar, does the real work in the app: selecting rooms, recording findings
 and removing findings, and preparing the report. A person approves the report.
 
 ## Try it in 5 minutes
-1. Open the app and click **Try the demo account** (no email needed).
-2. Click **Reset demo** for a clean inspection, and type your name in **Your name**, then **Save**.
+1. Open the app and click **Try the demo** (no email needed).
+2. Open the account menu (the name at the top right). Click **Reset demo** for a clean inspection, then type your name
+   in **Your name** and click **Save**.
 3. Click **Start session** and allow the microphone (Chrome or Edge, with a headset if possible).
 4. Say, for example:
    - "Let's start with the kitchen. The faucet is leaking." (Avery asks for a severity.) "Moderate."
    - "The cabinets and countertops are fine."
+   - "Add a laundry room with a dryer vent." / "In the bedroom, add ceiling fan to the checklist." (she adds only what you ask)
    - "What does moderate mean?" (answered from the SiteScribe Inspection Guide)
    - "Actually make the faucet minor." / "Remove that finding, I recorded it by mistake." (she confirms first)
    - "I'm finished, mark it ready for review." (she lists anything still pending)
@@ -18,13 +20,14 @@ and removing findings, and preparing the report. A person approves the report.
 5. Open **Report**, tick the review box, click **Approve report**, then **Download PDF**.
 
 ## What to watch
-- **Conversation panel:** your words, Avery's replies, and every tool she calls with ok or rejected.
+- **Pause listening** mutes your microphone without ending the call; **Stop talking** interrupts Avery.
+- **Conversation panel:** before you start, suggested phrases; then your words, Avery's replies, and every tool she calls with ok or rejected.
 - **Plan:** redline clouds mark rooms with open findings; green checks mark completed rooms.
 - **Activity:** each change is labeled *Avery tool*, *Manual* or *Synced*. They're the same engine.
 
 ## Napster features used
 Persistent Omniagent with a v2 stock companion (idle loop before the call, close-up live video) and the *marin* voice · Web SDK 2 (WebRTC, inline layout, live captions
-from `message_received`) · Edge MCP (7 action tools, 1 report tool, and a live `state://inspection` resource) ·
+from `message_received`) · Edge MCP (9 action tools, 1 report tool, and a live `state://inspection` resource) ·
 per-user memory via `externalClientId` and `externalClientProfile` · FAQ collection (SiteScribe Inspection Guide) ·
 `initialSpeech` personalisation · session and transcript APIs for verification.
 

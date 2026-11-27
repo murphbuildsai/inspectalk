@@ -68,6 +68,7 @@ test("manual controls select a room and record a finding", async ({ page }) => {
 
 test("invalid manual input is rejected and not recorded", async ({ page }) => {
   await page.getByTestId("room-bathroom").click();
+  await page.getByTestId("developer-checks").locator("summary").click();
   await page.getByTestId("send-invalid").click();
   await expect(page.getByTestId("manual-feedback")).toContainText("Rejected");
   await expect(page.getByTestId("finding")).toHaveCount(0);
@@ -93,7 +94,7 @@ test("agent tool calls (via document.modelContext) update the visible UI immedia
   ).toMatchObject({ ok: true });
   await expect(page.getByTestId("findings-list")).toContainText("Scratched cabinet door");
   await expect(page.getByTestId("findings-list")).toContainText("Avery (tool call)");
-  await expect(page.getByTestId("checklist-cabinets")).toHaveText("attention");
+  await expect(page.getByTestId("checklist-cabinets")).toHaveText("Needs attention");
   await expect(page.getByTestId("activity-log")).toContainText("Avery tool");
 
   // Repeated execution must not duplicate.

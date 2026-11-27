@@ -1,6 +1,8 @@
 import type { z } from "zod";
+import { sameLabel, slugify, tidyLabel, uniqueId, withAdditions } from "./additions";
 import {
-  ROOM_IDS,
+  AddChecklistItemInputSchema,
+  AddRoomInputSchema,
   RecordFindingInputSchema,
   SEVERITIES,
   SelectRoomInputSchema,
@@ -48,6 +50,8 @@ export function createInspection(property: Property, ctx: OperationContext): Ins
       checklist: room.checklist.map((item) => ({ itemId: item.id, status: "pending" as const })),
     })),
     findings: [],
+    customRooms: [],
+    customItems: [],
     auditLog: [
       {
         id: "evt-0000",
@@ -83,7 +87,7 @@ export function selectRoom(
   if (locked) return locked;
 
   const room = findRoom(property, parsed.data.roomId);
-  if (!room) return fail("UNKNOWN_ROOM", `Unknown room. Valid rooms: ${ROOM_IDS.join(", ")}.`);
+  if (!room) return fail("UNKNOWN_ROOM", `Unknown room. Valid rooms: ${property.rooms.map((r) => r.id).join(", ")}.`);
 
   if (inspection.activeRoomId === room.id) {
     return {
@@ -128,10 +132,11 @@ export function recordFinding(
   }
 
   const room = findRoom(property, activeRoomId);
-  if (!room) return fail("UNKNOWN_ROOM", `Unknown room. Valid rooms: ${ROOM_IDS.join(", ")}.`);
+  if (!room) return fail("UNKNOWN_ROOM", `Unknown room. Valid rooms: ${property.rooms.map((r) => r.id).join(", ")}.`);
 
   if (input.roomId && input.roomId !== activeRoomId) {
     const requested = findRoom(property, input.roomId);
+    if (!requested) return unknownRoom(property, input.roomId, "Nothing was recorded.");
     return fail(
       "ROOM_NOT_ACTIVE",
       `The active room is ${room.name}, but the finding was for ${requested?.name ?? input.roomId}. ` +
@@ -456,8 +461,121 @@ export function approveInspection(
   };
 }
 
+// ---------------------------------------------------------------------------
+// Additions (D-052): the inspector asks for a checklist item or room the template lacks.
+
+export const MAX_ADDED_ROOMS = 6;
+export const MAX_ADDED_ITEMS_PER_ROOM = 12;
+export const DEFAULT_ROOM_ITEM = "General condition";
+
+/** Adds a checklist item to the ACTIVE room (same rule as findings: what's on screen). */
+export function addChecklistItem(
+  inspection: Inspection,
+  baseProperty: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ room: Room; item: { id: string; label: string } }> {
+  const parsed = AddChecklistItemInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const property = withAdditions(baseProperty, inspection);
+  const room = activeRoomOrFailure(inspection, property, parsed.data.roomId, "new checklist item");
+  if ("ok" in room) return room;
+
+  const label = tidyLabel(parsed.data.label);
+  const slug = slugify(label.replace(/^the\s+/i, ""), "item", 44);
+  // Same words, or the same id as an existing item ("the closet" vs "Closet & doors" / closet).
+  const existing = room.checklist.find((i) => sameLabel(i.label, label) || i.id === slug);
+  if (existing) {
+    return fail("ITEM_EXISTS", `${room.name} already has "${existing.label}" (id ${existing.id}). Use that item. Nothing was added.`);
+  }
+  const addedHere = inspection.customItems.filter((c) => c.roomId === room.id).length;
+  if (addedHere >= MAX_ADDED_ITEMS_PER_ROOM) {
+    return fail("LIMIT_REACHED", `${room.name} already has ${MAX_ADDED_ITEMS_PER_ROOM} added items, the most allowed. Nothing was added.`);
+  }
+
+  const id = uniqueId(slug, room.checklist.map((i) => i.id));
+  const next = bump(inspection);
+  next.customItems = [...inspection.customItems, { roomId: room.id, id, label, addedBy: ctx.actor, addedAt: ctx.now }];
+  next.rooms = inspection.rooms.map((rs) =>
+    rs.roomId === room.id ? { ...rs, checklist: [...rs.checklist, { itemId: id, status: "pending" as const }] } : rs,
+  );
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "checklist_item_added", `Added "${label}" to the ${room.name} checklist`, room.id, null, { itemId: id, label }),
+  ];
+  return {
+    ok: true,
+    inspection: next,
+    value: { room, item: { id, label } },
+    message: `Added "${label}" to the ${room.name} checklist (pending).`,
+  };
+}
+
+/** Adds a room to this inspection and makes it the active room. */
+export function addRoom(
+  inspection: Inspection,
+  baseProperty: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ room: Room }> {
+  const parsed = AddRoomInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const locked = lockedFailure(inspection);
+  if (locked) return locked;
+
+  const property = withAdditions(baseProperty, inspection);
+  const name = tidyLabel(parsed.data.name);
+  const slug = slugify(name, "room");
+  const existing = property.rooms.find((r) => sameLabel(r.name, name) || r.id === slug);
+  if (existing) {
+    return fail("ROOM_EXISTS", `${existing.name} is already part of this inspection (id ${existing.id}). Select it instead. Nothing was added.`);
+  }
+  if (inspection.customRooms.length >= MAX_ADDED_ROOMS) {
+    return fail("LIMIT_REACHED", `This inspection already has ${MAX_ADDED_ROOMS} added rooms, the most allowed. Nothing was added.`);
+  }
+
+  const labels: string[] = [];
+  for (const raw of parsed.data.items?.length ? parsed.data.items : [DEFAULT_ROOM_ITEM]) {
+    const label = tidyLabel(raw);
+    if (!labels.some((l) => sameLabel(l, label))) labels.push(label);
+  }
+  const id = uniqueId(slug, property.rooms.map((r) => r.id));
+  const ids: string[] = [];
+  for (const label of labels) ids.push(uniqueId(slugify(label, "item", 44), ids));
+  const checklist = labels.map((label, i) => ({ id: ids[i]!, label }));
+
+  const next = bump(inspection);
+  next.customRooms = [...inspection.customRooms, { id, name, addedBy: ctx.actor, addedAt: ctx.now }];
+  next.customItems = [
+    ...inspection.customItems,
+    ...checklist.map((item) => ({ roomId: id, ...item, addedBy: ctx.actor, addedAt: ctx.now })),
+  ];
+  next.rooms = [...inspection.rooms, { roomId: id, checklist: checklist.map((item) => ({ itemId: item.id, status: "pending" as const })) }];
+  next.activeRoomId = id;
+  next.status = inspection.status === "not_started" ? "in_progress" : inspection.status;
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "room_added", `Added ${name} with ${labels.length} checklist item${labels.length === 1 ? "" : "s"}`, id, null, {
+      items: labels,
+    }),
+  ];
+  const room = { id, name, checklist };
+  return {
+    ok: true,
+    inspection: next,
+    value: { room },
+    message: `Added ${name} with ${labels.length === 1 ? "one item" : `${labels.length} items`} (${labels.join(", ")}). ${name} is now the active room.`,
+  };
+}
+
 /** Per-room and overall checklist progress (an item is resolved when it is not pending). */
-export function getProgress(inspection: Inspection, property: Property) {
+export function getProgress(inspection: Inspection, baseProperty: Property) {
+  const property = withAdditions(baseProperty, inspection);
   const pendingItems: { roomId: RoomId; roomName: string; itemId: string; label: string }[] = [];
   const rooms = property.rooms.map((room) => {
     let resolved = 0;
@@ -474,7 +592,9 @@ export function getProgress(inspection: Inspection, property: Property) {
 }
 
 /** Compact, serializable view of the inspection, used by the agent tool + resource. */
-export function getInspectionSnapshot(inspection: Inspection, property: Property) {
+export function getInspectionSnapshot(inspection: Inspection, baseProperty: Property) {
+  const property = withAdditions(baseProperty, inspection);
+  const addedItem = (roomId: string, itemId: string) => inspection.customItems.some((c) => c.roomId === roomId && c.id === itemId);
   const activeRoom = inspection.activeRoomId ? findRoom(property, inspection.activeRoomId) : undefined;
   const progress = getProgress(inspection, property);
   return {
@@ -493,8 +613,14 @@ export function getInspectionSnapshot(inspection: Inspection, property: Property
       return {
         id: room.id,
         name: room.name,
+        ...(inspection.customRooms.some((r) => r.id === room.id) ? { addedDuringInspection: true } : {}),
         complete: roomProgress.complete,
-        checklist: room.checklist.map((item) => ({ id: item.id, label: item.label, status: itemStatus(inspection, room.id, item.id) })),
+        checklist: room.checklist.map((item) => ({
+          id: item.id,
+          label: item.label,
+          status: itemStatus(inspection, room.id, item.id),
+          ...(addedItem(room.id, item.id) ? { added: true } : {}),
+        })),
         openFindingCount: inspection.findings.filter((f) => f.roomId === room.id && f.status === "active").length,
       };
     }),
@@ -561,6 +687,7 @@ function activeRoomOrFailure(
   const room = findRoom(property, inspection.activeRoomId)!;
   if (requestedRoomId && requestedRoomId !== room.id) {
     const requested = findRoom(property, requestedRoomId);
+    if (!requested) return unknownRoom(property, requestedRoomId, "Nothing was changed.");
     return fail(
       "ROOM_NOT_ACTIVE",
       `The active room is ${room.name}, but the ${what} was for ${requested?.name ?? requestedRoomId}. Select that room first with inspection_select_room, or ask which room they mean. Nothing was changed.`,
@@ -595,6 +722,15 @@ function lockedFailure(inspection: Inspection): OperationFailure | null {
     return fail("INSPECTION_LOCKED", `Inspection is ${inspection.status} and can no longer be edited.`);
   }
   return null;
+}
+
+/** Room ids are open slugs now (D-052), so an id that isn't in this inspection is rejected here. */
+function unknownRoom(property: Property, roomId: string, tail: string): OperationFailure {
+  return fail(
+    "UNKNOWN_ROOM",
+    `"${roomId}" isn't a room in this inspection. Valid rooms: ${property.rooms.map((r) => r.id).join(", ")}. ` +
+      `If the inspector wants to add it, use inspection_add_room. ${tail}`,
+  );
 }
 
 function fail(code: OperationFailure["code"], message: string): OperationFailure {

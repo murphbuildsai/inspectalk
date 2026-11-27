@@ -379,6 +379,64 @@ screen).
   Video quality is owner-observed only; Napster does not report which avatar model rendered.
 - Cumulative Napster spend: **$1.3992** for 12 sessions.
 
+## 2026-11-27 — Phone and tablet pass (branch `polish/responsive`)
+Polish merged into main as `1d1e035`. Owner asked how the app looks on tablet and mobile. A check at 375×812 and
+768×1024 found it usable but untuned: Avery scrolled out of view on phones, checklist buttons were about 20×22 px,
+the close-up widened to the waist on tablet, the header truncated, the Approved stamp overlapped the report title,
+and developer diagnostics showed on every screen. Owner approved the pass.
+- D-045 square stage below lg; D-046 docked Avery bar on phones; D-047 touch targets, tablet two-column layout,
+  diagnostics folded away. Also: title block wraps instead of truncating; the stamp sits above the title on phones;
+  larger floor-plan labels below lg; segmented checklist control (pressed button shows the status).
+- Verified by screenshots at phone, tablet and desktop sizes (desktop unchanged). The docked bar was previewed by
+  forcing it on in idle (reverted); it has not been seen during a live session yet.
+- Results: tsc ✅ · Vitest 142/142 ✅ · Playwright **21/21** ✅ (new `responsive.spec.ts`: phone and tablet, no
+  horizontal scroll, 44px targets, diagnostics hidden) · check:secrets ✅.
+
+## 2026-11-27 — Design pass (branch `polish/design`)
+Phone and tablet pass committed as `551ea83`. Owner asked for an honest UI/UX review; of seven recommendations they
+chose the four with the most first-impression impact.
+- D-051 landing page with Avery and a sample exchange; D-050 account menu in the title block (old `AccountBar`
+  removed); D-048 plain status labels and pills; D-049 suggested phrases in the Conversation panel.
+- Checked by screenshot: landing at 375, 800 and 1440 wide; dashboard and open account menu at desktop and phone;
+  no horizontal scroll.
+- Results: tsc ✅ · Vitest 142/142 ✅ · Playwright 21/21 ✅ (label assertions updated) · check:secrets ✅.
+- Not done (owner deferred): removing duplicated information, single Start/End button with a speaking signal, larger
+  base text.
+
+## 2026-11-27 — Voice structure (branch `feature/voice-structure`)
+Design pass committed as `02661b4`. Owner asked which further features to build; they approved the recommended plan:
+pause listening and voice-added rooms/items now, Phase 5 deployment next, photo evidence after that if time allows.
+Declined on purpose: photo-suggested findings (conflicts with "no invented findings"), offline sync (post-hackathon),
+a template editor.
+- D-052 added rooms and items (engine ops, 2 tools, manual controls, report/PDF marking, Avery instructions and
+  PRODUCT.md). Found while testing: an id matching an existing item ("the closet" vs `closet`) now returns
+  ITEM_EXISTS; unknown room ids return UNKNOWN_ROOM now that ids are open slugs.
+- D-053 Pause listening and Stop talking (SDK methods verified in the 2.0.0 types; overlay controls off).
+- Agent instructions pushed with `napster:ensure-agent --update` (accepted by Napster).
+- Results: tsc ✅ · Vitest **153/153** ✅ · Playwright **23/23** ✅ · check:secrets ✅. Screenshots of the added room,
+  item tag and add-item form at desktop and phone sizes.
+- Live check **2026-11-27, session `6d5829d2` (112 s, $0.1166): NOT verified.** The owner reported "All worked",
+  but Napster's transcript holds only Avery's greeting (no user speech, no tool calls), the dev-server log shows no
+  inspection operations during the session, and no inspection changed after the 07:02 reset (checked with the new
+  read-only `scripts/supabase/inspect-inspection.mts`). V-1 to V-4 stay open.
+- Suspected cause: D-053 hid the SDK's overlay controls, including its mic button. If the SDK started muted there
+  was no way to unmute. Fix: when Avery goes live the panel reads the SDK's `isMicMuted`, shows Resume listening if
+  muted, and logs the mic state under Connection details. Vitest 154/154.
+- Cumulative Napster spend: **$1.5158** for 13 sessions.
+
+## 2026-11-27 — Phase 5: deployment preparation (branch `phase5/deploy`)
+Voice structure committed as `24da705` (its live test still unverified). Owner chose: GitHub + Vercel import, demo +
+email sign-in, caps of 40 sessions/day × 8 min, and restoring Napster's player controls.
+- D-054 SDK controls back on, Pause listening mirrors the SDK mic (polled), and the browser ends the session at the
+  server's time limit.
+- D-055 migration `0002_phase5_spend_caps.sql` (owner runs it): global and running-session caps, durable session
+  handle, overdue-session sweep using Napster's documented `DELETE /public/connections/{id}`.
+- D-056 allowed-host list replaces the localhost-only gate; local mode refused on deployed hosts. Session tags now
+  `phase: 5` and `env: production|preview|dev`.
+- `npm run check:repo-secrets`: none of the 4 secret values appear in any commit, tracked file or message ✅.
+- `docs/DEPLOY.md`: the owner's steps, the Vercel env-var table (names only) and the spend table.
+- Results: tsc ✅ · Vitest **157/157** ✅ · Playwright **23/23** ✅ · build ✅ · check:secrets ✅.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

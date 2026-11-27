@@ -106,12 +106,15 @@ export function ReportPdf({ report, generatedAt }: { report: InspectionReport; g
         {report.rooms.map((room) => (
           <View key={room.id} wrap={false}>
             <Text style={s.h2}>
-              {room.name} <Text style={s.muted}>({room.complete ? "complete" : "incomplete"})</Text>
+              {room.name} <Text style={s.muted}>({room.added ? "added during inspection, " : ""}{room.complete ? "complete" : "incomplete"})</Text>
             </Text>
             <View style={s.itemsRow}>
               {room.items.map((item) => (
                 <View key={item.label} style={s.item}>
-                  <Text>{item.label}</Text>
+                  <Text>
+                    {item.label}
+                    {item.added && !room.added ? <Text style={s.muted}> (added)</Text> : null}
+                  </Text>
                   <Text
                     style={{
                       color: item.status === "satisfactory" ? C.stamp : item.status === "attention" ? C.redline : C.pencil,

@@ -46,6 +46,14 @@ The canonical prompt is `src/agent/avery.ts` (`AVERY_INSTRUCTIONS`).
   confirmation. Only the inspector can reopen it, and **approval is always human**.
 - An interactive floor plan shows progress and open findings, and selects rooms on click.
 
+## Pre-Phase 5 additions (voice structure)
+
+- The inspector can **add a checklist item** to the active room or **add a room** by asking Avery (or by hand). Avery adds
+  only what the inspector explicitly asks for, in their words; she never invents items, and a new room without named
+  items gets a single "General condition" item. Additions belong to that inspection only, start as pending, count
+  toward ready-for-review, and are marked "added" in the report and PDF.
+- **Pause listening** mutes the microphone without ending the session; Avery hears nothing until it is resumed.
+
 ## Out of scope for Phase 1
 
 Polished dashboard, Supabase persistence, PDF reports, phone channel, floor plan, advanced animation, public

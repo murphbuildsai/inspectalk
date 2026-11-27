@@ -75,13 +75,13 @@ Supabase); cloud session identity, HMAC, profile name, daily-limit and identity-
 
 Manual (owner, needs the Supabase project):
 - **P2-1 Setup**: `npm run supabase:check` → all ✓; `npm run supabase:seed-demo` → demo user ready.
-- **P2-2 Sign-in**: `/` redirects to `/login`. The magic link signs in. "Try the demo account" signs in as Demo Inspector.
+- **P2-2 Sign-in**: `/` redirects to `/login`. The magic link signs in. "Try the demo" signs in as Demo Inspector.
   Redirect ✅ and demo sign-in ✅ (automated smoke test). **Magic link: ⏸ deferred by owner (2026-11-27)** after
   hitting the built-in email limit (about 2/hour). Retest later, ideally with the `token_hash` template.
 - **P2-3 Persistence**: select a room and record a finding, then reload. Both are still there, and the activity log
   shows server results.
 - **P2-4 Cross-device live sync**: open a second browser or profile signed in as the same user. A change in one
-  appears in the other within about 1 s, and the account bar shows "Live sync on".
+  appears in the other within about 1 s, and the account menu shows "Live sync on" (green dot on the menu button).
 - **P2-5 Isolation**: sign in as a different user. You can't see the first user's inspection.
   ✅ **PASS (LIVE, automated, 2026-11-27)** via `npm run supabase:isolation-test`: 17/17 checks against the real
   project. Read isolation covers inspections, audit events, profiles and session usage. Write isolation covers the
@@ -147,6 +147,42 @@ Manual live (owner, about $0.06). **2026-11-27, session `78b0ecd7` ($0.0583): PL
 - **PL-1 Companion**: the session record shows companion `67fe225a…` (Jane Burton) with the FAQ attached.
 - **PL-2 Live look**: before the call the idle loop plays in close-up; once live, the video is fluid, head and shoulders,
   with no jump at the hand-off.
+
+## Phone and tablet layout
+
+Automated: `responsive.spec.ts` (2: at 375×812 and 768×1024, no horizontal scroll; checklist, room, tab and record
+buttons are at least 44×44 px; connection details and developer checks are hidden by default).
+
+Manual (on a real phone once deployed in Phase 5; about $0.06):
+- **R-1 Docked Avery**: start a session, scroll to the checklist. A bottom bar shows Avery's face, her latest line
+  and End; the video keeps playing. Scrolling back up returns her to the panel.
+- **R-2 Tablet**: Avery's column stays in view beside the checklist.
+
+## Design pass (landing, header, labels, guidance)
+
+Automated: e2e assertions now read the plain labels (`Needs attention`, `Satisfactory`, `Pending`, `In progress`,
+`Approved`) and the Conversation panel's suggested phrases. The account menu only renders in cloud mode, so it is
+checked by screenshot, not e2e.
+
+Manual (free): sign out, check the landing page; sign in with Try the demo; open the account menu, save a name, Reset
+demo (confirm), Sign out. Escape and a click outside close the menu.
+
+## Voice structure: added rooms and items, pause listening
+
+Automated: `additions.test.ts` (9: helpers, add item, duplicates/limits/locks, add room with and without items,
+legacy load); `avery-session.test.ts` (+2: pause only while live and reset on end; stop talking; SDK controls off);
+`tools.test.ts` (10 tools); `additions.spec.ts` (2: Avery's tools add a room and item and the UI, plan note and report
+show them; manual add item and room).
+
+Manual live voice (owner, about $0.10). **2026-11-27, session `6d5829d2`: not verified** (no user speech or tool
+calls reached Napster or the app; see BUILD-LOG). Retest after the mic-state fix.
+- **V-1 Add an item**: "In the bedroom, add ceiling fan to the checklist." Avery selects Bedroom, adds *Ceiling fan*
+  (pending) and confirms once.
+- **V-2 Add a room**: "Add a laundry room with a dryer vent and a washer hookup." The room appears and is active.
+- **V-3 No invention**: "Add a garage." Avery adds it with *General condition* only, or asks what to check; she
+  doesn't make up a list.
+- **V-4 Pause listening**: press Pause listening, say something; Avery doesn't respond. Resume, and she hears you.
+  Stop talking cuts her off mid-sentence.
 
 ## Microphone troubleshooting (free, no session)
 

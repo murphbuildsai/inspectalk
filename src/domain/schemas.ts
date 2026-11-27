@@ -5,8 +5,9 @@ import { z } from "zod";
  * and (via z.infer) for the shared TypeScript types in ./types.ts.
  */
 
+/** The four rooms on Westbrook's floor plan. Rooms added during an inspection get slug ids (D-052). */
 export const ROOM_IDS = ["living-room", "kitchen", "bedroom", "bathroom"] as const;
-export const RoomIdSchema = z.enum(ROOM_IDS);
+export const RoomIdSchema = z.string().regex(/^[a-z0-9-]{1,40}$/, "Room ids are lowercase slugs, e.g. kitchen or laundry-room.");
 
 export const SEVERITIES = ["cosmetic", "minor", "moderate", "major"] as const;
 export const SeveritySchema = z.enum(SEVERITIES);
@@ -90,6 +91,8 @@ export const AuditActionSchema = z.enum([
   "checklist_status_set",
   "status_changed",
   "report_approved",
+  "room_added",
+  "checklist_item_added",
 ]);
 
 export const AuditEventSchema = z.object({
@@ -102,6 +105,22 @@ export const AuditEventSchema = z.object({
   findingId: z.string().nullable(),
   /** Before/after values for edits (Phase 3). */
   details: z.record(z.string(), z.unknown()).optional(),
+});
+
+/** Rooms and checklist items added during this inspection (by voice or by hand). Base rooms stay in the property. */
+export const CustomRoomSchema = z.object({
+  id: RoomIdSchema,
+  name: z.string().min(1).max(40),
+  addedBy: ActorSchema,
+  addedAt: z.string().datetime(),
+});
+
+export const CustomItemSchema = z.object({
+  roomId: RoomIdSchema,
+  id: z.string().regex(/^[a-z0-9-]{1,48}$/),
+  label: z.string().min(1).max(80),
+  addedBy: ActorSchema,
+  addedAt: z.string().datetime(),
 });
 
 export const InspectionSchema = z.object({
@@ -118,6 +137,9 @@ export const InspectionSchema = z.object({
     .object({ approvedBy: z.string().min(1).max(60), approvedAt: z.string().datetime() })
     .nullable()
     .default(null),
+  /** Additions (D-052). Defaults keep earlier inspections loadable. */
+  customRooms: z.array(CustomRoomSchema).max(6).default([]),
+  customItems: z.array(CustomItemSchema).max(60).default([]),
   /** Monotonic counter used for deterministic IDs. */
   sequence: z.number().int().nonnegative(),
   /** Incremented on every successful mutation (optimistic-concurrency ready for Phase 2). */
@@ -131,7 +153,7 @@ export const InspectionSchema = z.object({
 export const SelectRoomInputSchema = z
   .object({
     roomId: RoomIdSchema.describe(
-      "The room to make active. One of: living-room, kitchen, bedroom, bathroom.",
+      "Room id from inspection_get_state: living-room, kitchen, bedroom, bathroom, or a room added during this inspection.",
     ),
   })
   .strict();
@@ -212,6 +234,28 @@ export const ApproveInspectionInputSchema = z
   .object({
     approverName: z.string().trim().min(1).max(60).describe("Name of the human approving the report."),
     confirm: z.literal(true).describe("Must be true: approval is final."),
+  })
+  .strict();
+
+const LabelSchema = z.string().trim().min(2).max(60);
+
+export const AddChecklistItemInputSchema = z
+  .object({
+    roomId: RoomIdSchema.optional().describe(
+      "Room the inspector named. Must be the ACTIVE room; otherwise the call is rejected (select the room first).",
+    ),
+    label: LabelSchema.describe("The new checklist item, in the inspector's words (e.g. 'Closet door', 'Ceiling fan')."),
+  })
+  .strict();
+
+export const AddRoomInputSchema = z
+  .object({
+    name: z.string().trim().min(2).max(40).describe("The room's name, in the inspector's words (e.g. 'Laundry room', 'Balcony')."),
+    items: z
+      .array(LabelSchema)
+      .max(8)
+      .optional()
+      .describe("Checklist items the inspector named for this room. Omit if they named none: it gets a single 'General condition' item."),
   })
   .strict();
 

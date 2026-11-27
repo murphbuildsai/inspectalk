@@ -1,7 +1,6 @@
 /**
- * Request-level protections for credit-consuming endpoints (Phase 1, local dev).
- * Before any public deployment these must be replaced by real authentication —
- * see docs/ARCHITECTURE.md "Required before public deployment".
+ * Request-level protections for credit-consuming endpoints. Authentication and the Postgres spend caps
+ * (D-055) do the real protecting; this rejects other hosts and cross-site callers before any of that runs.
  */
 
 export const REQUIRED_CLIENT_HEADER = "x-sitescribe-client";
@@ -9,15 +8,43 @@ export const REQUIRED_CLIENT_HEADER_VALUE = "sitescribe-web";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export type RequestCheck = { ok: true } | { ok: false; code: "FORBIDDEN_ORIGIN" | "LOCAL_ONLY" | "MISSING_CLIENT_HEADER" };
+export type RequestCheck = { ok: true } | { ok: false; code: "FORBIDDEN_ORIGIN" | "HOST_NOT_ALLOWED" | "MISSING_CLIENT_HEADER" };
 
-export function checkRequest(headers: Headers, requestUrl: string): RequestCheck {
+/** Hostname without port, lowercased. */
+function hostnameOf(host: string): string {
+  return host.trim().toLowerCase().replace(/:\d+$/, "");
+}
+
+/**
+ * Hosts allowed to serve billable endpoints (D-056): local development, this Vercel deployment's own
+ * system hostnames (VERCEL_URL, VERCEL_BRANCH_URL, VERCEL_PROJECT_PRODUCTION_URL), and any hosts listed in
+ * SITESCRIBE_ALLOWED_HOSTS (comma-separated, e.g. a custom domain).
+ */
+export function allowedHostnames(env: Record<string, string | undefined> = process.env): Set<string> {
+  const hosts = new Set(LOCAL_HOSTNAMES);
+  for (const name of ["VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"]) {
+    const value = env[name];
+    if (value) hosts.add(hostnameOf(value));
+  }
+  for (const value of (env.SITESCRIBE_ALLOWED_HOSTS ?? "").split(",")) {
+    if (value.trim()) hosts.add(hostnameOf(value));
+  }
+  return hosts;
+}
+
+export function isLocalHost(headers: Headers, requestUrl: string): boolean {
+  return LOCAL_HOSTNAMES.has(hostnameOf(headers.get("host") ?? new URL(requestUrl).host));
+}
+
+export function checkRequest(
+  headers: Headers,
+  requestUrl: string,
+  env: Record<string, string | undefined> = process.env,
+): RequestCheck {
   const url = new URL(requestUrl);
   const host = headers.get("host") ?? url.host;
-  const hostname = host.replace(/:\d+$/, "");
 
-  // Phase 1: billable endpoints only answer on a local development host.
-  if (!LOCAL_HOSTNAMES.has(hostname)) return { ok: false, code: "LOCAL_ONLY" };
+  if (!allowedHostnames(env).has(hostnameOf(host))) return { ok: false, code: "HOST_NOT_ALLOWED" };
 
   // A custom header forces a CORS preflight for any cross-origin caller; we never answer one.
   if (headers.get(REQUIRED_CLIENT_HEADER) !== REQUIRED_CLIENT_HEADER_VALUE) {

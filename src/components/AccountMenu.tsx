@@ -1,0 +1,188 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { z } from "zod";
+import { InspectionSchema } from "@/domain/schemas";
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { CLIENT_HEADER } from "@/napster/avery-session";
+import type { LiveSyncStatus } from "./use-live-sync";
+
+const NameSchema = z.string().trim().min(1).max(60);
+
+const SYNC: Record<LiveSyncStatus, { label: string; dot: string }> = {
+  off: { label: "Sync off", dot: "bg-draft" },
+  connecting: { label: "Connecting sync…", dot: "bg-draft animate-pulse" },
+  live: { label: "Live sync on", dot: "bg-stamp" },
+  error: { label: "Sync error", dot: "bg-redline" },
+};
+
+/**
+ * Account controls folded into the title block (D-050): who is signed in and live-sync state stay
+ * visible; the name, reset and sign-out controls open in a small menu.
+ */
+export function AccountMenu({
+  email,
+  initialName,
+  userId,
+  isDemo,
+  sync,
+}: {
+  email: string | null;
+  initialName: string | null;
+  userId: string | null;
+  isDemo: boolean;
+  sync: LiveSyncStatus;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(initialName ?? "");
+  const [savedName, setSavedName] = useState(initialName);
+  const [message, setMessage] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  // Close on Escape or a click outside.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+
+  async function saveName(event: React.FormEvent) {
+    event.preventDefault();
+    const parsed = NameSchema.safeParse(name);
+    const supabase = getSupabaseBrowserClient();
+    if (!parsed.success || !supabase || !userId) return setMessage("Enter a name up to 60 characters.");
+    const { error } = await supabase.from("profiles").update({ display_name: parsed.data }).eq("id", userId);
+    if (error) return setMessage("Couldn't save your name.");
+    setSavedName(parsed.data);
+    setMessage("Saved. Avery will use it from your next session.");
+  }
+
+  async function newInspection() {
+    const res = await fetch("/api/inspections", { method: "POST", headers: { ...CLIENT_HEADER } });
+    const body = (await res.json().catch(() => null)) as { inspection?: unknown } | null;
+    const parsed = InspectionSchema.safeParse(body?.inspection);
+    if (!res.ok || !parsed.success) return setMessage("Couldn't start a new inspection.");
+    // Full reload: the server renders the new current inspection and live sync re-subscribes.
+    window.location.reload();
+  }
+
+  async function signOut() {
+    await fetch("/api/auth/signout", { method: "POST", headers: { ...CLIENT_HEADER } });
+    window.location.assign("/login");
+  }
+
+  const who = savedName ?? email ?? "Signed in";
+  const resetLabel = isDemo ? "Reset demo" : "New inspection";
+
+  return (
+    <div ref={rootRef} className="relative" data-testid="account-bar">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+        className="tap flex items-center gap-2 rounded-md border border-draft bg-sheet py-1 pl-1 pr-2 text-sm hover:bg-vellum"
+        data-testid="account-menu"
+      >
+        <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-semibold text-white">
+          {who.charAt(0).toUpperCase()}
+        </span>
+        <span className="max-w-[9rem] truncate font-medium">{who}</span>
+        <span className={`h-2 w-2 shrink-0 rounded-full ${SYNC[sync].dot}`} title={SYNC[sync].label} aria-hidden="true" />
+        <span className="sr-only">{SYNC[sync].label}. Account menu</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true" className={`h-3 w-3 text-pencil transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      </button>
+
+      {open ? (
+        <div
+          id={panelId}
+          role="region"
+          aria-label="Account"
+          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-draft bg-sheet p-4 text-sm shadow-[0_10px_30px_rgb(31_36_40/0.16)]"
+        >
+          <p className="font-semibold">{who}</p>
+          <p className="text-xs text-pencil">{isDemo ? "Shared demo account" : email}</p>
+          <p className="mt-1 flex items-center gap-1.5 text-xs" data-testid="sync-status">
+            <span className={`h-2 w-2 rounded-full ${SYNC[sync].dot}`} aria-hidden="true" />
+            <span className={sync === "live" ? "text-stamp" : sync === "error" ? "text-redline" : "text-pencil"}>{SYNC[sync].label}</span>
+          </p>
+
+          <form onSubmit={(e) => void saveName(e)} className="mt-4">
+            <label htmlFor="display-name" className="block text-xs font-medium">
+              Your name
+            </label>
+            <p className="text-xs text-pencil">Avery greets you by it and signs approvals with it.</p>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id="display-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={60}
+                placeholder="Jordan Lee"
+                className="tap min-w-0 flex-1 rounded-md border border-draft bg-sheet px-2 py-1.5"
+              />
+              <button type="submit" className="tap rounded-md border border-graphite px-3 py-1.5 font-medium hover:bg-vellum">
+                Save
+              </button>
+            </div>
+          </form>
+
+          <div className="mt-4 border-t border-draft-soft pt-3">
+            {confirmReset ? (
+              <div data-testid="reset-confirm">
+                <p className="text-xs">
+                  {isDemo
+                    ? "Start the demo over with a fresh inspection? Earlier inspections are kept."
+                    : "Start a new inspection? The current one is kept."}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void newInspection()}
+                    className="tap rounded-md bg-ink px-3 py-1.5 font-semibold text-white hover:bg-ink/90"
+                    data-testid="reset-yes"
+                  >
+                    {isDemo ? "Reset" : "Start new"}
+                  </button>
+                  <button type="button" onClick={() => setConfirmReset(false)} className="tap rounded-md border border-draft px-3 py-1.5 hover:bg-vellum">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="tap w-full rounded-md border border-ink px-3 py-1.5 text-left font-semibold text-ink hover:bg-ink-wash"
+                data-testid="reset-demo"
+              >
+                {resetLabel}
+              </button>
+            )}
+            <button type="button" onClick={() => void signOut()} className="tap mt-2 w-full rounded-md px-3 py-1.5 text-left text-pencil hover:bg-vellum hover:text-graphite">
+              Sign out
+            </button>
+          </div>
+
+          {message ? (
+            <p role="status" className="mt-3 text-xs text-pencil">
+              {message}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

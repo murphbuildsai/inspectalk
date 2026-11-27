@@ -33,6 +33,15 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
+/* Landing page only: a faint drawing-sheet grid behind the content. */
+.drafting-grid {
+  background-color: var(--color-vellum);
+  background-image:
+    linear-gradient(to right, rgb(184 193 194 / 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(184 193 194 / 0.28) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
 /* Narrow, drafted headings via Archivo's width axis. */
 .font-drafted {
   font-stretch: 82%;
@@ -87,14 +96,72 @@ body {
  * Tune --avery-zoom / --avery-focus here.
  */
 .avery-stage {
-  /* Tuned on Jane Burton's idle loop (853x480): head and shoulders, top of head kept in frame. */
-  --avery-zoom: 1.8;
-  --avery-focus: 50% 3%;
+  /*
+   * Tuned on Jane Burton's idle loop (853x480, 16:9). The video is cropped "cover", so the vertical crop is
+   * 1/zoom whatever the box's width; a wider box therefore needs more zoom to stay head and shoulders.
+   * The stage is square below lg and 4:5 from lg (D-045).
+   */
+  --avery-zoom: 2;
+  --avery-focus: 50% 4%;
+}
+@media (min-width: 1024px) {
+  .avery-stage {
+    --avery-zoom: 1.8;
+    --avery-focus: 50% 3%;
+  }
 }
 .avery-stage .avery-frame,
 .avery-stage .np_companion-avatar-video {
   transform: scale(var(--avery-zoom));
   transform-origin: var(--avery-focus);
+}
+
+/*
+ * Phones (below md): while a session runs and the Avery panel has scrolled away, the SAME stage element
+ * docks into the bottom bar, so the WebRTC video is never re-parented (D-046).
+ */
+@media (max-width: 767.98px) {
+  .avery-stage.avery-docked {
+    position: fixed;
+    inset: auto auto 12px 12px;
+    left: 12px;
+    bottom: 12px;
+    width: 84px;
+    height: 84px;
+    aspect-ratio: auto;
+    z-index: 41;
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px var(--color-sheet), 0 6px 18px rgb(31 36 40 / 0.35);
+    /* A thumbnail reads best as a face: tighter than the panel's head and shoulders. */
+    --avery-zoom: 2.8;
+    --avery-focus: 50% 7%;
+  }
+  .avery-stage.avery-docked .avery-stage-overlay {
+    display: none;
+  }
+}
+
+/* Below lg the plan's viewBox renders at roughly half to two-thirds size, so its labels get larger user units. */
+@media (max-width: 1023.98px) {
+  .plan-name {
+    font-size: 22px;
+  }
+  .plan-meta {
+    font-size: 15px;
+  }
+}
+
+/* Touch sizing below lg: 44px targets, and 16px form text so iOS doesn't zoom on focus. */
+@media (max-width: 1023.98px) {
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 /* One orchestrated moment: the approval stamp lands when a report is approved. */
