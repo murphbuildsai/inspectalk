@@ -477,7 +477,7 @@ the full photo scope and 24-hour deletion for demo photos.
   and Avery answered); the voice caption request called `inspection_caption_photo` → `ok:true, changed:false` because
   the requested caption matched the default. Session client id `u_48J7…` matches local, so the identity sync works.
   PH-1 ✅ · PH-2 ✅ (phone model not recorded) · PH-3 tool path ✅ live, a caption *change* only verified in automated
-  tests · PH-4 PDF owner-reported, not checked by Claude · PH-5 privacy not yet tested. Total spend: 15 sessions, $1.749.
+  tests · PH-4 PDF ✅ owner saw the photo in the downloaded PDF (owner-reported) · PH-5 privacy not yet tested. Total spend: 15 sessions, $1.749.
 
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
