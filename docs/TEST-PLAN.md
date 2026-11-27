@@ -196,6 +196,9 @@ Manual (owner, about $0.12):
 - **VF-1** "Add a second bedroom with the same items as the first." One call, four items, no General condition.
 - **VF-2** "Add a guest room." then "Give it the same items as the bedroom." Items appear; General condition goes.
 - **VF-3** Say three short phrases with pauses ("The countertop…" "It's okay."). Avery replies once.
+- **VF-4** Finish every item, then say "everything is good". Avery asks "Shall I mark the inspection ready for review?"
+  and doesn't lock it until you say yes.
+- **VF-5** Start a session and stay quiet for a few seconds. Avery greets you once.
 
 ## Photo evidence
 
