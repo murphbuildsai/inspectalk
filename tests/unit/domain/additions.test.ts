@@ -106,7 +106,7 @@ describe("addRoom", () => {
     for (let n = 1; n <= MAX_ADDED_ROOMS; n += 1) i = ok(run(i, "addRoom", { name: `Storage ${n}` })).inspection;
     expect(run(i, "addRoom", { name: "Attic" })).toMatchObject({ ok: false, code: "LIMIT_REACHED" });
     expect(run({ ...fresh(), status: "approved" }, "addRoom", { name: "Attic" })).toMatchObject({ ok: false, code: "INSPECTION_LOCKED" });
-    expect(run(fresh(), "addRoom", { name: "Attic", items: Array(9).fill("Item") })).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+    expect(run(fresh(), "addRoom", { name: "Attic", items: Array(13).fill("Item") })).toMatchObject({ ok: false, code: "INVALID_INPUT" });
   });
 
   it("inspections saved before additions existed still load (defaults)", () => {

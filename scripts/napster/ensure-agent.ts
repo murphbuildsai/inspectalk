@@ -6,6 +6,7 @@ import {
   AVERY_DEFAULT_VOICE,
   AVERY_INSTRUCTIONS,
   AVERY_TEMPERATURE,
+  AVERY_TURN_DETECTION,
 } from "../../src/agent/avery";
 import { napster } from "./_api";
 
@@ -35,7 +36,7 @@ const desired = {
   companionId,
   name: AVERY_AGENT_NAME,
   voiceId,
-  providerSettings: { instructions: AVERY_INSTRUCTIONS, temperature: AVERY_TEMPERATURE },
+  providerSettings: { instructions: AVERY_INSTRUCTIONS, temperature: AVERY_TEMPERATURE, turnDetection: { ...AVERY_TURN_DETECTION } },
   tags: { ...AVERY_AGENT_TAGS },
 };
 

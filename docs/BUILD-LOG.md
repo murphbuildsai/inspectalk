@@ -461,6 +461,18 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Room copying and repeated replies (branch `feature/voice-fixes`)
+Owner's results first: **email sign-in works on production** (session `9b07d07e`, client `u_mvEt…`, a new account with
+its own inspection); the second account saw none of the demo account's photos (owner-reported; it has its own
+inspection, so this shows separation, not a direct attempt on the photo path).
+- From transcripts: in `9b07d07e` three quick phrases got two replies (duplicate `set_checklist_status` calls, both
+  correctly `changed:false`, and the severity question asked twice). In `6373f245` Avery added "Second bedroom" with
+  General condition, then twice tried `inspection_add_room` again with the bedroom's items (`ROOM_EXISTS`) and told the
+  owner to add items by hand.
+- D-060 `copyItemsFrom` on both tools, `labels` on add item, placeholder replacement. D-061 no-change hint, burst rule
+  in Avery's instructions, `turnDetection` silence 800 ms.
+- Results: tsc ✅ · Vitest **171/171** ✅ · Playwright **26/26** ✅. Not yet live-tested (VF-1 to VF-3).
+
 ## 2026-11-27 — Photo evidence (branch `feature/photo-evidence`)
 `SITESCRIBE_IDENTITY_SECRET` synced to Vercel from `.env.local` (owner approved) and production redeployed. Owner chose
 the full photo scope and 24-hour deletion for demo photos.

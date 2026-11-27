@@ -256,23 +256,33 @@ export const ApproveInspectionInputSchema = z
 
 const LabelSchema = z.string().trim().min(2).max(60);
 
+const CopyItemsFromSchema = RoomIdSchema.describe(
+  "Id of an existing room whose checklist items to copy, when the inspector says 'same items as the bedroom' (e.g. 'bedroom').",
+);
+
 export const AddChecklistItemInputSchema = z
   .object({
     roomId: RoomIdSchema.optional().describe(
       "Room the inspector named. Must be the ACTIVE room; otherwise the call is rejected (select the room first).",
     ),
-    label: LabelSchema.describe("The new checklist item, in the inspector's words (e.g. 'Closet door', 'Ceiling fan')."),
+    label: LabelSchema.optional().describe("One new checklist item, in the inspector's words (e.g. 'Closet door', 'Ceiling fan')."),
+    labels: z.array(LabelSchema).min(1).max(12).optional().describe("Several new items at once, each in the inspector's words."),
+    copyItemsFrom: CopyItemsFromSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => [v.label, v.labels, v.copyItemsFrom].filter((x) => x !== undefined).length === 1, {
+    message: "Pass exactly one of label, labels or copyItemsFrom.",
+  });
 
 export const AddRoomInputSchema = z
   .object({
     name: z.string().trim().min(2).max(40).describe("The room's name, in the inspector's words (e.g. 'Laundry room', 'Balcony')."),
     items: z
       .array(LabelSchema)
-      .max(8)
+      .max(12)
       .optional()
       .describe("Checklist items the inspector named for this room. Omit if they named none: it gets a single 'General condition' item."),
+    copyItemsFrom: CopyItemsFromSchema.optional(),
   })
   .strict();
 

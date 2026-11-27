@@ -186,6 +186,17 @@ calls reached Napster or the app; see BUILD-LOG). Retest after the mic-state fix
 - **V-4 Pause listening**: press Pause listening, say something; Avery doesn't respond. Resume, and she hears you.
   Stop talking cuts her off mid-sentence.
 
+## Copying rooms and repeated replies (D-060, D-061)
+
+Automated: `copy-items.test.ts` (7: add a room with copied items, combine and caps, the live case filling a bare
+room and replacing "General condition", placeholder kept once used, base rooms and skips, exactly-one input, the
+no-change hint); `additions.spec.ts` live-case test through the real tools in the browser.
+
+Manual (owner, about $0.12):
+- **VF-1** "Add a second bedroom with the same items as the first." One call, four items, no General condition.
+- **VF-2** "Add a guest room." then "Give it the same items as the bedroom." Items appear; General condition goes.
+- **VF-3** Say three short phrases with pauses ("The countertop…" "It's okay."). Avery replies once.
+
 ## Photo evidence
 
 Automated: `photos.test.ts` (7: attach with default caption and audit, limits/duplicates/removed/locked, per-inspection
