@@ -42,8 +42,8 @@ Browser (Next.js client)                                       Server (Next.js r
 | `inspection_update_finding` | `updateFinding` | reversible (before/after audited) |
 | `inspection_void_finding` | `voidFinding` | **destructive**: the SDK tells the agent to confirm first |
 | `inspection_mark_ready_for_review` | `setInspectionStatus` (ready only) | **destructive** |
-| `inspection_add_checklist_item` | `addChecklistItem` (active room) | additive, only when the inspector asks |
-| `inspection_add_room` | `addRoom` (becomes active) | additive, only when the inspector asks |
+| `inspection_add_checklist_item` | `addChecklistItem` (active room; one `label`, several `labels`, or `copyItemsFrom` a room; replaces an unused "General condition") | additive, only when the inspector asks |
+| `inspection_add_room` | `addRoom` (becomes active; optional `copyItemsFrom`) | additive, only when the inspector asks |
 | `inspection_caption_photo` | `captionPhoto` | idempotent; Avery can't add or remove photos |
 | `inspection_get_state` | snapshot (+ progress, `added` flags, photo ids and captions) | read-only |
 | `inspection_get_report_summary` | `buildReport` summary | read-only |

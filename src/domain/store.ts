@@ -100,7 +100,7 @@ export class InspectionStore {
 
   /** Adds a checklist item to the active room (D-052). */
   addChecklistItem(input: unknown, actor: Actor, channel: ActivityChannel) {
-    return this.run<{ room: Room; item: { id: string; label: string } }>("addChecklistItem", input, actor, channel);
+    return this.run<{ room: Room; item: { id: string; label: string }; items: { id: string; label: string }[]; skipped: string[]; replacedPlaceholder: boolean }>("addChecklistItem", input, actor, channel);
   }
 
   /** Adds a room to this inspection and makes it active (D-052). */

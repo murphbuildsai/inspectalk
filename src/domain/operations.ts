@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { sameLabel, slugify, tidyLabel, uniqueId, withAdditions } from "./additions";
+import { isAddedRoom, sameLabel, slugify, tidyLabel, uniqueId, withAdditions } from "./additions";
 import {
   AddChecklistItemInputSchema,
   AddRoomInputSchema,
@@ -603,13 +603,44 @@ export const MAX_ADDED_ROOMS = 6;
 export const MAX_ADDED_ITEMS_PER_ROOM = 12;
 export const DEFAULT_ROOM_ITEM = "General condition";
 
-/** Adds a checklist item to the ACTIVE room (same rule as findings: what's on screen). */
+const DEFAULT_ROOM_ITEM_ID = "general-condition";
+
+/** The labels to copy from another room, or a failure naming the valid rooms. */
+function copiedLabels(property: Property, sourceId: string | undefined, targetId: string | null): string[] | OperationFailure {
+  if (!sourceId) return [];
+  const source = findRoom(property, sourceId);
+  if (!source) return unknownRoom(property, sourceId, "Nothing was added.");
+  if (source.id === targetId) return fail("INVALID_INPUT", `Can't copy ${source.name}'s items into itself. Nothing was added.`);
+  return source.checklist.filter((i) => i.id !== DEFAULT_ROOM_ITEM_ID).map((i) => i.label);
+}
+
+/** Removes duplicates by wording, keeping the inspector's order. */
+function uniqueLabels(raw: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const r of raw) {
+    const label = tidyLabel(r);
+    if (!out.some((l) => sameLabel(l, label))) out.push(label);
+  }
+  return out;
+}
+
+/**
+ * Adds one or more checklist items to the ACTIVE room (same rule as findings: what's on screen).
+ * Items the room already has are skipped. In a room added during the inspection, the untouched
+ * placeholder "General condition" is replaced by the real items.
+ */
 export function addChecklistItem(
   inspection: Inspection,
   baseProperty: Property,
   rawInput: unknown,
   ctx: OperationContext,
-): OperationResult<{ room: Room; item: { id: string; label: string } }> {
+): OperationResult<{
+  room: Room;
+  item: { id: string; label: string };
+  items: { id: string; label: string }[];
+  skipped: string[];
+  replacedPlaceholder: boolean;
+}> {
   const parsed = AddChecklistItemInputSchema.safeParse(rawInput);
   if (!parsed.success) return validationFailure(parsed.error);
 
@@ -620,33 +651,86 @@ export function addChecklistItem(
   const room = activeRoomOrFailure(inspection, property, parsed.data.roomId, "new checklist item");
   if ("ok" in room) return room;
 
-  const label = tidyLabel(parsed.data.label);
-  const slug = slugify(label.replace(/^the\s+/i, ""), "item", 44);
-  // Same words, or the same id as an existing item ("the closet" vs "Closet & doors" / closet).
-  const existing = room.checklist.find((i) => sameLabel(i.label, label) || i.id === slug);
-  if (existing) {
-    return fail("ITEM_EXISTS", `${room.name} already has "${existing.label}" (id ${existing.id}). Use that item. Nothing was added.`);
+  const copied = copiedLabels(property, parsed.data.copyItemsFrom, room.id);
+  if (!Array.isArray(copied)) return copied;
+  const wanted = uniqueLabels(parsed.data.label ? [parsed.data.label] : (parsed.data.labels ?? copied));
+  if (wanted.length === 0) return fail("INVALID_INPUT", "That room has no checklist items to copy. Nothing was added.");
+
+  const taken = room.checklist.map((i) => i.id);
+  const added: { id: string; label: string }[] = [];
+  const skipped: string[] = [];
+  for (const label of wanted) {
+    const slug = slugify(label.replace(/^the\s+/i, ""), "item", 44);
+    // Same words, or the same id as an existing item ("the closet" vs "Closet & doors" / closet).
+    const existing = room.checklist.find((i) => sameLabel(i.label, label) || i.id === slug);
+    if (existing) {
+      if (wanted.length === 1) {
+        return fail("ITEM_EXISTS", `${room.name} already has "${existing.label}" (id ${existing.id}). Use that item. Nothing was added.`);
+      }
+      skipped.push(existing.label);
+      continue;
+    }
+    const id = uniqueId(slug, taken);
+    taken.push(id);
+    added.push({ id, label });
   }
-  const addedHere = inspection.customItems.filter((c) => c.roomId === room.id).length;
-  if (addedHere >= MAX_ADDED_ITEMS_PER_ROOM) {
-    return fail("LIMIT_REACHED", `${room.name} already has ${MAX_ADDED_ITEMS_PER_ROOM} added items, the most allowed. Nothing was added.`);
+  if (added.length === 0) return fail("ITEM_EXISTS", `${room.name} already has all of those items. Nothing was added.`);
+
+  // The placeholder goes only if it's untouched: still pending, no finding ever pointed at it.
+  const placeholder =
+    isAddedRoom(inspection, room.id) &&
+    room.checklist.length === 1 &&
+    room.checklist[0]!.id === DEFAULT_ROOM_ITEM_ID &&
+    itemStatus(inspection, room.id, DEFAULT_ROOM_ITEM_ID) === "pending" &&
+    !inspection.findings.some((f) => f.roomId === room.id && f.checklistItemId === DEFAULT_ROOM_ITEM_ID);
+
+  const keptHere = inspection.customItems.filter((c) => c.roomId === room.id && !(placeholder && c.id === DEFAULT_ROOM_ITEM_ID)).length;
+  if (keptHere + added.length > MAX_ADDED_ITEMS_PER_ROOM) {
+    return fail(
+      "LIMIT_REACHED",
+      `${room.name} can have at most ${MAX_ADDED_ITEMS_PER_ROOM} added items; this would make ${keptHere + added.length}. Nothing was added.`,
+    );
   }
 
-  const id = uniqueId(slug, room.checklist.map((i) => i.id));
   const next = bump(inspection);
-  next.customItems = [...inspection.customItems, { roomId: room.id, id, label, addedBy: ctx.actor, addedAt: ctx.now }];
+  next.customItems = [
+    ...inspection.customItems.filter((c) => !(placeholder && c.roomId === room.id && c.id === DEFAULT_ROOM_ITEM_ID)),
+    ...added.map((a) => ({ roomId: room.id, ...a, addedBy: ctx.actor, addedAt: ctx.now })),
+  ];
   next.rooms = inspection.rooms.map((rs) =>
-    rs.roomId === room.id ? { ...rs, checklist: [...rs.checklist, { itemId: id, status: "pending" as const }] } : rs,
+    rs.roomId === room.id
+      ? {
+          ...rs,
+          checklist: [
+            ...rs.checklist.filter((c) => !(placeholder && c.itemId === DEFAULT_ROOM_ITEM_ID)),
+            ...added.map((a) => ({ itemId: a.id, status: "pending" as const })),
+          ],
+        }
+      : rs,
   );
   next.auditLog = [
     ...inspection.auditLog,
-    audit(next, ctx, "checklist_item_added", `Added "${label}" to the ${room.name} checklist`, room.id, null, { itemId: id, label }),
+    ...added.map((a, n) =>
+      audit(
+        next,
+        ctx,
+        "checklist_item_added",
+        `Added "${a.label}" to the ${room.name} checklist${placeholder && n === 0 ? ` (replacing "${DEFAULT_ROOM_ITEM}")` : ""}`,
+        room.id,
+        null,
+        { itemId: a.id, label: a.label, ...(parsed.data.copyItemsFrom ? { copiedFrom: parsed.data.copyItemsFrom } : {}) },
+      ),
+    ),
   ];
+  const names = added.map((a) => `"${a.label}"`).join(", ");
   return {
     ok: true,
     inspection: next,
-    value: { room, item: { id, label } },
-    message: `Added "${label}" to the ${room.name} checklist (pending).`,
+    value: { room, item: added[0]!, items: added, skipped, replacedPlaceholder: placeholder },
+    message:
+      (added.length === 1 ? `Added ${names} to the ${room.name} checklist (pending).` : `Added ${added.length} items to the ${room.name} checklist (pending): ${names}.`) +
+      (placeholder ? ` "${DEFAULT_ROOM_ITEM}" was replaced.` : "") +
+      (skipped.length ? ` Already there, skipped: ${skipped.join(", ")}.` : ""),
   };
 }
 
@@ -674,10 +758,12 @@ export function addRoom(
     return fail("LIMIT_REACHED", `This inspection already has ${MAX_ADDED_ROOMS} added rooms, the most allowed. Nothing was added.`);
   }
 
-  const labels: string[] = [];
-  for (const raw of parsed.data.items?.length ? parsed.data.items : [DEFAULT_ROOM_ITEM]) {
-    const label = tidyLabel(raw);
-    if (!labels.some((l) => sameLabel(l, label))) labels.push(label);
+  const copied = copiedLabels(property, parsed.data.copyItemsFrom, null);
+  if (!Array.isArray(copied)) return copied;
+  const named = uniqueLabels([...copied, ...(parsed.data.items ?? [])]);
+  const labels = named.length ? named : [DEFAULT_ROOM_ITEM];
+  if (labels.length > MAX_ADDED_ITEMS_PER_ROOM) {
+    return fail("LIMIT_REACHED", `A room can have at most ${MAX_ADDED_ITEMS_PER_ROOM} items; this would make ${labels.length}. Nothing was added.`);
   }
   const id = uniqueId(slug, property.rooms.map((r) => r.id));
   const ids: string[] = [];
@@ -695,9 +781,15 @@ export function addRoom(
   next.status = inspection.status === "not_started" ? "in_progress" : inspection.status;
   next.auditLog = [
     ...inspection.auditLog,
-    audit(next, ctx, "room_added", `Added ${name} with ${labels.length} checklist item${labels.length === 1 ? "" : "s"}`, id, null, {
-      items: labels,
-    }),
+    audit(
+      next,
+      ctx,
+      "room_added",
+      `Added ${name} with ${labels.length} checklist item${labels.length === 1 ? "" : "s"}${parsed.data.copyItemsFrom ? ` (copied from ${findRoom(property, parsed.data.copyItemsFrom)!.name})` : ""}`,
+      id,
+      null,
+      { items: labels, ...(parsed.data.copyItemsFrom ? { copiedFrom: parsed.data.copyItemsFrom } : {}) },
+    ),
   ];
   const room = { id, name, checklist };
   return {

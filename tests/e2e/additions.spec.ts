@@ -53,3 +53,19 @@ test("the inspector can add an item and a room by hand (same engine)", async ({ 
   await expect(page.getByTestId("room-balcony")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("checklist-general-condition")).toHaveText("Pending");
 });
+
+test("live case 6373f245: second bedroom added bare, then 'same items as the first bedroom' fills it (D-060)", async ({ page }) => {
+  await tool(page, "inspection_add_room", { name: "Second bedroom" });
+  await expect(page.getByTestId("checklist-general-condition")).toHaveText("Pending");
+  expect(await tool(page, "inspection_add_checklist_item", { copyItemsFrom: "bedroom" })).toMatchObject({
+    ok: true,
+    result: { roomId: "second-bedroom", replacedPlaceholder: true, added: [{ label: "Walls & paint" }, {}, {}, { label: "Windows & blinds" }] },
+  });
+  await expect(page.getByTestId("checklist-general-condition")).toHaveCount(0);
+  await expect(page.getByTestId("checklist-closet-doors")).toHaveText("Pending");
+
+  expect(await tool(page, "inspection_add_room", { name: "Third bedroom", copyItemsFrom: "bedroom" })).toMatchObject({
+    ok: true,
+    result: { roomId: "third-bedroom", items: [{ id: "walls-paint" }, { id: "flooring" }, { id: "closet-doors" }, { id: "windows-blinds" }] },
+  });
+});
