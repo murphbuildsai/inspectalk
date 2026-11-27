@@ -472,6 +472,8 @@ inspection, so this shows separation, not a direct attempt on the photo path).
 - D-060 `copyItemsFrom` on both tools, `labels` on add item, placeholder replacement. D-061 no-change hint, burst rule
   in Avery's instructions, `turnDetection` silence 800 ms.
 - Results: tsc ✅ · Vitest **171/171** ✅ · Playwright **26/26** ✅. Not yet live-tested (VF-1 to VF-3).
+- Merged to main (8d60e42), production deployed. `ensure-agent --update` pushed; read back from Napster: turnDetection
+  0.5 / 300 / 800, instructions include `copyItemsFrom` and the burst rule.
 
 ## 2026-11-27 — Photo evidence (branch `feature/photo-evidence`)
 `SITESCRIBE_IDENTITY_SECRET` synced to Vercel from `.env.local` (owner approved) and production redeployed. Owner chose
