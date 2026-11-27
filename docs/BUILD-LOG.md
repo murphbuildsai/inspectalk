@@ -474,6 +474,14 @@ inspection, so this shows separation, not a direct attempt on the photo path).
 - Results: tsc ✅ · Vitest **171/171** ✅ · Playwright **26/26** ✅. Not yet live-tested (VF-1 to VF-3).
 - Merged to main (8d60e42), production deployed. `ensure-agent --update` pushed; read back from Napster: turnDetection
   0.5 / 300 / 800, instructions include `copyItemsFrom` and the burst rule.
+- **Live test, session `05c2d136` (213 s, $0.2332, production)**, verified from the transcript and the database:
+  VF-2 ✅ "same checklist from the first bedroom" → one `inspection_add_checklist_item {copyItemsFrom: bedroom}`, 4 items,
+  "General condition" gone. VF-3 ✅ a long multi-item sentence got one reply, no duplicate tool calls. VF-1 (copy while
+  adding the room) not exercised live: the room already existed; covered by automated tests. One `ROOM_NOT_ACTIVE`
+  failure, which Avery recovered from by selecting the room. Inspection marked ready by Avery, approved by the owner.
+  Seen: (1) two greetings at the start after two empty user turns (likely noise picked up as speech); (2) Avery
+  called `inspection_mark_ready_for_review` without asking first (the owner had said everything was good).
+  Total spend: 18 sessions, $2.2154.
 
 ## 2026-11-27 — Photo evidence (branch `feature/photo-evidence`)
 `SITESCRIBE_IDENTITY_SECRET` synced to Vercel from `.env.local` (owner approved) and production redeployed. Owner chose
