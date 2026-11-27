@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AVERY_COMPANION } from "@/agent/avery";
 import { getAveryController } from "@/napster/avery-client";
 import type { SessionState } from "@/napster/avery-session";
 import { runMicCheck, type MicCheckResult } from "@/napster/mic-check";
@@ -68,7 +69,27 @@ export function AveryPanel() {
 
   return (
     <section className="overflow-hidden rounded-lg border border-draft bg-sheet" aria-label="Avery session">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-graphite lg:aspect-[4/5]">
+      <div className="avery-stage relative aspect-[4/3] w-full overflow-hidden bg-graphite lg:aspect-[4/5]">
+        {state.phase === "idle" || state.phase === "error" ? (
+          <>
+            {/* Before a session: the companion's idle loop (still photo if reduced motion is on). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={AVERY_COMPANION.photoUrl} alt="" aria-hidden="true" className="avery-frame absolute inset-0 h-full w-full object-cover" />
+            <video
+              src={AVERY_COMPANION.idleLoopUrl}
+              poster={AVERY_COMPANION.photoUrl}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+              className="avery-frame absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
+              data-testid="avery-idle-loop"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-graphite via-graphite/60 to-transparent" />
+          </>
+        ) : null}
         {/* The SDK owns this element's children; React never renders inside it. */}
         <div ref={containerRef} className="absolute inset-0" data-testid="avatar-container" />
         {state.phase === "idle" || state.phase === "error" ? (

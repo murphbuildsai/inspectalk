@@ -81,6 +81,22 @@ body {
   }
 }
 
+/*
+ * Avery close-up (D-042): crop to head and shoulders. The SAME transform applies to the
+ * pre-session idle loop (.avery-frame) and the SDK's live video, so the hand-off doesn't jump.
+ * Tune --avery-zoom / --avery-focus here.
+ */
+.avery-stage {
+  /* Tuned on Jane Burton's idle loop (853x480): head and shoulders, top of head kept in frame. */
+  --avery-zoom: 1.8;
+  --avery-focus: 50% 3%;
+}
+.avery-stage .avery-frame,
+.avery-stage .np_companion-avatar-video {
+  transform: scale(var(--avery-zoom));
+  transform-origin: var(--avery-focus);
+}
+
 /* One orchestrated moment: the approval stamp lands when a report is approved. */
 @keyframes stamp-in {
   0% {

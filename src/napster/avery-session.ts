@@ -38,6 +38,8 @@ export type AveryControllerDeps = {
   fetchImpl?: typeof fetch;
   /** Must register Edge MCP tools before the SDK initializes. */
   beforeInit?: () => void;
+  /** Companion photo shown by the SDK while connecting. */
+  photoUrl?: string;
   now?: () => string;
 };
 
@@ -94,8 +96,9 @@ export class AveryController {
       const { NapsterCompanionApiSdk } = await this.deps.loadSdk();
       const instance = await NapsterCompanionApiSdk.init(this.getToken, {
         layout: { type: "inline", mountContainer: container },
-        style: { view: "rectangle", accentColor: "#0f766e" },
-        agent: {},
+        // `avery-stage` lets our CSS apply the close-up crop to the SDK's video (D-042).
+        style: { view: "rectangle", accentColor: "#244a6e", className: "avery-stage" },
+        agent: this.deps.photoUrl ? { photoUrl: this.deps.photoUrl } : {},
         onSessionStatusChange: (status) => {
           this.set({ sdkStatus: status });
           this.event(`SDK status: ${status}`);

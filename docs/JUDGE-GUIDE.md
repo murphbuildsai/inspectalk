@@ -6,7 +6,7 @@ and removing findings, and preparing the report. A person approves the report.
 
 ## Try it in 5 minutes
 1. Open the app and click **Try the demo account** (no email needed).
-2. Optionally click **New inspection** for a clean start, and type your name in **Your name**, then **Save**.
+2. Click **Reset demo** for a clean inspection, and type your name in **Your name**, then **Save**.
 3. Click **Start session** and allow the microphone (Chrome or Edge, with a headset if possible).
 4. Say, for example:
    - "Let's start with the kitchen. The faucet is leaking." (Avery asks for a severity.) "Moderate."
@@ -23,7 +23,7 @@ and removing findings, and preparing the report. A person approves the report.
 - **Activity:** each change is labeled *Avery tool*, *Manual* or *Synced*. They're the same engine.
 
 ## Napster features used
-Persistent Omniagent with a stock companion and the *marin* voice · Web SDK 2 (WebRTC, inline layout, live captions
+Persistent Omniagent with a v2 stock companion (idle loop before the call, close-up live video) and the *marin* voice · Web SDK 2 (WebRTC, inline layout, live captions
 from `message_received`) · Edge MCP (7 action tools, 1 report tool, and a live `state://inspection` resource) ·
 per-user memory via `externalClientId` and `externalClientProfile` · FAQ collection (SiteScribe Inspection Guide) ·
 `initialSpeech` personalisation · session and transcript APIs for verification.
