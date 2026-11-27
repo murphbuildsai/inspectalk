@@ -437,6 +437,30 @@ email sign-in, caps of 40 sessions/day × 8 min, and restoring Napster's player 
 - `docs/DEPLOY.md`: the owner's steps, the Vercel env-var table (names only) and the spend table.
 - Results: tsc ✅ · Vitest **157/157** ✅ · Playwright **23/23** ✅ · build ✅ · check:secrets ✅.
 
+## 2026-11-27 — Phase 5: deployed (https://sitescribe-olive.vercel.app)
+Public repo `murphbuildsai/sitescribe` (main pushed after `check:repo-secrets` passed), imported into Vercel by the owner.
+Issues found by the free checks and fixed:
+- First production build ran before the env vars existed → redeployed.
+- `NEXT_PUBLIC_SUPABASE_URL` was misspelled (`…_UR`) → site ran in local mode; the D-056 guard correctly refused
+  sessions (`SIGN_IN_NOT_CONFIGURED`). Fixed by the owner, fresh build.
+- `SITESCRIBE_DEMO_ENABLED` missing → added.
+- Demo sign-in `invalid_credentials`: the hand-copied Sensitive password differed. The demo route now trims
+  credentials and reports Supabase's reason code (`d16efa5`); the value was then piped from `.env.local` with the
+  Vercel CLI (owner approved replacing the Production copy) and production redeployed.
+Verified on the live site (no paid session): `/` → `/login`; unsigned session request → `AUTH_REQUIRED`; missing
+header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/nosniff/DENY headers; demo sign-in ✅
+(Westbrook inspection, Start session); 0 of 4 secret values in the 8 live browser files; migration 0002 present.
+- First Start session failed with `create_failed`: `NAPSTER_API_KEY` in Vercel was an 11-character value (local key is
+  64). With the owner's approval it was replaced from `.env.local` via the CLI (Sensitive) and production redeployed.
+- **Live production test ✅ 2026-11-27, session `8d47c149` (92 s, $0.1166), tags env `production`, phase `5`, mode
+  `cloud`.** Napster tool calls and the database audit agree: select Bathroom, a moderate finding on the vanity, three
+  items satisfactory, `inspection_add_checklist_item` "Crack in the wall" (addedBy avery, D-052 V-1 ✅ live), and a minor
+  finding. Not shown in the records: add a room (V-2), no invented list (V-3), Pause listening (V-4) and the phone dock
+  (owner-reported "it was good").
+- Noted: the production memory id (`u_dcAj…`) differs from local (`u_48J7…`), so `SITESCRIBE_IDENTITY_SECRET` in Vercel
+  differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
+- Cumulative Napster spend: **$1.6324** for 14 sessions.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

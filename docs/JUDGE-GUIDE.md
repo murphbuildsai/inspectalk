@@ -5,7 +5,7 @@ video avatar, does the real work in the app: selecting rooms, recording findings
 and removing findings, and preparing the report. A person approves the report.
 
 ## Try it in 5 minutes
-1. Open the app and click **Try the demo** (no email needed).
+1. Open **https://sitescribe-olive.vercel.app** and click **Try the demo** (no email needed).
 2. Open the account menu (the name at the top right). Click **Reset demo** for a clean inspection, then type your name
    in **Your name** and click **Save**.
 3. Click **Start session** and allow the microphone (Chrome or Edge, with a headset if possible).

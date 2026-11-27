@@ -49,6 +49,12 @@ Supabase → **Authentication → URL Configuration**:
 - **Redirect URLs**: add `https://<production-host>/auth/callback` and, for previews,
   `https://*-<your-vercel-team>.vercel.app/auth/callback`. Keep `http://localhost:3000/auth/callback`.
 
+**Tips from the first deploy:** variable names must match exactly (one missing letter put the site in local mode);
+Vercel applies variable changes only to a new deployment; `NEXT_PUBLIC_` values are baked in at build time, so
+redeploy with the build cache off. To copy a secret without retyping it, link the Vercel CLI (`npx.cmd vercel login`,
+`npx.cmd vercel link`; PowerShell blocks plain `npx`) and pipe the value from `.env.local` into `vercel env add
+--sensitive`. Removing a variable with the CLI needs the owner's explicit approval.
+
 ## 5. Verify (Claude, free), then a live test (You, about $0.10)
 
 Claude checks the deployed site without starting a session: pages load, the session endpoint refuses requests

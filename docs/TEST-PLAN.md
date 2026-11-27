@@ -174,7 +174,9 @@ legacy load); `avery-session.test.ts` (+2: pause only while live and reset on en
 `tools.test.ts` (10 tools); `additions.spec.ts` (2: Avery's tools add a room and item and the UI, plan note and report
 show them; manual add item and room).
 
-Manual live voice (owner, about $0.10). **2026-11-27, session `6d5829d2`: not verified** (no user speech or tool
+Manual live voice. **Production 2026-11-27, session `8d47c149` ($0.1166): V-1 ✅** (Avery added "Crack in the wall" to the
+Bathroom checklist; tool call and audit entry by avery). V-2 to V-4 owner-reported, not visible in the records.
+Earlier, **2026-11-27, session `6d5829d2`: not verified** (no user speech or tool
 calls reached Napster or the app; see BUILD-LOG). Retest after the mic-state fix.
 - **V-1 Add an item**: "In the bedroom, add ceiling fan to the checklist." Avery selects Bedroom, adds *Ceiling fan*
   (pending) and confirms once.
