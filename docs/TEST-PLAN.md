@@ -148,6 +148,16 @@ Manual live (owner, about $0.06). **2026-11-27, session `78b0ecd7` ($0.0583): PL
 - **PL-2 Live look**: before the call the idle loop plays in close-up; once live, the video is fluid, head and shoulders,
   with no jump at the hand-off.
 
+## Phone and tablet layout
+
+Automated: `responsive.spec.ts` (2: at 375×812 and 768×1024, no horizontal scroll; checklist, room, tab and record
+buttons are at least 44×44 px; connection details and developer checks are hidden by default).
+
+Manual (on a real phone once deployed in Phase 5; about $0.06):
+- **R-1 Docked Avery**: start a session, scroll to the checklist. A bottom bar shows Avery's face, her latest line
+  and End; the video keeps playing. Scrolling back up returns her to the panel.
+- **R-2 Tablet**: Avery's column stays in view beside the checklist.
+
 ## Microphone troubleshooting (free, no session)
 
 Before M-1, click **Test microphone (free, no session)** in the Avery panel. The Web SDK shows

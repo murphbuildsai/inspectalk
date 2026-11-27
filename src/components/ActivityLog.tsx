@@ -34,7 +34,7 @@ export function ActivityLog({ entries, toolNames = [] }: { entries: ActivityEntr
       )}
 
       <details className="mt-3 text-xs text-pencil">
-        <summary className="cursor-pointer select-none">What Avery can do ({toolNames.length} tools)</summary>
+        <summary className="tap inline-flex cursor-pointer select-none items-center lg:list-item">What Avery can do ({toolNames.length} tools)</summary>
         <p className="mt-1 leading-relaxed" data-testid="edge-mcp-tools">
           {toolNames.length ? toolNames.join(", ") : "Registering…"}. She can't approve reports, reopen locked inspections or
           delete anything.

@@ -71,9 +71,9 @@ export function AccountBar({
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
           placeholder="Jordan Lee"
-          className="w-32 rounded-md border border-draft px-2 py-1"
+          className="tap w-32 min-w-0 rounded-md border border-draft px-2 py-1"
         />
-        <button type="submit" className="rounded border border-draft px-2 py-1 hover:bg-vellum">
+        <button type="submit" className="tap rounded border border-draft px-2 py-1 hover:bg-vellum">
           Save
         </button>
       </form>
@@ -83,12 +83,12 @@ export function AccountBar({
           <button
             type="button"
             onClick={() => void newInspection()}
-            className="rounded-md bg-ink px-2 py-1 font-semibold text-white hover:bg-ink/90"
+            className="tap rounded-md bg-ink px-2 py-1 font-semibold text-white hover:bg-ink/90"
             data-testid="reset-yes"
           >
             {isDemo ? "Reset" : "Start new"}
           </button>
-          <button type="button" onClick={() => setConfirmReset(false)} className="rounded-md border border-draft px-2 py-1 hover:bg-vellum">
+          <button type="button" onClick={() => setConfirmReset(false)} className="tap rounded-md border border-draft px-2 py-1 hover:bg-vellum">
             Cancel
           </button>
         </span>
@@ -97,13 +97,13 @@ export function AccountBar({
           type="button"
           onClick={() => setConfirmReset(true)}
           title={isDemo ? "Fresh inspection for the next person trying the demo. Earlier ones are kept." : undefined}
-          className={`rounded-md border px-2 py-1 ${isDemo ? "border-ink font-semibold text-ink hover:bg-ink-wash" : "border-draft hover:bg-vellum"}`}
+          className={`tap rounded-md border px-2 py-1 ${isDemo ? "border-ink font-semibold text-ink hover:bg-ink-wash" : "border-draft hover:bg-vellum"}`}
           data-testid="reset-demo"
         >
           {isDemo ? "Reset demo" : "New inspection"}
         </button>
       )}
-      <button type="button" onClick={() => void signOut()} className="ml-auto rounded-md border border-draft px-2 py-1 hover:bg-vellum">
+      <button type="button" onClick={() => void signOut()} className="tap ml-auto rounded-md border border-draft px-2 py-1 hover:bg-vellum">
         Sign out
       </button>
       {message ? <span role="status" className="w-full text-pencil">{message}</span> : null}

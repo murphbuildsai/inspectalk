@@ -50,14 +50,14 @@ export function ReportView({ property, inspection }: { property: Property; inspe
           {report.isDraft ? "Draft. It becomes final when a person approves it." : "Approved and final."}
         </p>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => window.print()} className="text-sm text-pencil underline hover:text-graphite" data-testid="print-report">
+          <button type="button" onClick={() => window.print()} className="tap text-sm text-pencil underline hover:text-graphite" data-testid="print-report">
             Print
           </button>
           <button
             type="button"
             onClick={() => void downloadPdf()}
             disabled={pdfState.kind === "busy"}
-            className="rounded-md border border-graphite px-3 py-1.5 text-sm font-semibold hover:bg-sheet disabled:opacity-50"
+            className="tap rounded-md border border-graphite px-3 py-1.5 text-sm font-semibold hover:bg-sheet disabled:opacity-50"
             data-testid="download-pdf"
           >
             {pdfState.kind === "busy" ? "Preparing PDF…" : "Download PDF"}
@@ -73,7 +73,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
       <article id="report-sheet" className="relative rounded-lg border-2 border-graphite bg-sheet p-6 sm:p-8" data-testid="report-sheet">
         {report.approval ? (
           <div
-            className={`pointer-events-none absolute right-6 top-6 rotate-[-9deg] rounded-md border-4 border-stamp px-4 py-2 text-center text-stamp ${justApproved ? "stamp-in" : ""}`}
+            className={`pointer-events-none mb-4 ml-auto w-fit rotate-[-9deg] rounded-md border-4 border-stamp px-4 py-2 text-center text-stamp sm:absolute sm:right-6 sm:top-6 sm:mb-0 ${justApproved ? "stamp-in" : ""}`}
             data-testid="approval-stamp"
           >
             <p className="font-drafted text-xl font-black leading-none">Approved</p>
@@ -81,12 +81,12 @@ export function ReportView({ property, inspection }: { property: Property; inspe
             <p className="text-[10px]">{new Date(report.approval.approvedAt).toLocaleString()}</p>
           </div>
         ) : (
-          <p className="absolute right-6 top-6 rotate-[-9deg] rounded-md border-2 border-dashed border-pencil px-3 py-1 font-drafted text-lg font-bold text-pencil">
+          <p className="mb-4 ml-auto w-fit rotate-[-9deg] rounded-md border-2 border-dashed border-pencil px-3 py-1 font-drafted text-lg font-bold text-pencil sm:absolute sm:right-6 sm:top-6 sm:mb-0">
             Draft
           </p>
         )}
 
-        <header className="max-w-[70%] border-b-2 border-graphite pb-4">
+        <header className="border-b-2 border-graphite pb-4 sm:max-w-[70%]">
           <h2 className="font-drafted text-2xl font-bold leading-tight">{report.title}</h2>
           <p className="mt-1 text-sm text-pencil">{report.property.addressLabel}</p>
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
@@ -210,7 +210,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
                 type="button"
                 disabled={!reviewed || (!cloud && !name.trim())}
                 onClick={() => void approve()}
-                className="block rounded-md bg-stamp px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="tap block rounded-md bg-stamp px-4 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
                 data-testid="approve-report"
               >
                 Approve report

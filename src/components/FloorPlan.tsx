@@ -82,10 +82,10 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
               <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={active ? "#e2eaf2" : "#fbfcfa"} stroke="#1f2428" strokeWidth="5" />
               {/* door opening + swing */}
               <line x1={b.door[0]} y1={b.door[1]} x2={b.door[2]} y2={b.door[3]} stroke={active ? "#e2eaf2" : "#fbfcfa"} strokeWidth="7" />
-              <text x={b.x + 16} y={b.y + 30} fontSize="17" fontWeight="700" fill="#1f2428" style={{ fontStretch: "82%" }}>
+              <text x={b.x + 16} y={b.y + 30} fontSize="17" fontWeight="700" fill="#1f2428" className="plan-name" style={{ fontStretch: "82%" }}>
                 {room.name}
               </text>
-              <text x={b.x + 16} y={b.y + 50} fontSize="12" fill="#5e676c">
+              <text x={b.x + 16} y={b.y + 50} fontSize="12" fill="#5e676c" className="plan-meta">
                 {rp.resolved} of {rp.total} items checked
               </text>
               {/* progress ticks: one per checklist item */}

@@ -10,7 +10,7 @@ export function RoomSelector({ property, inspection }: { property: Property; ins
   return (
     <section className="rounded-lg border border-draft bg-sheet p-4">
       <h2 className="mb-3 font-drafted text-base font-semibold">Rooms</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Rooms">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4" role="tablist" aria-label="Rooms">
         {property.rooms.map((room) => {
           const active = inspection.activeRoomId === room.id;
           // Open findings only: removed (voided) findings don't count.

@@ -15,8 +15,9 @@ export function TitleBlock({ property, inspection }: { property: Property; inspe
 
   return (
     <header className="no-print overflow-hidden rounded-lg border-2 border-graphite bg-sheet">
-      <div className="grid grid-cols-2 sm:grid-cols-[minmax(220px,1.4fr)_repeat(4,minmax(0,1fr))]">
-        <div className="col-span-2 flex items-center gap-3 border-b-2 border-graphite px-4 py-3 sm:col-span-1 sm:border-b-0 sm:border-r-2">
+      {/* Phone: 2 columns · tablet: name row + 4 fields · desktop: one row. Hairlines come from the 1px gap. */}
+      <div className="grid grid-cols-2 gap-px bg-draft md:grid-cols-4 lg:grid-cols-[minmax(220px,1.4fr)_repeat(4,minmax(0,1fr))]">
+        <div className="col-span-2 flex items-center gap-3 bg-sheet px-4 py-3 md:col-span-4 lg:col-span-1">
           <svg viewBox="0 0 32 32" aria-hidden="true" className="h-8 w-8 shrink-0">
             <rect x="3" y="3" width="26" height="26" rx="2" fill="none" stroke="#1f2428" strokeWidth="2.5" />
             <path d="M3 16h12V3M15 16v13" fill="none" stroke="#1f2428" strokeWidth="2" />
@@ -27,13 +28,10 @@ export function TitleBlock({ property, inspection }: { property: Property; inspe
             <p className="mt-1 text-xs text-pencil">Inspect by conversation</p>
           </div>
         </div>
-        {cells.map((c, i) => (
-          <div
-            key={c.label}
-            className={`border-draft px-3 py-2 ${i % 2 === 0 ? "border-r" : ""} ${i < 2 ? "border-b sm:border-b-0" : ""} sm:border-r sm:last:border-r-0`}
-          >
+        {cells.map((c) => (
+          <div key={c.label} className="min-w-0 bg-sheet px-3 py-2">
             <p className="text-[11px] text-pencil">{c.label}</p>
-            <p className="font-drafted truncate text-sm font-semibold">{c.value}</p>
+            <p className="font-drafted text-sm font-semibold leading-snug break-words">{c.value}</p>
           </div>
         ))}
       </div>

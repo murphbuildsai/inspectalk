@@ -63,7 +63,7 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   const activeRoom = property.rooms.find((r) => r.id === inspection.activeRoomId) ?? null;
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pb-10 pt-4 sm:px-6">
+    <div className="mx-auto max-w-[1400px] px-4 pb-32 pt-4 sm:px-6 md:pb-10">
       <p role="note" className="no-print mb-3 text-xs text-pencil" data-testid="demo-banner">
         <strong className="font-semibold text-graphite">Demo mode.</strong> Westbrook Residence is fictional; don&apos;t
         enter real tenant or property data.{" "}
@@ -80,8 +80,9 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <aside className="no-print space-y-5 lg:sticky lg:top-4 lg:self-start">
+      {/* Phone: one column (Avery docks while scrolled, D-046) · tablet: 300px Avery column · desktop: 380px. */}
+      <div className="mt-5 grid gap-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)]">
+        <aside className="no-print space-y-5 md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto md:pb-1">
           <AveryPanel />
           <CaptionsPanel />
           <ActivityLog entries={activity} toolNames={toolNames} />
@@ -98,7 +99,7 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
                   aria-selected={view === v}
                   onClick={() => setView(v)}
                   data-testid={`view-${v}`}
-                  className={`font-drafted -mb-px rounded-t-md border px-4 py-2 text-sm font-semibold transition-colors ${
+                  className={`tap font-drafted -mb-px rounded-t-md border px-4 py-2 text-sm font-semibold transition-colors ${
                     view === v ? "border-draft border-b-sheet bg-sheet text-graphite" : "border-transparent text-pencil hover:text-graphite"
                   }`}
                 >

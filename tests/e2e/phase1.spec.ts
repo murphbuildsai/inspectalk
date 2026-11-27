@@ -68,6 +68,7 @@ test("manual controls select a room and record a finding", async ({ page }) => {
 
 test("invalid manual input is rejected and not recorded", async ({ page }) => {
   await page.getByTestId("room-bathroom").click();
+  await page.getByTestId("developer-checks").locator("summary").click();
   await page.getByTestId("send-invalid").click();
   await expect(page.getByTestId("manual-feedback")).toContainText("Rejected");
   await expect(page.getByTestId("finding")).toHaveCount(0);

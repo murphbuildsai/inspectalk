@@ -379,6 +379,19 @@ screen).
   Video quality is owner-observed only; Napster does not report which avatar model rendered.
 - Cumulative Napster spend: **$1.3992** for 12 sessions.
 
+## 2026-11-27 — Phone and tablet pass (branch `polish/responsive`)
+Polish merged into main as `1d1e035`. Owner asked how the app looks on tablet and mobile. A check at 375×812 and
+768×1024 found it usable but untuned: Avery scrolled out of view on phones, checklist buttons were about 20×22 px,
+the close-up widened to the waist on tablet, the header truncated, the Approved stamp overlapped the report title,
+and developer diagnostics showed on every screen. Owner approved the pass.
+- D-045 square stage below lg; D-046 docked Avery bar on phones; D-047 touch targets, tablet two-column layout,
+  diagnostics folded away. Also: title block wraps instead of truncating; the stamp sits above the title on phones;
+  larger floor-plan labels below lg; segmented checklist control (pressed button shows the status).
+- Verified by screenshots at phone, tablet and desktop sizes (desktop unchanged). The docked bar was previewed by
+  forcing it on in idle (reverted); it has not been seen during a live session yet.
+- Results: tsc ✅ · Vitest 142/142 ✅ · Playwright **21/21** ✅ (new `responsive.spec.ts`: phone and tablet, no
+  horizontal scroll, 44px targets, diagnostics hidden) · check:secrets ✅.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

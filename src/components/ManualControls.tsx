@@ -51,31 +51,42 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         {room.checklist.map((item) => {
           const status = roomState?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending";
           return (
-            <li key={item.id} className="flex items-center justify-between gap-2 rounded-md bg-vellum px-2 py-1 text-sm">
-              <span>{item.label}</span>
-              <span className="flex items-center gap-1">
+            <li key={item.id} className="flex items-center justify-between gap-2 rounded-md bg-vellum py-1 pl-2 pr-1 text-sm">
+              <span className="min-w-0">{item.label}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                {/* The status word shows from sm up; on phones the pressed button carries it (glyph + colour). */}
                 <span
-                  className={`text-xs ${
+                  className={`sr-only text-xs sm:not-sr-only ${
                     status === "attention" ? "font-semibold text-redline" : status === "satisfactory" ? "font-semibold text-stamp" : "text-pencil"
                   }`}
                   data-testid={`checklist-${item.id}`}
                 >
                   {status}
                 </span>
-                {(["satisfactory", "attention", "pending"] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={status === s || locked}
-                    onClick={() => void setItem(item.id, s)}
-                    title={`Mark ${s}`}
-                    aria-label={`Mark ${item.label} ${s}`}
-                    data-testid={`set-${item.id}-${s}`}
-                    className="rounded border border-draft px-1.5 text-[11px] leading-5 hover:bg-sheet disabled:opacity-30"
-                  >
-                    {s === "satisfactory" ? "✓" : s === "attention" ? "!" : "–"}
-                  </button>
-                ))}
+                <span role="group" aria-label={`${item.label} status`} className="flex overflow-hidden rounded-md border border-draft bg-sheet">
+                  {(["satisfactory", "attention", "pending"] as const).map((s) => {
+                    const pressed = status === s;
+                    const on =
+                      s === "satisfactory" ? "bg-stamp text-white" : s === "attention" ? "bg-redline text-white" : "bg-draft-soft text-graphite";
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={locked}
+                        aria-pressed={pressed}
+                        onClick={() => (pressed ? undefined : void setItem(item.id, s))}
+                        title={`Mark ${s}`}
+                        aria-label={`Mark ${item.label} ${s}`}
+                        data-testid={`set-${item.id}-${s}`}
+                        className={`tap w-8 border-l border-draft text-sm leading-7 first:border-l-0 disabled:cursor-not-allowed ${
+                          pressed ? `${on} font-bold` : "text-pencil hover:bg-vellum disabled:opacity-40"
+                        }`}
+                      >
+                        {s === "satisfactory" ? "✓" : s === "attention" ? "!" : "–"}
+                      </button>
+                    );
+                  })}
+                </span>
               </span>
             </li>
           );
@@ -102,7 +113,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           onChange={(e) => setDescription(e.target.value)}
           placeholder="e.g. Scratched cabinet door"
           maxLength={280}
-          className="rounded border border-draft px-2 py-1.5 text-sm"
+          className="tap min-w-0 rounded border border-draft bg-sheet px-2 py-1.5 text-sm"
         />
         <label className="sr-only" htmlFor="finding-severity">
           Severity
@@ -112,7 +123,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           data-testid="finding-severity"
           value={severity}
           onChange={(e) => setSeverity(e.target.value as Severity)}
-          className="rounded border border-draft px-2 py-1.5 text-sm"
+          className="tap min-w-0 rounded border border-draft bg-sheet px-2 py-1.5 text-sm"
         >
           {SEVERITIES.map((s) => (
             <option key={s} value={s}>
@@ -127,7 +138,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           id="finding-item"
           value={itemId}
           onChange={(e) => setItemId(e.target.value)}
-          className="rounded border border-draft px-2 py-1.5 text-sm"
+          className="tap min-w-0 rounded border border-draft bg-sheet px-2 py-1.5 text-sm"
         >
           <option value="">No checklist item</option>
           {room.checklist.map((item) => (
@@ -139,7 +150,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         <button
           type="submit"
           data-testid="record-finding"
-          className="rounded bg-graphite px-3 py-1.5 text-sm font-medium text-white hover:bg-graphite/90"
+          className="tap rounded bg-graphite px-3 py-1.5 text-sm font-medium text-white hover:bg-graphite/90"
         >
           Record finding
         </button>
@@ -147,14 +158,6 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
       </fieldset>
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void sendInvalidPayload()}
-          data-testid="send-invalid"
-          className="text-xs text-pencil underline hover:text-graphite"
-        >
-          Test: submit invalid severity
-        </button>
         {feedback ? (
           <p
             role="status"
@@ -166,6 +169,17 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
           </p>
         ) : null}
       </div>
+      <details className="mt-2 text-xs text-pencil" data-testid="developer-checks">
+        <summary className="tap inline-flex cursor-pointer items-center lg:list-item">Developer checks</summary>
+        <button
+          type="button"
+          onClick={() => void sendInvalidPayload()}
+          data-testid="send-invalid"
+          className="tap mt-1 block underline hover:text-graphite lg:min-h-0"
+        >
+          Submit an invalid severity (shows the validation error)
+        </button>
+      </details>
     </section>
   );
 }
