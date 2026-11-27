@@ -41,7 +41,7 @@ test("floor plan click selects the room through the engine", async ({ page }) =>
 test("Avery's checklist tool marks an item satisfactory and the UI + progress update", async ({ page }) => {
   await tool(page, "inspection_select_room", { roomId: "bathroom" });
   expect(await tool(page, "inspection_set_checklist_status", { checklistItemId: "toilet", status: "satisfactory" })).toMatchObject({ ok: true });
-  await expect(page.getByTestId("checklist-toilet")).toHaveText("satisfactory");
+  await expect(page.getByTestId("checklist-toilet")).toHaveText("Satisfactory");
   await expect(page.getByTestId("progress-count")).toHaveText("1/16");
   await expect(page.getByTestId("plan-bathroom")).toHaveAttribute("aria-label", /1 of 4 items resolved/);
 });
@@ -51,7 +51,7 @@ test("items with open findings can't be marked satisfactory", async ({ page }) =
   await tool(page, "inspection_record_finding", { description: "Fan rattles", severity: "minor", checklistItemId: "ventilation" });
   const res = await tool(page, "inspection_set_checklist_status", { checklistItemId: "ventilation", status: "satisfactory" });
   expect(res).toMatchObject({ ok: false, error: "ITEM_HAS_FINDINGS" });
-  await expect(page.getByTestId("checklist-ventilation")).toHaveText("attention");
+  await expect(page.getByTestId("checklist-ventilation")).toHaveText("Needs attention");
 });
 
 test("manual edit + void: severity change, removal with reason, crossed out, item back to pending", async ({ page }) => {
@@ -70,7 +70,7 @@ test("manual edit + void: severity change, removal with reason, crossed out, ite
   await page.getByTestId(`void-confirm-${id}`).click();
   await expect(page.getByTestId("finding").first()).toHaveAttribute("data-status", "voided");
   await expect(page.getByTestId("finding").first()).toContainText("Recorded in the wrong unit");
-  await expect(page.getByTestId("checklist-countertops")).toHaveText("pending");
+  await expect(page.getByTestId("checklist-countertops")).toHaveText("Pending");
 });
 
 test("ready for review: refused while pending, then locks; only the inspector reopens", async ({ page }) => {
@@ -95,5 +95,5 @@ test("ready for review: refused while pending, then locks; only the inspector re
   expect(await tool(page, "inspection_record_finding", { description: "Late note", severity: "minor" })).toMatchObject({ ok: false, error: "INSPECTION_LOCKED" });
 
   await page.getByTestId("reopen").click();
-  await expect(page.getByTestId("inspection-status")).toHaveText("in progress");
+  await expect(page.getByTestId("inspection-status")).toHaveText("In progress");
 });

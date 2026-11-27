@@ -392,6 +392,17 @@ and developer diagnostics showed on every screen. Owner approved the pass.
 - Results: tsc ✅ · Vitest 142/142 ✅ · Playwright **21/21** ✅ (new `responsive.spec.ts`: phone and tablet, no
   horizontal scroll, 44px targets, diagnostics hidden) · check:secrets ✅.
 
+## 2026-11-27 — Design pass (branch `polish/design`)
+Phone and tablet pass committed as `551ea83`. Owner asked for an honest UI/UX review; of seven recommendations they
+chose the four with the most first-impression impact.
+- D-051 landing page with Avery and a sample exchange; D-050 account menu in the title block (old `AccountBar`
+  removed); D-048 plain status labels and pills; D-049 suggested phrases in the Conversation panel.
+- Checked by screenshot: landing at 375, 800 and 1440 wide; dashboard and open account menu at desktop and phone;
+  no horizontal scroll.
+- Results: tsc ✅ · Vitest 142/142 ✅ · Playwright 21/21 ✅ (label assertions updated) · check:secrets ✅.
+- Not done (owner deferred): removing duplicated information, single Start/End button with a speaking signal, larger
+  base text.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

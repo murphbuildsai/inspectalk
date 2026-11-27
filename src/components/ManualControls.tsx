@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SEVERITIES } from "@/domain/schemas";
+import { CHECKLIST_LABEL, CHECKLIST_PILL, severityLabel } from "@/domain/labels";
 import { isLocked } from "@/domain/status";
 import type { Inspection, Room, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
@@ -56,12 +57,11 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
               <span className="flex shrink-0 items-center gap-2">
                 {/* The status word shows from sm up; on phones the pressed button carries it (glyph + colour). */}
                 <span
-                  className={`sr-only text-xs sm:not-sr-only ${
-                    status === "attention" ? "font-semibold text-redline" : status === "satisfactory" ? "font-semibold text-stamp" : "text-pencil"
-                  }`}
+                  className={`sr-only rounded-full px-2 py-0.5 text-[11px] font-semibold sm:not-sr-only ${CHECKLIST_PILL[status]}`}
                   data-testid={`checklist-${item.id}`}
+                  data-status={status}
                 >
-                  {status}
+                  {CHECKLIST_LABEL[status]}
                 </span>
                 <span role="group" aria-label={`${item.label} status`} className="flex overflow-hidden rounded-md border border-draft bg-sheet">
                   {(["satisfactory", "attention", "pending"] as const).map((s) => {
@@ -75,8 +75,8 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
                         disabled={locked}
                         aria-pressed={pressed}
                         onClick={() => (pressed ? undefined : void setItem(item.id, s))}
-                        title={`Mark ${s}`}
-                        aria-label={`Mark ${item.label} ${s}`}
+                        title={`Mark ${CHECKLIST_LABEL[s].toLowerCase()}`}
+                        aria-label={`Mark ${item.label} ${CHECKLIST_LABEL[s].toLowerCase()}`}
                         data-testid={`set-${item.id}-${s}`}
                         className={`tap w-8 border-l border-draft text-sm leading-7 first:border-l-0 disabled:cursor-not-allowed ${
                           pressed ? `${on} font-bold` : "text-pencil hover:bg-vellum disabled:opacity-40"
@@ -96,7 +96,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
       {locked ? (
         <p className="mb-2 text-xs text-pencil" data-testid="locked-note">
           {inspection.status === "approved"
-            ? "This inspection is approved and final. Start a new inspection to record more."
+            ? "This inspection is approved and final. To record more, start a new one from the account menu."
             : "Locked for review. Reopen it to make changes."}
         </p>
       ) : null}
@@ -127,7 +127,7 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         >
           {SEVERITIES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {severityLabel(s)}
             </option>
           ))}
         </select>

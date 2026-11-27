@@ -75,13 +75,13 @@ Supabase); cloud session identity, HMAC, profile name, daily-limit and identity-
 
 Manual (owner, needs the Supabase project):
 - **P2-1 Setup**: `npm run supabase:check` → all ✓; `npm run supabase:seed-demo` → demo user ready.
-- **P2-2 Sign-in**: `/` redirects to `/login`. The magic link signs in. "Try the demo account" signs in as Demo Inspector.
+- **P2-2 Sign-in**: `/` redirects to `/login`. The magic link signs in. "Try the demo" signs in as Demo Inspector.
   Redirect ✅ and demo sign-in ✅ (automated smoke test). **Magic link: ⏸ deferred by owner (2026-11-27)** after
   hitting the built-in email limit (about 2/hour). Retest later, ideally with the `token_hash` template.
 - **P2-3 Persistence**: select a room and record a finding, then reload. Both are still there, and the activity log
   shows server results.
 - **P2-4 Cross-device live sync**: open a second browser or profile signed in as the same user. A change in one
-  appears in the other within about 1 s, and the account bar shows "Live sync on".
+  appears in the other within about 1 s, and the account menu shows "Live sync on" (green dot on the menu button).
 - **P2-5 Isolation**: sign in as a different user. You can't see the first user's inspection.
   ✅ **PASS (LIVE, automated, 2026-11-27)** via `npm run supabase:isolation-test`: 17/17 checks against the real
   project. Read isolation covers inspections, audit events, profiles and session usage. Write isolation covers the
@@ -157,6 +157,15 @@ Manual (on a real phone once deployed in Phase 5; about $0.06):
 - **R-1 Docked Avery**: start a session, scroll to the checklist. A bottom bar shows Avery's face, her latest line
   and End; the video keeps playing. Scrolling back up returns her to the panel.
 - **R-2 Tablet**: Avery's column stays in view beside the checklist.
+
+## Design pass (landing, header, labels, guidance)
+
+Automated: e2e assertions now read the plain labels (`Needs attention`, `Satisfactory`, `Pending`, `In progress`,
+`Approved`) and the Conversation panel's suggested phrases. The account menu only renders in cloud mode, so it is
+checked by screenshot, not e2e.
+
+Manual (free): sign out, check the landing page; sign in with Try the demo; open the account menu, save a name, Reset
+demo (confirm), Sign out. Escape and a click outside close the menu.
 
 ## Microphone troubleshooting (free, no session)
 

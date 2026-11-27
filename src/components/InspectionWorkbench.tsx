@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { INSPECTION_STATUS_LABEL, INSPECTION_STATUS_PILL } from "@/domain/labels";
 import type { Inspection } from "@/domain/types";
 import { ensureEdgeMcpRegistered } from "@/edge-mcp";
 import { HttpBackend } from "@/services/http-backend";
 import { inspectionService } from "@/services/inspection-service";
-import { AccountBar } from "./AccountBar";
+import { AccountMenu } from "./AccountMenu";
 import { ActivityLog } from "./ActivityLog";
 import { AveryPanel } from "./AveryPanel";
 import { CaptionsPanel } from "./CaptionsPanel";
@@ -65,26 +66,26 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   return (
     <div className="mx-auto max-w-[1400px] px-4 pb-32 pt-4 sm:px-6 md:pb-10">
       <p role="note" className="no-print mb-3 text-xs text-pencil" data-testid="demo-banner">
-        <strong className="font-semibold text-graphite">Demo mode.</strong> Westbrook Residence is fictional; don&apos;t
-        enter real tenant or property data.{" "}
-        {mode === "cloud"
-          ? "Inspection state is saved to your account and syncs across your devices."
-          : "Local mode: Supabase isn't configured, so state lives in this tab and resets on reload."}
+        <strong className="font-semibold text-graphite">Demo mode.</strong> Westbrook Residence is fictional, so don&apos;t
+        enter real tenant or property data.
+        {mode === "cloud" ? null : " Local mode: state lives in this tab and resets on reload."}
       </p>
 
-      <TitleBlock property={property} inspection={inspection} />
-
-      {cloud ? (
-        <div className="no-print">
-          <AccountBar email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} sync={sync} />
-        </div>
-      ) : null}
+      <TitleBlock
+        property={property}
+        inspection={inspection}
+        account={
+          cloud ? (
+            <AccountMenu email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} sync={sync} />
+          ) : undefined
+        }
+      />
 
       {/* Phone: one column (Avery docks while scrolled, D-046) · tablet: 300px Avery column · desktop: 380px. */}
       <div className="mt-5 grid gap-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)]">
         <aside className="no-print space-y-5 md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto md:pb-1">
           <AveryPanel />
-          <CaptionsPanel />
+          <CaptionsPanel inspectionStatus={inspection.status} />
           <ActivityLog entries={activity} toolNames={toolNames} />
         </aside>
 
@@ -107,8 +108,15 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
                 </button>
               ))}
             </div>
-            <span className="pb-2 text-xs text-pencil">
-              Status: <span data-testid="inspection-status" className="font-semibold text-graphite">{inspection.status.replaceAll("_", " ")}</span>
+            <span className="mb-2 flex items-center gap-2 text-xs text-pencil">
+              <span className="sr-only sm:not-sr-only">Status</span>
+              <span
+                data-testid="inspection-status"
+                data-status={inspection.status}
+                className={`rounded-full px-2.5 py-0.5 font-semibold ${INSPECTION_STATUS_PILL[inspection.status]}`}
+              >
+                {INSPECTION_STATUS_LABEL[inspection.status]}
+              </span>
             </span>
           </div>
 

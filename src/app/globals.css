@@ -33,6 +33,15 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
+/* Landing page only: a faint drawing-sheet grid behind the content. */
+.drafting-grid {
+  background-color: var(--color-vellum);
+  background-image:
+    linear-gradient(to right, rgb(184 193 194 / 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(184 193 194 / 0.28) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
 /* Narrow, drafted headings via Archivo's width axis. */
 .font-drafted {
   font-stretch: 82%;

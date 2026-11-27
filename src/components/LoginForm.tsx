@@ -48,12 +48,12 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
     else setStatus({ kind: "error", message: "Demo sign-in is unavailable right now." });
   }
 
-  return (
-    <div className="space-y-4 rounded-lg border border-draft bg-sheet p-5">
-      <form onSubmit={sendLink} className="space-y-2">
-        <label htmlFor="email" className="block text-sm font-medium">
-          Email
-        </label>
+  const emailForm = (
+    <form onSubmit={sendLink} className="space-y-2">
+      <label htmlFor="email" className="block text-sm font-medium">
+        {demoEnabled ? "Or sign in with your email" : "Sign in with your email"}
+      </label>
+      <div className="flex gap-2">
         <input
           id="email"
           type="email"
@@ -61,34 +61,39 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="inspector@yourcompany.com"
-          className="w-full rounded-md border border-draft px-3 py-2 text-sm"
+          className="tap min-w-0 flex-1 rounded-md border border-draft bg-sheet px-3 py-2 text-sm"
           data-testid="login-email"
         />
         <button
           type="submit"
           disabled={status.kind === "busy"}
-          className="w-full rounded-md bg-graphite px-3 py-2 text-sm font-medium text-white hover:bg-graphite/90 disabled:opacity-50"
+          className="tap shrink-0 rounded-md border border-graphite bg-sheet px-3 py-2 text-sm font-medium hover:bg-vellum disabled:opacity-50"
         >
-          Email me a sign-in link
+          Send link
         </button>
-      </form>
+      </div>
+      <p className="text-xs text-pencil">We&apos;ll email you a one-time sign-in link.</p>
+    </form>
+  );
 
+  return (
+    <div className="space-y-6">
       {demoEnabled ? (
-        <>
-          <div className="flex items-center gap-2 text-xs text-pencil">
-            <span className="h-px flex-1 bg-draft-soft" /> or <span className="h-px flex-1 bg-draft-soft" />
-          </div>
+        <div>
           <button
             type="button"
             onClick={() => void useDemo()}
             disabled={status.kind === "busy"}
             data-testid="demo-sign-in"
-            className="w-full rounded-md bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-50"
+            className="tap w-full rounded-md bg-ink px-5 py-3 text-base font-semibold text-white shadow-[0_2px_0_rgb(31_36_40/0.25)] hover:bg-ink/90 disabled:opacity-50"
           >
-            Try the demo account
+            {status.kind === "busy" ? "Opening the demo…" : "Try the demo"}
           </button>
-        </>
+          <p className="mt-2 text-xs text-pencil">No email needed. Opens a shared demo inspection.</p>
+        </div>
       ) : null}
+
+      {emailForm}
 
       {status.message ? (
         <p role="status" className={`text-sm ${status.kind === "error" ? "text-redline" : "text-stamp"}`}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { severityLabel } from "@/domain/labels";
 import { SEVERITIES } from "@/domain/schemas";
 import type { Finding, Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
@@ -75,7 +76,7 @@ function FindingRow({
         {voided ? (
           <span className="rounded bg-draft-soft px-2 py-0.5 text-xs font-medium text-pencil">removed</span>
         ) : locked ? (
-          <span className={`rounded px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLE[f.severity]}`}>{f.severity}</span>
+          <span className={`rounded px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLE[f.severity]}`}>{severityLabel(f.severity)}</span>
         ) : (
           <select
             aria-label={`Severity of ${f.id}`}
@@ -86,7 +87,7 @@ function FindingRow({
           >
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {severityLabel(s)}
               </option>
             ))}
           </select>

@@ -5,8 +5,9 @@ video avatar, does the real work in the app: selecting rooms, recording findings
 and removing findings, and preparing the report. A person approves the report.
 
 ## Try it in 5 minutes
-1. Open the app and click **Try the demo account** (no email needed).
-2. Click **Reset demo** for a clean inspection, and type your name in **Your name**, then **Save**.
+1. Open the app and click **Try the demo** (no email needed).
+2. Open the account menu (the name at the top right). Click **Reset demo** for a clean inspection, then type your name
+   in **Your name** and click **Save**.
 3. Click **Start session** and allow the microphone (Chrome or Edge, with a headset if possible).
 4. Say, for example:
    - "Let's start with the kitchen. The faucet is leaking." (Avery asks for a severity.) "Moderate."
@@ -18,7 +19,7 @@ and removing findings, and preparing the report. A person approves the report.
 5. Open **Report**, tick the review box, click **Approve report**, then **Download PDF**.
 
 ## What to watch
-- **Conversation panel:** your words, Avery's replies, and every tool she calls with ok or rejected.
+- **Conversation panel:** before you start, suggested phrases; then your words, Avery's replies, and every tool she calls with ok or rejected.
 - **Plan:** redline clouds mark rooms with open findings; green checks mark completed rooms.
 - **Activity:** each change is labeled *Avery tool*, *Manual* or *Synced*. They're the same engine.
 

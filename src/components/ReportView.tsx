@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { checklistLabel, INSPECTION_STATUS_LABEL, severityLabel } from "@/domain/labels";
 import { buildReport } from "@/domain/report";
 import type { Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
@@ -92,7 +93,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-[11px] text-pencil">Status</dt>
-              <dd className="font-semibold">{report.inspection.status.replaceAll("_", " ")}</dd>
+              <dd className="font-semibold">{INSPECTION_STATUS_LABEL[report.inspection.status]}</dd>
             </div>
             <div>
               <dt className="text-[11px] text-pencil">Checklist</dt>
@@ -124,7 +125,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
           <section key={room.id} className="mt-6 break-inside-avoid">
             <h3 className="font-drafted flex items-baseline gap-2 border-b border-draft pb-1 text-lg font-semibold">
               {room.name}
-              <span className="text-xs font-normal text-pencil">{room.complete ? "complete" : "incomplete"}</span>
+              <span className="text-xs font-normal text-pencil">{room.complete ? "Complete" : "Incomplete"}</span>
             </h3>
             <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               {room.items.map((item) => (
@@ -135,7 +136,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
                       item.status === "satisfactory" ? "text-stamp" : item.status === "attention" ? "font-semibold text-redline" : "text-pencil"
                     }
                   >
-                    {item.status}
+                    {checklistLabel(item.status)}
                   </span>
                 </li>
               ))}
@@ -144,7 +145,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
               <ul className="mt-3 space-y-1.5">
                 {room.findings.map((f) => (
                   <li key={f.id} className="flex flex-wrap items-baseline gap-2 text-sm">
-                    <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${SEVERITY_TONE[f.severity]}`}>{f.severity}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${SEVERITY_TONE[f.severity]}`}>{severityLabel(f.severity)}</span>
                     <span className="font-medium">{f.description}</span>
                     <span className="text-xs text-pencil">
                       {f.itemLabel ? `${f.itemLabel}, ` : ""}
