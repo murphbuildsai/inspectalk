@@ -461,6 +461,12 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Ask before locking, greet once (branch `feature/finish-confirm`)
+Owner asked to fix both issues seen in `05c2d136`.
+- D-062: explicit "Shall I mark the inspection ready for review?" question before the tool, in Avery's instructions
+  and the tool description; greet once and stay silent on empty input; agent `noiseReduction: nearField`.
+- Instruction test pins the new rules. Results: tsc ✅ · Vitest **175/175** ✅. Not yet live-tested (VF-4, VF-5).
+
 ## 2026-11-28 — Room copying and repeated replies (branch `feature/voice-fixes`)
 Owner's results first: **email sign-in works on production** (session `9b07d07e`, client `u_mvEt…`, a new account with
 its own inspection); the second account saw none of the demo account's photos (owner-reported; it has its own

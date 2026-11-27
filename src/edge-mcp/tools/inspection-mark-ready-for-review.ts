@@ -9,7 +9,8 @@ export const tool: ToolDescriptor = {
   description:
     "Mark the whole inspection ready for human review when the INSPECTOR says they're finished. This LOCKS the inspection: " +
     "no more changes unless the inspector reopens it by hand. Every checklist item must be satisfactory or attention; " +
-    "if items are still pending the call fails and lists them. Confirm with the inspector before calling. " +
+    "if items are still pending the call fails and lists them. Before calling, ASK the inspector 'Shall I mark it ready " +
+    "for review? That locks it for editing.' and call only after a clear yes to that question. " +
     "This does NOT approve the report; approval is always done by a human.",
   inputSchema: toInputSchema(AgentSetInspectionStatusInputSchema),
   annotations: { destructiveHint: true, idempotentHint: true },
