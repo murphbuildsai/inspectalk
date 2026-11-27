@@ -53,10 +53,13 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   AGENT_NOT_CONFIGURED: "No Omniagent configured. Run npm run napster:ensure-agent.",
   RATE_LIMITED: "Please wait a few seconds before starting another session.",
   SESSION_CAP_REACHED: "Session cap for this dev server reached (spend guard). Restart the server to reset.",
-  TOO_MANY_ACTIVE: "Another session is still active. End it first.",
+  TOO_MANY_ACTIVE: "Too many sessions are running right now. Try again in a minute.",
   AUTH_REQUIRED: "You're signed out. Sign in again to talk to Avery.",
   DAILY_LIMIT: "You've reached today's session allowance (spend guard).",
   IDENTITY_NOT_CONFIGURED: "The server's memory-identity secret isn't configured. See README setup.",
+  GLOBAL_DAILY_LIMIT: "Today's demo sessions are used up. Please try again tomorrow.",
+  HOST_NOT_ALLOWED: "This address isn't allowed to start sessions.",
+  SIGN_IN_NOT_CONFIGURED: "Sign-in isn't configured on this deployment.",
   USAGE_CHECK_FAILED: "Couldn't check your session allowance. Is the database migration applied?",
   ConcurrentSessionLimitReached: "Napster concurrent session limit reached.",
   InactiveSubscription: "Napster account has no remaining credits.",
@@ -69,6 +72,9 @@ export class AveryController {
   private instance: NapsterCompanionApiInstance | null = null;
   private sessionRef: string | null = null;
   private cancelRequested = false;
+  private micPoll: ReturnType<typeof setInterval> | null = null;
+  private autoEnd: ReturnType<typeof setTimeout> | null = null;
+  private maxMinutes: number | null = null;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => string;
 
@@ -101,8 +107,8 @@ export class AveryController {
         // `avery-stage` lets our CSS apply the close-up crop to the SDK's video (D-042).
         style: { view: "rectangle", accentColor: "#244a6e", className: "avery-stage" },
         agent: this.deps.photoUrl ? { photoUrl: this.deps.photoUrl } : {},
-        // Our panel provides End, Pause listening and Stop talking, so the SDK's overlay buttons are off (D-053).
-        features: { controls: { enabled: false } },
+        // The SDK's own controls (incl. its mic button) stay on: they worked in every live test. Our Pause
+        // listening button mirrors the SDK's mic state (polled while live), so the two never disagree (D-053, D-054).
         onSessionStatusChange: (status) => {
           this.set({ sdkStatus: status });
           this.event(`SDK status: ${status}`);
@@ -112,7 +118,8 @@ export class AveryController {
             this.set({ phase: "live" });
             this.event("Avery is live");
             // Mirror the SDK's real mic state: if it starts muted, the panel must offer "Resume listening".
-            queueMicrotask(() => this.syncMicState());
+            queueMicrotask(() => this.syncMicState(true));
+            this.startLiveTimers();
           }
         },
         onError: (error) => this.handleSdkError(error),
@@ -166,15 +173,36 @@ export class AveryController {
     return muted === paused;
   }
 
-  /** Read the SDK's mic flag into our state and log it (diagnostics under Connection details). */
-  private syncMicState() {
+  /** Read the SDK's mic flag into our state; log it on the first read and whenever it changes. */
+  private syncMicState(log = false) {
     const instance = this.instance as { isMicMuted?: boolean } | null;
     if (!instance || typeof instance.isMicMuted !== "boolean") {
-      this.event("Microphone state: unknown");
+      if (log) this.event("Microphone state: unknown");
       return;
     }
-    this.set({ micPaused: instance.isMicMuted });
-    this.event(instance.isMicMuted ? "Microphone is muted. Press Resume listening." : "Microphone is on");
+    const muted = instance.isMicMuted;
+    if (!log && muted === this.state.micPaused) return;
+    this.set({ micPaused: muted });
+    this.event(muted ? "Microphone is muted. Press Resume listening." : "Microphone is on");
+  }
+
+  /** While live: mirror the SDK mic (its own button can change it) and end the session at the server's time limit. */
+  private startLiveTimers() {
+    this.stopLiveTimers();
+    this.micPoll = setInterval(() => this.syncMicState(), 1000);
+    if (this.maxMinutes) {
+      this.autoEnd = setTimeout(() => {
+        this.event(`Time limit reached (${this.maxMinutes} min). Ending the session.`);
+        void this.end();
+      }, this.maxMinutes * 60_000);
+    }
+  }
+
+  private stopLiveTimers() {
+    if (this.micPoll) clearInterval(this.micPoll);
+    if (this.autoEnd) clearTimeout(this.autoEnd);
+    this.micPoll = null;
+    this.autoEnd = null;
   }
 
   /** Interrupt Avery's current reply. */
@@ -205,6 +233,8 @@ export class AveryController {
       throw new SessionTokenError(code);
     }
     this.sessionRef = typeof body.sessionRef === "string" ? body.sessionRef : null;
+    const max = (body as { maxMinutes?: unknown }).maxMinutes;
+    this.maxMinutes = typeof max === "number" && max > 0 ? max : null;
     this.event("Session token issued by server");
     return body.token;
   };
@@ -220,6 +250,7 @@ export class AveryController {
   }
 
   private handleDestroyed() {
+    this.stopLiveTimers();
     this.instance = null;
     const hadError = Boolean(this.state.error) && this.state.phase !== "ending";
     this.event("Session torn down (mic and WebRTC released)");

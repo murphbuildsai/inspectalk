@@ -118,16 +118,17 @@ Conversational memory (Napster `externalClientId`) is **not** the inspection rec
   eval, query or shell surface.
 - Security headers: nosniff, frame DENY, referrer policy, Permissions-Policy (mic and camera for self only).
 
-## Required before public deployment (not done in Phase 1)
+## Required before public deployment (status at Phase 5)
 
-1. ✅ (Phase 2) **Real authentication** on `/api/napster/session` in cloud mode. Still to do at deploy: remove the
-   localhost-only gate, and make cloud mode mandatory in production (refuse local mode when `VERCEL` is set).
+1. ✅ (Phase 2, 5) **Real authentication** on `/api/napster/session` in cloud mode. Phase 5: the localhost-only gate
+   became an allowed-host list (D-056), and local mode is refused on any non-local host.
 2. ✅ (Phase 2) **Per-user memory identity** via `deriveExternalClientId` (HMAC, 32 chars), never client-supplied.
-3. ◐ (Phase 2) **Durable per-user quota** in Postgres (`reserve_session_slot`). Still to do: a per-IP limit for the
-   demo account and for magic-link requests (Supabase's built-in email rate limit applies meanwhile).
-4. **Server-side session registry** so the auto-end timer and DELETE survive serverless cold starts. Alternative: a
-   scheduled job that ends sessions over budget using `GET /public/sessions` and `DELETE /public/connections/{id}`.
+3. ◐ (Phase 2, 5) **Durable quotas** in Postgres: per user, plus a global daily cap and a running-sessions cap
+   (`reserve_session_slot_v2`, D-055). Not done: a per-IP limit (the global cap bounds the shared demo account).
+4. ✅ (Phase 5) **Durable session registry**: the `session_usage` row is the session handle; any instance ends it
+   (`end_session_usage`), and overdue sessions are claimed (`claim_overdue_sessions`) and closed with
+   `DELETE /public/connections/{id}` (D-055).
 5. Napster **webhooks** (signature-verified) for session-ended accounting.
-6. CSP header tuned for the Web SDK's WebRTC/media origins; HTTPS only.
-7. Abuse monitoring and an org-wide kill switch (`SITESCRIBE_LIVE_SESSIONS_ENABLED=false`).
+6. ◐ HTTPS only (Vercel). Not done: a CSP header tuned for the Web SDK's WebRTC/media origins.
+7. ◐ Kill switch: `SITESCRIBE_LIVE_SESSIONS_ENABLED=false` and redeploy. Not done: abuse monitoring.
 8. Privacy notice and recording/transcript retention policy before any real tenant data.

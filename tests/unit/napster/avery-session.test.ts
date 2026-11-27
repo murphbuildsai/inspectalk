@@ -30,7 +30,7 @@ function setup(opts: { tokenOk?: boolean; micMuted?: boolean } = {}) {
     if (req?.method === "DELETE") return new Response(JSON.stringify({ ended: true }));
     return opts.tokenOk === false
       ? new Response(JSON.stringify({ error: "LIVE_SESSIONS_DISABLED" }), { status: 403 })
-      : new Response(JSON.stringify({ token: "tok_mock", sessionRef: "8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11" }));
+      : new Response(JSON.stringify({ token: "tok_mock", sessionRef: "8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11", maxMinutes: 8 }));
   });
   const order: string[] = [];
   const beforeInit = vi.fn(() => order.push("edge-mcp"));
@@ -42,6 +42,7 @@ function setup(opts: { tokenOk?: boolean; micMuted?: boolean } = {}) {
   const container = {} as HTMLElement;
   return {
     controller, container, init, destroy, fetchImpl, beforeInit, order, stopAvatarTalking,
+    mute: (v: boolean) => (micMuted = v),
     cfg: () => config!,
     token: () => getToken!(),
   };
@@ -74,7 +75,7 @@ describe("AveryController (mocked SDK)", () => {
     expect(t.controller.getState().micPaused).toBe(false);
   });
 
-  it("stop talking interrupts Avery only while live, and the SDK overlay controls are off", async () => {
+  it("stop talking interrupts Avery only while live; the SDK keeps its own controls (D-054)", async () => {
     const t = setup();
     await t.controller.start(t.container);
     t.controller.stopTalking();
@@ -82,7 +83,28 @@ describe("AveryController (mocked SDK)", () => {
     t.cfg().onAvatarReady?.(true);
     t.controller.stopTalking();
     expect(t.stopAvatarTalking).toHaveBeenCalledTimes(1);
-    expect(t.cfg().features).toEqual({ controls: { enabled: false } });
+    expect(t.cfg().features).toBeUndefined();
+    await t.controller.end();
+  });
+
+  it("mirrors a mute made with the SDK's own button, and ends at the server time limit", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup();
+      await t.controller.start(t.container);
+      await t.token(); // server says maxMinutes: 8
+      t.cfg().onAvatarReady?.(true);
+      await Promise.resolve();
+      expect(t.controller.getState().micPaused).toBe(false);
+      t.mute(true); // the SDK's mic button
+      vi.advanceTimersByTime(1000);
+      expect(t.controller.getState().micPaused).toBe(true);
+      vi.advanceTimersByTime(8 * 60_000);
+      expect(t.destroy).toHaveBeenCalled();
+      expect(t.controller.getState().phase).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does nothing until start() is called explicitly", () => {

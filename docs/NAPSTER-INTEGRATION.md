@@ -61,6 +61,12 @@ against the real API during Phase 1.
   (`FeatureConfig.controls`) so the SDK's own overlay buttons don't compete with ours and the paused state can't drift.
   The SDK also offers `features.faceTracking` (camera-based, listens while your mouth moves); not used, since an
   inspector walks the unit with the phone pointed at walls. No wake-word API exists. Live behaviour not yet verified.
+  **Phase 5 (D-054):** the SDK's own controls are back on (they include its mic button, and every live test before
+  D-053 used them). Our Pause listening button mirrors `isMicMuted` by polling it every second while live.
+- **Ending a session from the backend** (verified in the docs, "Session Configuration → Ending a session"):
+  `DELETE /public/connections/{connectionId}` returns 200 and the session closes with `closeReason:
+  "connection_aborted"`; `ConnectionNotFound` means it was already closed. The connection request has no
+  max-duration field, so the time limit is ours (D-055).
 
 ## Edge MCP — `@napster-corp/edge-mcp@0.3.0`
 

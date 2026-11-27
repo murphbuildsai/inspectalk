@@ -53,6 +53,45 @@ export type SessionPrincipal =
   | { kind: "cloud"; supabase: SupabaseClient; userId: string; displayName: string | null }
   | { kind: "local" };
 
+/** Spend limits (D-055). Cloud mode enforces them in Postgres, so they hold across serverless instances. */
+export function spendLimits() {
+  return {
+    dailyPerUser: intFromEnv("SITESCRIBE_DAILY_SESSIONS_PER_USER", 20, 1, 200),
+    globalDaily: intFromEnv("SITESCRIBE_GLOBAL_DAILY_SESSIONS", 40, 1, 500),
+    maxActive: intFromEnv("SITESCRIBE_MAX_ACTIVE_SESSIONS", 3, 1, 5),
+    maxMinutes: intFromEnv("SITESCRIBE_MAX_SESSION_MINUTES", 8, 1, 30),
+  };
+}
+
+const SLOT_ERRORS: Record<number, SessionServiceError> = {
+  [-1]: { status: 429, code: "DAILY_LIMIT", message: "Session allowance reached for now." },
+  [-2]: { status: 429, code: "RATE_LIMITED", message: "Please wait a few seconds.", retryAfterSeconds: 5 },
+  [-3]: { status: 429, code: "GLOBAL_DAILY_LIMIT", message: "Today's demo sessions are used up." },
+  [-4]: { status: 429, code: "TOO_MANY_ACTIVE", message: "Too many sessions are running right now.", retryAfterSeconds: 30 },
+};
+
+/**
+ * Time limit without a long-lived server (D-055): claim sessions older than maxMinutes that never
+ * ended, and close them at Napster. Runs whenever a signed-in user starts or ends a session.
+ */
+export async function sweepOverdueSessions(supabase: SupabaseClient): Promise<number> {
+  const { data, error } = await supabase.rpc("claim_overdue_sessions", { p_max_minutes: spendLimits().maxMinutes });
+  if (error || !Array.isArray(data)) return 0;
+  let ended = 0;
+  for (const row of data as { connection_id: string | null }[]) {
+    if (!row.connection_id) continue;
+    try {
+      await deleteConnection(row.connection_id);
+      ended += 1;
+      await recordUsageEvent({ event: "session_auto_ended", connectionId: row.connection_id });
+    } catch (e) {
+      if (e instanceof NapsterApiError && e.code === "ConnectionNotFound") continue; // already closed
+      await recordUsageEvent({ event: "session_end_failed", connectionId: row.connection_id, detail: "sweep" });
+    }
+  }
+  return ended;
+}
+
 async function resolveIdentity(principal: SessionPrincipal): Promise<
   | { ok: true; externalClientId: string; profile: Record<string, unknown>; usageId: number | null }
   | { ok: false; error: SessionServiceError }
@@ -69,14 +108,19 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
   if (secret.length < 32) {
     return { ok: false, error: { status: 503, code: "IDENTITY_NOT_CONFIGURED", message: "SITESCRIBE_IDENTITY_SECRET is missing or too short." } };
   }
-  const dailyLimit = intFromEnv("SITESCRIBE_DAILY_SESSIONS_PER_USER", 20, 1, 200);
-  const { data, error } = await principal.supabase.rpc("reserve_session_slot", {
-    p_daily_limit: dailyLimit,
+  const limits = spendLimits();
+  await sweepOverdueSessions(principal.supabase);
+  const { data, error } = await principal.supabase.rpc("reserve_session_slot_v2", {
+    p_daily_limit: limits.dailyPerUser,
     p_min_interval_seconds: 5,
+    p_global_daily_limit: limits.globalDaily,
+    p_max_active: limits.maxActive,
+    p_max_minutes: limits.maxMinutes,
   });
   if (error) return { ok: false, error: { status: 503, code: "USAGE_CHECK_FAILED", message: "Couldn't check your session allowance." } };
-  if (data === null || data === undefined) {
-    return { ok: false, error: { status: 429, code: "DAILY_LIMIT", message: "Session allowance reached for now." } };
+  const slot = Number(data);
+  if (!Number.isFinite(slot) || slot <= 0) {
+    return { ok: false, error: SLOT_ERRORS[slot] ?? SLOT_ERRORS[-1]! };
   }
   return {
     ok: true,
@@ -86,7 +130,7 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
       app: "SiteScribe",
       ...(principal.displayName ? { name: principal.displayName } : {}),
     },
-    usageId: Number(data),
+    usageId: slot,
   };
 }
 
@@ -118,22 +162,26 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
     };
   }
 
+  // Local dev only: the in-memory guard (one long-lived process). Cloud mode uses the Postgres caps.
   const guard = getSessionGuard();
-  const decision = guard.reserve(Date.now());
-  if (!decision.ok) {
-    return {
-      ok: false,
-      error: {
-        status: 429,
-        code: decision.code,
-        message: "Session request blocked by the local spend guard.",
-        retryAfterSeconds: decision.retryAfterSeconds,
-      },
-    };
+  if (principal.kind === "local") {
+    const decision = guard.reserve(Date.now());
+    if (!decision.ok) {
+      return {
+        ok: false,
+        error: {
+          status: 429,
+          code: decision.code,
+          message: "Session request blocked by the local spend guard.",
+          retryAfterSeconds: decision.retryAfterSeconds,
+        },
+      };
+    }
   }
 
   const identity = await resolveIdentity(principal);
   if (!identity.ok) return identity;
+  const { maxMinutes } = spendLimits();
 
   try {
     const connection = await createAgentConnection(agentId, {
@@ -141,18 +189,21 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
       externalClientId: identity.externalClientId,
       externalClientProfile: identity.profile,
       initialSpeech: buildInitialSpeech(principal.kind === "cloud" ? principal.displayName : null),
-      tags: { app: "sitescribe", env: "dev", phase: "3", mode: principal.kind },
+      tags: { app: "sitescribe", env: deploymentEnv(), phase: "5", mode: principal.kind },
     });
+    await recordUsageEvent({ event: "session_created", connectionId: connection.connection.id });
+
     if (principal.kind === "cloud" && identity.usageId !== null) {
       await principal.supabase.rpc("attach_session_connection", {
         p_usage_id: identity.usageId,
         p_connection_id: connection.connection.id,
       });
+      // The usage row is the session's durable handle: any server instance can end it (D-055).
+      return { ok: true, token: connection.token, sessionRef: String(identity.usageId), maxMinutes };
     }
 
     const sessionRef = randomUUID();
-    const maxMinutes = intFromEnv("SITESCRIBE_MAX_SESSION_MINUTES", 8, 1, 30);
-    // Hard budget stop: end the session from the backend after maxMinutes even if the tab is abandoned.
+    // Local dev: end from this process after maxMinutes even if the tab is abandoned.
     const timer = setTimeout(() => {
       const connectionId = guard.release(sessionRef);
       if (!connectionId) return;
@@ -162,16 +213,37 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
     }, maxMinutes * 60_000);
     timer.unref?.();
     guard.track(sessionRef, connection.connection.id, timer);
-    await recordUsageEvent({ event: "session_created", connectionId: connection.connection.id });
-
     return { ok: true, token: connection.token, sessionRef, maxMinutes };
   } catch (error) {
+    if (principal.kind === "cloud" && identity.usageId !== null) {
+      // The connection was never created: free the slot so it doesn't count as running.
+      await principal.supabase.rpc("end_session_usage", { p_usage_id: identity.usageId, p_reason: "create_failed" });
+    }
     return { ok: false, error: sanitize(error) };
   }
 }
 
-export async function endSession(sessionRef: string): Promise<{ ok: true; ended: boolean } | { ok: false; error: SessionServiceError }> {
-  const connectionId = getSessionGuard().release(sessionRef);
+/** "production" / "preview" on Vercel, "dev" elsewhere. Used as a Napster session tag. */
+function deploymentEnv(): string {
+  const env = process.env.VERCEL_ENV;
+  return env === "production" || env === "preview" ? env : "dev";
+}
+
+export async function endSession(
+  sessionRef: string,
+  principal: SessionPrincipal = { kind: "local" },
+): Promise<{ ok: true; ended: boolean } | { ok: false; error: SessionServiceError }> {
+  let connectionId: string | null;
+  if (principal.kind === "cloud") {
+    const usageId = Number(sessionRef);
+    if (!Number.isSafeInteger(usageId) || usageId <= 0) return { ok: true, ended: false };
+    const { data, error } = await principal.supabase.rpc("end_session_usage", { p_usage_id: usageId, p_reason: "ended" });
+    if (error) return { ok: false, error: { status: 503, code: "USAGE_CHECK_FAILED", message: "Couldn't record the session end." } };
+    connectionId = typeof data === "string" && data ? data : null;
+    await sweepOverdueSessions(principal.supabase);
+  } else {
+    connectionId = getSessionGuard().release(sessionRef);
+  }
   if (!connectionId) return { ok: true, ended: false };
   try {
     await deleteConnection(connectionId);

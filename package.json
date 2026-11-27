@@ -24,7 +24,9 @@
     "napster:ensure-faq": "node --env-file-if-exists=.env.local --import tsx scripts/napster/ensure-faq.ts",
     "supabase:seed-demo": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/seed-demo.ts",
     "supabase:check": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/check.ts",
-    "supabase:isolation-test": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/isolation-test.ts"
+    "supabase:isolation-test": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/isolation-test.ts",
+    "check:repo-secrets": "node --env-file-if-exists=.env.local scripts/check-repo-secrets.mjs",
+    "supabase:inspection": "node --env-file-if-exists=.env.local --import tsx scripts/supabase/inspect-inspection.mts"
   },
   "dependencies": {
     "@napster-corp/edge-mcp": "0.3.0",

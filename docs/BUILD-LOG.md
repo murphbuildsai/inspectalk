@@ -424,6 +424,19 @@ a template editor.
   muted, and logs the mic state under Connection details. Vitest 154/154.
 - Cumulative Napster spend: **$1.5158** for 13 sessions.
 
+## 2026-11-27 — Phase 5: deployment preparation (branch `phase5/deploy`)
+Voice structure committed as `24da705` (its live test still unverified). Owner chose: GitHub + Vercel import, demo +
+email sign-in, caps of 40 sessions/day × 8 min, and restoring Napster's player controls.
+- D-054 SDK controls back on, Pause listening mirrors the SDK mic (polled), and the browser ends the session at the
+  server's time limit.
+- D-055 migration `0002_phase5_spend_caps.sql` (owner runs it): global and running-session caps, durable session
+  handle, overdue-session sweep using Napster's documented `DELETE /public/connections/{id}`.
+- D-056 allowed-host list replaces the localhost-only gate; local mode refused on deployed hosts. Session tags now
+  `phase: 5` and `env: production|preview|dev`.
+- `npm run check:repo-secrets`: none of the 4 secret values appear in any commit, tracked file or message ✅.
+- `docs/DEPLOY.md`: the owner's steps, the Vercel env-var table (names only) and the spend table.
+- Results: tsc ✅ · Vitest **157/157** ✅ · Playwright **23/23** ✅ · build ✅ · check:secrets ✅.
+
 ### Phase 1 status (end of 2026-11-26)
 - All 14 acceptance tests pass, automated or live. M-10 and M-11 are owner-reported pending transcript verification.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only

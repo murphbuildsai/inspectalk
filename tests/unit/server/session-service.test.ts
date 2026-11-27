@@ -70,7 +70,7 @@ describe("startSession", () => {
     vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
     const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ token: "tok", connection: { id: "sess_9" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchSpy);
-    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot" ? 42 : null, error: null }));
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v2" ? 42 : fn === "claim_overdue_sessions" ? [] : null, error: null }));
     const { startSession } = await load();
     const result = await startSession({ kind: "cloud", supabase: { rpc } as never, userId: "user-abc", displayName: "Billy" });
     expect(result.ok).toBe(true);
@@ -78,8 +78,54 @@ describe("startSession", () => {
     expect(body.externalClientId).toMatch(/^u_[A-Za-z0-9_-]{30}$/);
     expect(body.externalClientId).not.toBe("sitescribe-test-inspector-01");
     expect(body.externalClientProfile).toMatchObject({ name: "Billy" });
-    expect(rpc).toHaveBeenCalledWith("reserve_session_slot", { p_daily_limit: 20, p_min_interval_seconds: 5 });
+    expect(rpc).toHaveBeenCalledWith("reserve_session_slot_v2", {
+      p_daily_limit: 20,
+      p_min_interval_seconds: 5,
+      p_global_daily_limit: 40,
+      p_max_active: 3,
+      p_max_minutes: 8,
+    });
     expect(rpc).toHaveBeenCalledWith("attach_session_connection", { p_usage_id: 42, p_connection_id: "sess_9" });
+    expect(result).toMatchObject({ sessionRef: "42", maxMinutes: 8 });
+    expect(JSON.parse(String((fetchSpy.mock.calls[0] as unknown as [string, RequestInit])[1].body)).tags).toMatchObject({ phase: "5", env: "dev" });
+  });
+
+  it("cloud mode: the global daily cap and the active-session cap refuse without calling Napster (D-055)", async () => {
+    vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const { startSession } = await load();
+    for (const [code, expected] of [[-3, "GLOBAL_DAILY_LIMIT"], [-4, "TOO_MANY_ACTIVE"], [-2, "RATE_LIMITED"]] as const) {
+      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v2" ? code : [], error: null }));
+      await expect(startSession({ kind: "cloud", supabase: { rpc } as never, userId: "u", displayName: null })).resolves.toMatchObject({
+        ok: false,
+        error: { code: expected, status: 429 },
+      });
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("cloud mode: overdue sessions are ended at Napster before a new one starts; end uses the usage row", async () => {
+    vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
+    const calls: string[] = [];
+    const fetchSpy = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${String(url).replace(/^https?:\/\/[^/]+/, "")}`);
+      return new Response(JSON.stringify({ token: "tok", connection: { id: "sess_new" } }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const rpc = vi.fn(async (fn: string) => ({
+      data: fn === "claim_overdue_sessions" ? [{ usage_id: 7, connection_id: "sess_old" }] : fn === "reserve_session_slot_v2" ? 43 : fn === "end_session_usage" ? "sess_new" : null,
+      error: null,
+    }));
+    const { startSession, endSession } = await load();
+    const principal = { kind: "cloud" as const, supabase: { rpc } as never, userId: "u", displayName: null };
+    const started = await startSession(principal);
+    expect(started).toMatchObject({ ok: true, sessionRef: "43" });
+    expect(calls[0]).toBe("DELETE /public/connections/sess_old");
+    await expect(endSession("43", principal)).resolves.toEqual({ ok: true, ended: true });
+    expect(rpc).toHaveBeenCalledWith("end_session_usage", { p_usage_id: 43, p_reason: "ended" });
+    expect(calls).toContain("DELETE /public/connections/sess_new");
+    await expect(endSession("not-a-number", principal)).resolves.toEqual({ ok: true, ended: false });
   });
 
   it("cloud mode: refuses (without calling Napster) when the daily allowance is used up", async () => {
