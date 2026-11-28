@@ -461,6 +461,12 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — README for the submission (branch `docs/readme`)
+Rewrote README.md: live link and demo sign-in, what it does, how Avery acts through Edge MCP, Napster features used,
+guardrails, local setup, tests, known limits. Three screenshots in `docs/images/` taken from a production build in
+local mode with fictional data (the local-only "live sessions unavailable" notice and local-mode banner sentence were
+hidden to match the deployed site). Judge guide: tool count corrected to 11; notes that Avery asks before locking.
+
 ## 2026-11-28 — Ask before locking, greet once (branch `feature/finish-confirm`)
 Owner asked to fix both issues seen in `05c2d136`.
 - D-062: explicit "Shall I mark the inspection ready for review?" question before the tool, in Avery's instructions
