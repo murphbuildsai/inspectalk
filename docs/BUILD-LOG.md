@@ -466,7 +466,9 @@ Owner shared a Codex landing draft (separate Next.js static site) and a screen r
 Owner chose: landing at the home address, dark Linear-style. D-066: rebuilt in-app (`src/components/landing/`,
 `/welcome`, proxy lets `/` through for signed-out visitors). Product screenshots retaken after the rename (README too).
 Checked by Claude in screenshots at 390, 820 and 1440 px. New `landing.spec.ts` (2).
-- Results: tsc ✅ · Playwright **28/28** ✅. Not yet seen on production.
+- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **28/28** ✅ · build ✅ · check:secrets ✅. Merged (fc15878) and deployed;
+  checked over HTTP: inspectalk.vercel.app/ serves the landing page signed out, /welcome, the product image and /login
+  all return 200. Not yet viewed on a real phone.
 
 ## 2026-11-28 — Guest workspaces, rename to Inspectalk, phone-first docs (branch `feature/inspectalk`)
 - Vercel `SITESCRIBE_DAILY_SESSIONS_PER_USER` 20 → 40 (owner approved), production redeployed.
