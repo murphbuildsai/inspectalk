@@ -16,6 +16,28 @@ test("landing: headline, one action, real product shots, honest session label, w
   }
 });
 
+test("landing: how-it-works cards play once when scrolled in, and never arm under reduced motion (D-067)", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto("/welcome");
+  const cards = page.locator(".step-card");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.first()).toHaveAttribute("data-motion", "armed");
+  await page.locator("#how ol").scrollIntoViewIfNeeded();
+  for (const card of await cards.all()) await expect(card).toHaveAttribute("data-motion", /play|done/);
+  for (const card of await cards.all()) await expect(card).toHaveAttribute("data-motion", "done", { timeout: 5000 });
+  await ctx.close();
+
+  const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const calm = await still.newPage();
+  await calm.goto("/welcome");
+  await calm.locator("#how ol").scrollIntoViewIfNeeded();
+  await calm.locator(".step-card").nth(1).hover();
+  for (const card of await calm.locator(".step-card").all()) await expect(card).not.toHaveAttribute("data-motion", /.+/);
+  expect(await calm.evaluate(() => document.getAnimations().length)).toBe(0);
+  await still.close();
+});
+
 test("landing on a phone: no sideways scroll, the phone shot is shown, the desktop window is not", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();

@@ -1,6 +1,7 @@
 import { BrandMark } from "@/components/TitleBlock";
 import { DemoButton } from "./DemoButton";
 import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
+import { StepCard } from "./StepCard";
 
 /**
  * Public landing page (D-066): what signed-out visitors see at the home address. Dark, Linear-inspired, built on the
@@ -34,13 +35,13 @@ const STEPS = [
     art: <SpeakArt />,
     title: "Speak",
     text: "Walk the unit and say what you see. Avery switches rooms, asks how bad it is, and records it. Your hands stay free for the camera.",
-    example: { label: "You say", value: "“The faucet leaks at the base.”" },
+    example: { label: "You say", value: "“The faucet leaks at the base.”", accent: "caret" },
   },
   {
     art: <StructureArt />,
     title: "Structure",
     text: "Every finding lands on the right room and checklist item. The plan marks open findings with a redline cloud, so nothing gets missed.",
-    example: { label: "Kitchen checklist", value: "Sink & faucet: Needs attention" },
+    example: { label: "Kitchen checklist", value: "Sink & faucet: Needs attention", accent: "dot" },
   },
   {
     art: <ReportArt />,
@@ -151,16 +152,22 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
               No clipboard, no matching photos to notes back at your desk, no typing it all up afterwards.
             </p>
             <ol className="mt-16 grid gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.07] md:grid-cols-3">
-              {STEPS.map((s) => (
-                <li key={s.title} className="flex flex-col bg-[#081615] p-7 sm:p-8">
+              {STEPS.map((s, i) => (
+                <StepCard key={s.title} index={i} className="flex flex-col bg-[#081615] p-7 sm:p-8">
                   {s.art}
                   <h3 className="font-drafted mt-6 text-xl font-bold text-white">{s.title}</h3>
                   <p className="mt-2 flex-1 text-[15px] leading-relaxed text-[#a9bcb6]">{s.text}</p>
                   <p className="mt-6 border-t border-white/[0.07] pt-4 text-sm">
                     <span className="block text-[#6f8780]">{s.example.label}</span>
-                    <span className="mt-1 block text-[#e8efec]">{s.example.value}</span>
+                    <span className="mt-1 flex items-center gap-2 text-[#e8efec]">
+                      {s.example.accent === "dot" ? <span className="m-dot" aria-hidden="true" /> : null}
+                      <span>
+                        {s.example.value}
+                        {s.example.accent === "caret" ? <span className="m-caret" aria-hidden="true" /> : null}
+                      </span>
+                    </span>
                   </p>
-                </li>
+                </StepCard>
               ))}
             </ol>
           </div>

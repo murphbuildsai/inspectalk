@@ -167,6 +167,13 @@ checked by screenshot, not e2e.
 Manual (free): sign out, check the landing page; sign in with Try the demo; open the account menu, save a name, Reset
 demo (confirm), Sign out. Escape and a click outside close the menu.
 
+## Landing card motion (D-067)
+
+Automated: `landing.spec.ts` checks the three cards arm, play when scrolled into view and settle on `done`, and that
+under reduced motion no card arms and no animation runs.
+
+Manual (free): on desktop, hover each card and watch the replay; on a phone, scroll to the section once.
+
 ## Voice structure: added rooms and items, pause listening
 
 Automated: `additions.test.ts` (9: helpers, add item, duplicates/limits/locks, add room with and without items,
