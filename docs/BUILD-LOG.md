@@ -470,7 +470,8 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   into four paths drawn in turn. Round caps left a dot at each hidden start; fixed by starting just inside the gap.
 - Checked by Claude in frames captured with Playwright at 1440 px (150 to 2500 ms), hover replay and reduced motion
   (no cards armed, 0 animations). New e2e test in `landing.spec.ts`.
-- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **29/29** ✅. Not merged or deployed yet.
+- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **29/29** ✅ · build ✅ · check:secrets ✅. Owner viewed it locally
+  and approved. Merged (e74e64b) and deployed.
 
 ## 2026-11-28 — Landing Sign in buttons (branch `feature/landing-signin`)
 - Owner asked: Sign in button beside Try the demo (replacing the note), and a mint Sign in in the top bar like Try the
