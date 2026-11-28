@@ -10,6 +10,10 @@ import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
 
 const GITHUB = "https://github.com/murphbuildsai/inspectalk";
 
+/** Sign in, as a button the same size and shape as Try the demo, outlined so the demo stays the first choice. */
+const SIGN_IN_BUTTON =
+  "inline-flex h-12 items-center justify-center rounded-lg border border-white/25 px-6 text-[15px] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/[0.06]";
+
 /**
  * Quoted from two live test sessions on 2026-11-27 (05c2d136, then 652dd5b6): the inspector's words, Avery's replies and
  * her tool results. Trimmed: tool messages shortened and two further checklist calls left out.
@@ -81,7 +85,10 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <a href="#trust" className="hover:text-white">Guardrails</a>
             <a href={GITHUB} className="hover:text-white">GitHub</a>
           </div>
-          <a href="/login" className="ml-auto text-sm text-[#cfdcd7] hover:text-white md:ml-0">
+          <a
+            href="/login"
+            className="ml-auto inline-flex h-9 items-center justify-center rounded-lg bg-mint px-4 text-sm font-semibold text-forest transition-colors hover:bg-[#8fe6d0] md:ml-0"
+          >
             Sign in
           </a>
         </nav>
@@ -101,7 +108,9 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
               <DemoButton demoEnabled={demoEnabled} />
-              <p className="text-sm text-[#8aa19a]">No email needed. Your own private demo, best on a phone or tablet.</p>
+              <a href="/login" className={SIGN_IN_BUTTON}>
+                Sign in
+              </a>
             </div>
 
             <div className="relative mt-16 pb-6 sm:mt-20">
@@ -248,8 +257,8 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             </h2>
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
               <DemoButton demoEnabled={demoEnabled} />
-              <a href="/login" className="text-sm text-[#cfdcd7] underline-offset-4 hover:text-white hover:underline">
-                Sign in with your email
+              <a href="/login" className={SIGN_IN_BUTTON}>
+                Sign in
               </a>
             </div>
           </div>
