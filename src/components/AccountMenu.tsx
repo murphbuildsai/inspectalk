@@ -110,7 +110,7 @@ export function AccountMenu({
           id={panelId}
           role="region"
           aria-label="Account"
-          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-draft bg-sheet p-4 text-sm shadow-[0_10px_30px_rgb(31_36_40/0.16)]"
+          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-draft bg-sheet shadow-panel p-4 text-sm shadow-[0_10px_30px_rgb(31_36_40/0.16)]"
         >
           <p className="font-semibold">{who}</p>
           <p className="text-xs text-pencil">{isDemo ? "Shared demo account" : email}</p>

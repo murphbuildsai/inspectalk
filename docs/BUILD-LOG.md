@@ -461,6 +461,14 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Look upgrade (branch `feature/look-upgrade`)
+Owner asked for a cosmetic upgrade only (keep the listening indicator as it was). D-063: new palette and fonts on the
+same tokens, slim application bar with a real save status (new `saving`/`saveFailed` in the store), calmer panels,
+Avery frame, checklist rows with icon + word, plan polish with a legend, functional motion. Door swings were tried on
+the plan and removed (they covered room labels). Before/after screenshots at 375, 768 and 1440 px checked by Claude.
+- Results: tsc ✅ · Vitest **175/175** ✅ · Playwright **26/26** ✅ · build ✅ · check:secrets ✅. README screenshots retaken
+  in the new look. Not yet seen live on production or in a live session.
+
 ## 2026-11-28 — README for the submission (branch `docs/readme`)
 Rewrote README.md: live link and demo sign-in, what it does, how Avery acts through Edge MCP, Napster features used,
 guardrails, local setup, tests, known limits. Three screenshots in `docs/images/` taken from a production build in

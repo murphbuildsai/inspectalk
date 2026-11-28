@@ -18,7 +18,7 @@ import { InspectionStatusBar } from "./InspectionStatusBar";
 import { ManualControls } from "./ManualControls";
 import { ReportView } from "./ReportView";
 import { RoomSelector } from "./RoomSelector";
-import { TitleBlock } from "./TitleBlock";
+import { TitleBlock, type SaveStatus } from "./TitleBlock";
 import { useInspection } from "./use-inspection";
 import { useLiveSync } from "./use-live-sync";
 
@@ -47,9 +47,10 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   }, [cloudInspection]);
   const [serverSnapshot] = useState(() => {
     const base = inspectionService.getState();
-    return cloud ? { ...base, inspection: cloud.inspection, activity: [], mode: "cloud" as const } : base;
+    return cloud ? { ...base, inspection: cloud.inspection, activity: [], mode: "cloud" as const, saving: 0, saveFailed: false } : base;
   });
-  const { property: baseProperty, inspection, activity, mode } = useInspection(serverSnapshot);
+  const { property: baseProperty, inspection, activity, mode, saving, saveFailed } = useInspection(serverSnapshot);
+  const save: SaveStatus = mode === "local" ? "local" : saving > 0 ? "saving" : saveFailed ? "failed" : "saved";
   // Every panel sees the rooms and items added during this inspection (D-052).
   const property = useMemo(() => withAdditions(baseProperty, inspection), [baseProperty, inspection]);
   const sync = useLiveSync(cloud ? cloud.inspection.id : null);
@@ -74,9 +75,9 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   const activeRoom = property.rooms.find((r) => r.id === inspection.activeRoomId) ?? null;
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pb-32 pt-4 sm:px-6 md:pb-10">
-      <p role="note" className="no-print mb-3 text-xs text-pencil" data-testid="demo-banner">
-        <strong className="font-semibold text-graphite">Demo mode.</strong> Westbrook Residence is fictional, so don&apos;t
+    <div className="pb-32 md:pb-10">
+      <p role="note" className="no-print bg-forest px-4 py-1.5 text-center text-xs text-draft" data-testid="demo-banner">
+        <strong className="font-semibold text-mint">Demo mode.</strong> Westbrook Residence is fictional, so don&apos;t
         enter real tenant or property data.
         {mode === "cloud" ? null : " Local mode: state lives in this tab and resets on reload."}
       </p>
@@ -84,6 +85,7 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
       <TitleBlock
         property={property}
         inspection={inspection}
+        save={save}
         account={
           cloud ? (
             <AccountMenu email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} sync={sync} />
@@ -92,7 +94,7 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
       />
 
       {/* Phone: one column (Avery docks while scrolled, D-046) · tablet: 300px Avery column · desktop: 380px. */}
-      <div className="mt-5 grid gap-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="mx-auto mt-5 grid max-w-[1400px] gap-6 px-4 sm:px-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)]">
         <aside className="no-print space-y-5 md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto md:pb-1">
           <AveryPanel />
           <CaptionsPanel inspectionStatus={inspection.status} />
@@ -100,8 +102,8 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
         </aside>
 
         <main className="min-w-0 space-y-5">
-          <div className="no-print flex items-end justify-between gap-4 border-b border-draft">
-            <div role="tablist" aria-label="View" className="flex gap-1">
+          <div className="no-print flex items-center justify-between gap-4">
+            <div role="tablist" aria-label="View" className="flex gap-1 rounded-lg bg-draft-soft p-1">
               {(["inspect", "report"] as const).map((v) => (
                 <button
                   key={v}
@@ -110,15 +112,15 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
                   aria-selected={view === v}
                   onClick={() => setView(v)}
                   data-testid={`view-${v}`}
-                  className={`tap font-drafted -mb-px rounded-t-md border px-4 py-2 text-sm font-semibold transition-colors ${
-                    view === v ? "border-draft border-b-sheet bg-sheet text-graphite" : "border-transparent text-pencil hover:text-graphite"
+                  className={`tap rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
+                    view === v ? "bg-sheet text-graphite shadow-panel" : "text-pencil hover:text-graphite"
                   }`}
                 >
                   {v === "inspect" ? "Inspect" : "Report"}
                 </button>
               ))}
             </div>
-            <span className="mb-2 flex items-center gap-2 text-xs text-pencil">
+            <span className="flex items-center gap-2 text-xs text-pencil">
               <span className="sr-only sm:not-sr-only">Status</span>
               <span
                 data-testid="inspection-status"

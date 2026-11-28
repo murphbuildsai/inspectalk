@@ -20,6 +20,10 @@ export type InspectionStoreState = {
   inspection: Inspection;
   activity: ActivityEntry[];
   mode: "local" | "cloud";
+  /** Operations sent but not yet answered. In cloud mode the screen changes only after the server confirms. */
+  saving: number;
+  /** The last operation couldn't reach the server, so nothing was saved. Cleared by the next answered operation. */
+  saveFailed: boolean;
 };
 
 type Listener = () => void;
@@ -50,6 +54,8 @@ export class InspectionStore {
       inspection: createInspection(property, { actor: "inspector", now: clock() }),
       activity: [],
       mode: this.backend.mode,
+      saving: 0,
+      saveFailed: false,
     };
   }
 
@@ -159,12 +165,15 @@ export class InspectionStore {
       inspection: createInspection(this.state.property, { actor: "inspector", now: this.clock() }),
       activity: [],
       mode: "local",
+      saving: 0,
+      saveFailed: false,
     };
     this.emit();
   }
 
   private run<T>(op: OperationName, input: unknown, actor: Actor, channel: ActivityChannel): Promise<OperationResult<T>> {
-    const task = this.queue.then(() => this.execute<T>(op, input, actor, channel));
+    this.setSaving(1);
+    const task = this.queue.then(() => this.execute<T>(op, input, actor, channel)).finally(() => this.setSaving(-1));
     this.queue = task.catch(() => undefined);
     return task;
   }
@@ -192,8 +201,14 @@ export class InspectionStore {
     result ??= { ok: false, code: "CONFLICT", message: "The inspection kept changing; nothing was saved. Try again." };
 
     if (result.ok) this.state = { ...this.state, inspection: result.inspection };
+    this.state = { ...this.state, saveFailed: !result.ok && result.code === "UNAVAILABLE" };
     this.log({ operation: op, args: input, actor, channel, ok: result.ok, message: result.message });
     return result;
+  }
+
+  private setSaving(delta: number) {
+    this.state = { ...this.state, saving: Math.max(0, this.state.saving + delta) };
+    this.emit();
   }
 
   private log(entry: Omit<ActivityEntry, "id" | "at">) {

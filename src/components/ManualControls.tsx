@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SEVERITIES } from "@/domain/schemas";
 import { isAddedItem, isAddedRoom } from "@/domain/additions";
-import { CHECKLIST_LABEL, CHECKLIST_PILL, severityLabel } from "@/domain/labels";
+import { CHECKLIST_LABEL, severityLabel } from "@/domain/labels";
 import { isLocked } from "@/domain/status";
 import type { Inspection, Room, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
@@ -19,6 +19,12 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
 
   const roomState = inspection.rooms.find((r) => r.roomId === room.id);
   const locked = isLocked(inspection);
+
+  // Statuses as last shown, so only a real change (by Avery or by hand) gets the highlight, not a room switch.
+  const shown = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const c of roomState?.checklist ?? []) shown.current.set(`${room.id}:${c.itemId}`, c.status);
+  });
 
   async function addItem(event: React.FormEvent) {
     event.preventDefault();
@@ -57,32 +63,36 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
   }
 
   return (
-    <section className="rounded-lg border border-draft bg-sheet p-4" data-testid="manual-controls">
+    <section className="rounded-xl border border-draft bg-sheet shadow-panel p-4" data-testid="manual-controls">
       <h2 className="mb-3 font-drafted text-base font-semibold">
         {room.name} checklist
       </h2>
 
-      <ul className="mb-4 grid grid-cols-1 gap-1">
+      <ul className="mb-4 grid grid-cols-1 gap-2">
         {room.checklist.map((item) => {
           const status = roomState?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending";
+          const before = shown.current.get(`${room.id}:${item.id}`);
+          const changed = before !== undefined && before !== status;
           return (
-            <li key={item.id} className="flex items-center justify-between gap-2 rounded-md bg-vellum py-1 pl-2 pr-1 text-sm">
-              <span className="min-w-0">
-                {item.label}
-                {isAddedItem(inspection, room.id, item.id) && !isAddedRoom(inspection, room.id) ? (
-                  <span className="ml-1.5 rounded border border-dashed border-draft px-1 text-[10px] text-pencil">added</span>
-                ) : null}
-              </span>
-              <span className="flex shrink-0 items-center gap-2">
-                {/* The status word shows from sm up; on phones the pressed button carries it (glyph + colour). */}
+            <li key={item.id} className={`rounded-lg border border-draft-soft bg-vellum p-2 text-sm ${changed ? "flash" : ""}`}>
+              <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                <span className="min-w-0 font-medium">
+                  {item.label}
+                  {isAddedItem(inspection, room.id, item.id) && !isAddedRoom(inspection, room.id) ? (
+                    <span className="ml-1.5 rounded border border-dashed border-draft px-1 text-[10px] font-normal text-pencil">added</span>
+                  ) : null}
+                </span>
+                {/* The pressed button shows the status; this keeps it for screen readers and tests. */}
                 <span
-                  className={`sr-only rounded-full px-2 py-0.5 text-[11px] font-semibold sm:not-sr-only ${CHECKLIST_PILL[status]}`}
+                  className="sr-only"
                   data-testid={`checklist-${item.id}`}
                   data-status={status}
                 >
                   {CHECKLIST_LABEL[status]}
                 </span>
-                <span role="group" aria-label={`${item.label} status`} className="flex overflow-hidden rounded-md border border-draft bg-sheet">
+              </div>
+              <span className="block">
+                <span role="group" aria-label={`${item.label} status`} className="grid grid-cols-3 overflow-hidden rounded-md border border-draft bg-sheet">
                   {(["satisfactory", "attention", "pending"] as const).map((s) => {
                     const pressed = status === s;
                     const on =
@@ -97,11 +107,12 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
                         title={`Mark ${CHECKLIST_LABEL[s].toLowerCase()}`}
                         aria-label={`Mark ${item.label} ${CHECKLIST_LABEL[s].toLowerCase()}`}
                         data-testid={`set-${item.id}-${s}`}
-                        className={`tap w-8 border-l border-draft text-sm leading-7 first:border-l-0 disabled:cursor-not-allowed ${
-                          pressed ? `${on} font-bold` : "text-pencil hover:bg-vellum disabled:opacity-40"
+                        className={`tap flex h-11 min-w-0 items-center justify-center gap-1 border-l border-draft px-1 text-[12px] transition-colors sm:gap-1.5 sm:text-[13px] first:border-l-0 disabled:cursor-not-allowed ${
+                          pressed ? `${on} font-semibold` : "text-pencil hover:bg-vellum disabled:opacity-40"
                         }`}
                       >
-                        {s === "satisfactory" ? "✓" : s === "attention" ? "!" : "–"}
+                        <StatusIcon status={s} />
+                        <span>{s === "satisfactory" ? "Satisfactory" : s === "attention" ? "Attention" : "Pending"}</span>
                       </button>
                     );
                   })}
@@ -234,5 +245,23 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
         </button>
       </details>
     </section>
+  );
+}
+
+/** Shape as well as colour for each status (never colour alone). */
+function StatusIcon({ status }: { status: "satisfactory" | "attention" | "pending" }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {status === "satisfactory" ? (
+        <path d="M3 8.5l3.2 3L13 4.5" />
+      ) : status === "attention" ? (
+        <>
+          <path d="M8 2.5l6 11H2z" />
+          <path d="M8 7v2.5M8 11.6v.1" />
+        </>
+      ) : (
+        <path d="M4 8h8" />
+      )}
+    </svg>
   );
 }

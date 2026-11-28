@@ -11,7 +11,7 @@ const CHANNEL: Record<ActivityEntry["channel"], { label: string; tone: string }>
 /** Every operation (Avery or manual) runs through the same engine; this is its log. */
 export function ActivityLog({ entries, toolNames = [] }: { entries: ActivityEntry[]; toolNames?: string[] }) {
   return (
-    <section className="rounded-lg border border-draft bg-sheet p-4">
+    <section className="rounded-xl border border-draft bg-sheet shadow-panel p-4">
       <h2 className="font-drafted text-base font-semibold">Activity</h2>
       <p className="mb-2 text-xs text-pencil">Avery and the manual controls use the same inspection engine.</p>
 
