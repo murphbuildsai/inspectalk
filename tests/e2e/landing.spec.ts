@@ -7,7 +7,8 @@ test("landing: headline, one action, real product shots, honest session label, w
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Walk the room. Speak your findings.");
   // One primary action: "Try the demo" when the demo is on, otherwise a link into the app. Never clicked here.
   await expect(page.getByTestId("landing-demo").or(page.getByRole("link", { name: "Open Inspectalk" })).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/login");
+  for (const link of await page.getByRole("link", { name: "Sign in", exact: true }).all()) await expect(link).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(3);
   await expect(page.getByText("From two live test sessions, November 27, trimmed")).toBeVisible();
   for (const id of ["how", "avery", "trust"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
   for (const img of await page.locator("img").all()) {
