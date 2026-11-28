@@ -22,7 +22,7 @@ export function InspectionStatusBar({ property, inspection }: { property: Proper
 
   return (
     <section
-      className={`rounded-lg border p-4 ${approved ? "border-stamp bg-stamp-wash" : locked ? "border-ink bg-ink-wash" : "border-draft bg-sheet"}`}
+      className={`rounded-xl border p-4 shadow-panel ${approved ? "border-stamp bg-stamp-wash" : locked ? "border-ink bg-ink-wash" : "border-draft bg-sheet"}`}
       data-testid="status-bar"
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -34,7 +34,7 @@ export function InspectionStatusBar({ property, inspection }: { property: Proper
             <span>{pct}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-md bg-draft-soft" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full bg-stamp transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-ink transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
           </div>
         </div>
 

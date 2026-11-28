@@ -15,7 +15,7 @@ and removing findings, and preparing the report. A person approves the report.
    - "Add a laundry room with a dryer vent." / "In the bedroom, add ceiling fan to the checklist." (she adds only what you ask)
    - "What does moderate mean?" (answered from the SiteScribe Inspection Guide)
    - "Actually make the faucet minor." / "Remove that finding, I recorded it by mistake." (she confirms first)
-   - "I'm finished, mark it ready for review." (she lists anything still pending)
+   - "I'm finished, mark it ready for review." (she lists anything still pending, then asks before locking)
    - "Summarize the report."
    - On a finding, tap **Add photo** (your phone camera opens), then: "Caption that photo: water stain under the sink."
 5. Open **Report**, tick the review box, click **Approve report**, then **Download PDF**.
@@ -28,7 +28,7 @@ and removing findings, and preparing the report. A person approves the report.
 
 ## Napster features used
 Persistent Omniagent with a v2 stock companion (idle loop before the call, close-up live video) and the *marin* voice · Web SDK 2 (WebRTC, inline layout, live captions
-from `message_received`) · Edge MCP (9 action tools, 1 report tool, and a live `state://inspection` resource) ·
+from `message_received`) · Edge MCP (11 tools: 9 that change the inspection, 2 read-only, and a live `state://inspection` resource) ·
 per-user memory via `externalClientId` and `externalClientProfile` · FAQ collection (SiteScribe Inspection Guide) ·
 `initialSpeech` personalisation · session and transcript APIs for verification.
 

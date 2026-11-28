@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AVERY_COMPANION } from "@/agent/avery";
+import { SiteScribeMark } from "@/components/TitleBlock";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { LoginForm } from "@/components/LoginForm";
@@ -21,11 +22,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <main className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
         <div className="max-w-xl">
           <div className="flex items-center gap-2.5">
-            <svg viewBox="0 0 32 32" aria-hidden="true" className="h-7 w-7 shrink-0">
-              <rect x="3" y="3" width="26" height="26" rx="2" fill="none" stroke="#1f2428" strokeWidth="2.5" />
-              <path d="M3 16h12V3M15 16v13" fill="none" stroke="#1f2428" strokeWidth="2" />
-              <path d="M19 21c2-4 5-4 7-1" fill="none" stroke="#c8372d" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
+            <SiteScribeMark className="h-8 w-8" />
             <span className="font-drafted text-xl font-bold tracking-tight">SiteScribe</span>
           </div>
 

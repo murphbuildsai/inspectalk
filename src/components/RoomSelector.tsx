@@ -24,7 +24,7 @@ export function RoomSelector({ property, inspection }: { property: Property; ins
   }
 
   return (
-    <section className="rounded-lg border border-draft bg-sheet p-4">
+    <section className="rounded-xl border border-draft bg-sheet shadow-panel p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-drafted text-base font-semibold">Rooms</h2>
         {!locked && !adding ? (

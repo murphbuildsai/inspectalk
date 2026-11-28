@@ -45,7 +45,7 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
   const select = (roomId: RoomId) => !locked && void inspectionService.selectRoom({ roomId }, "inspector", "manual-ui");
 
   return (
-    <section className="rounded-lg border border-draft bg-sheet p-4" aria-label="Floor plan">
+    <section className="rounded-xl border border-draft bg-sheet shadow-panel p-4" aria-label="Floor plan">
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="font-drafted text-base font-semibold">Plan</h2>
         <p className="text-[11px] text-pencil">Not to scale</p>
@@ -53,7 +53,7 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
       <svg viewBox="0 0 580 410" className="w-full" role="group" aria-label="Westbrook Residence floor plan" data-testid="floor-plan">
         <defs>
           <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#dde3e2" strokeWidth="0.75" />
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eef2ef" strokeWidth="0.75" />
           </pattern>
         </defs>
         <rect x="0" y="0" width="580" height="410" fill="url(#grid)" />
@@ -81,13 +81,29 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
                 }
               }}
             >
-              <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={active ? "#e2eaf2" : "#fbfcfa"} stroke="#1f2428" strokeWidth="5" />
-              {/* door opening + swing */}
-              <line x1={b.door[0]} y1={b.door[1]} x2={b.door[2]} y2={b.door[3]} stroke={active ? "#e2eaf2" : "#fbfcfa"} strokeWidth="7" />
-              <text x={b.x + 16} y={b.y + 30} fontSize="17" fontWeight="700" fill="#1f2428" className="plan-name" style={{ fontStretch: "82%" }}>
+              <rect
+                x={b.x}
+                y={b.y}
+                width={b.w}
+                height={b.h}
+                fill={active ? "#e3f3f0" : "#ffffff"}
+                stroke="#172421"
+                strokeWidth="3"
+                className="plan-room-fill"
+              />
+              {active ? (
+                <>
+                  <rect x={b.x + 5} y={b.y + 5} width={b.w - 10} height={b.h - 10} rx="3" fill="none" stroke="#14766e" strokeWidth="2" />
+                  {/* Replays when the active room changes (Avery's tool or a tap). */}
+                  <rect key={inspection.activeRoomId} x={b.x} y={b.y} width={b.w} height={b.h} fill="none" stroke="#77ddc4" className="plan-pulse" aria-hidden="true" />
+                </>
+              ) : null}
+              {/* door opening (schematic) */}
+              <line x1={b.door[0]} y1={b.door[1]} x2={b.door[2]} y2={b.door[3]} stroke={active ? "#e3f3f0" : "#ffffff"} strokeWidth="6" className="plan-room-fill" />
+              <text x={b.x + 16} y={b.y + 30} fontSize="16" fontWeight="700" fill="#172421" className="plan-name" style={{ fontFamily: "var(--font-display)" }}>
                 {room.name}
               </text>
-              <text x={b.x + 16} y={b.y + 50} fontSize="12" fill="#5e676c" className="plan-meta">
+              <text x={b.x + 16} y={b.y + 49} fontSize="11.5" fill="#586863" className="plan-meta">
                 {rp.resolved} of {rp.total} items checked
               </text>
               {/* progress ticks: one per checklist item */}
@@ -101,21 +117,21 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
                     width="11"
                     height="5"
                     rx="1"
-                    fill={status === "satisfactory" ? "#2d7a5f" : status === "attention" ? "#c8372d" : "#b8c1c2"}
+                    fill={status === "satisfactory" ? "#2a7d47" : status === "attention" ? "#c23a2b" : "#dbe2de"}
                   />
                 );
               })}
               {rp.complete ? (
                 <g transform={`translate(${b.x + b.w - 34} ${b.y + 14})`} aria-hidden="true">
-                  <circle cx="10" cy="10" r="10" fill="none" stroke="#2d7a5f" strokeWidth="2.5" />
-                  <path d="M5 10.5l3.5 3.5L15 7" fill="none" stroke="#2d7a5f" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="10" cy="10" r="10" fill="#2a7d47" />
+                  <path d="M5.5 10.5l3 3L14.5 7" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
               ) : null}
               {open ? (
                 <>
-                  <path d={cloudPath(b.x, b.y, b.w, b.h)} fill="none" stroke="#c8372d" strokeWidth="2" />
+                  <path d={cloudPath(b.x, b.y, b.w, b.h)} fill="none" stroke="#c23a2b" strokeWidth="1.75" />
                   <g transform={`translate(${b.x + b.w - 30} ${b.y + b.h - 30})`}>
-                    <path d="M0 22 L12 0 L24 22 Z" fill="#c8372d" />
+                    <path d="M0 22 L12 0 L24 22 Z" fill="#c23a2b" />
                     <text x="12" y="19" textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">
                       {open}
                     </text>
@@ -125,10 +141,26 @@ export function FloorPlan({ property, inspection }: { property: Property; inspec
             </g>
           );
         })}
+        {/* Exterior wall drawn last, heavier than the partitions. */}
+        <rect x="30" y="30" width="520" height="350" fill="none" stroke="#172421" strokeWidth="7" pointerEvents="none" />
       </svg>
-      <p className="mt-1 text-[11px] text-pencil">
-        Redline cloud: open findings. Green check: every item checked. Click a room to work in it.
-      </p>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-pencil" aria-label="Plan legend">
+        <li className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-sm border-2 border-ink bg-ink-wash" aria-hidden="true" />
+          Active room
+        </li>
+        <li className="flex items-center gap-1.5">
+          <svg viewBox="0 0 14 14" className="h-3 w-3" aria-hidden="true">
+            <path d="M1 13L7 1l6 12z" fill="#c23a2b" />
+          </svg>
+          Open findings (redline cloud)
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="grid h-3 w-3 place-items-center rounded-full bg-stamp" aria-hidden="true" />
+          Every item checked
+        </li>
+        <li className="ml-auto">Tap a room to work in it</li>
+      </ul>
       {property.rooms.some((r) => !ROOMS[r.id]) ? (
         <p className="mt-1 text-[11px] text-pencil" data-testid="plan-added-rooms">
           Added during this inspection (not drawn):{" "}

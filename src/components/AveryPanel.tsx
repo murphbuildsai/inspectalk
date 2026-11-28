@@ -83,10 +83,10 @@ export function AveryPanel() {
   const lastLine = [...(state.captions ?? [])].reverse().find((c) => c.kind !== "tool");
 
   return (
-    <section className="overflow-hidden rounded-lg border border-draft bg-sheet" aria-label="Avery session">
+    <section className="overflow-hidden rounded-xl border border-draft bg-sheet shadow-panel" aria-label="Avery session">
       {/* The slot keeps the panel's shape while the stage itself docks (same element: video keeps playing). */}
-      <div ref={slotRef} className="relative aspect-square w-full bg-graphite lg:aspect-[4/5]">
-      <div className={`avery-stage absolute inset-0 overflow-hidden bg-graphite ${docked ? "avery-docked" : ""}`}>
+      <div ref={slotRef} className="relative aspect-square w-full bg-forest lg:aspect-[4/5]">
+      <div className={`avery-stage absolute inset-0 overflow-hidden bg-forest ${docked ? "avery-docked" : ""}`}>
         {state.phase === "idle" || state.phase === "error" ? (
           <>
             {/* Before a session: the companion's idle loop (still photo if reduced motion is on). */}
@@ -104,7 +104,7 @@ export function AveryPanel() {
               className="avery-frame absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
               data-testid="avery-idle-loop"
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-graphite via-graphite/60 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-forest via-forest/55 to-transparent" />
           </>
         ) : null}
         {/* The SDK owns this element's children; React never renders inside it. */}
@@ -119,16 +119,22 @@ export function AveryPanel() {
         ) : null}
         <span
           data-testid="session-status"
-          className={`avery-stage-overlay absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-semibold ${
+          className={`avery-stage-overlay absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur ${
             state.phase === "live"
-              ? "bg-stamp text-white"
+              ? "bg-mint text-forest"
               : state.phase === "error"
                 ? "bg-redline text-white"
                 : state.phase === "starting" || state.phase === "ending"
-                  ? "bg-vellum text-graphite"
-                  : "bg-graphite/70 text-vellum ring-1 ring-draft/40"
+                  ? "bg-vellum/90 text-graphite"
+                  : "bg-forest/70 text-vellum ring-1 ring-mint/30"
           }`}
         >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${
+              state.phase === "live" ? "bg-forest" : state.phase === "error" ? "bg-white" : state.phase === "idle" ? "bg-draft" : "animate-pulse bg-ink"
+            }`}
+          />
           {PHASE_LABEL[state.phase]}
           {state.sdkStatus && state.phase !== "idle" && state.phase !== "live" ? `, ${state.sdkStatus}` : ""}
         </span>
@@ -180,7 +186,7 @@ export function AveryPanel() {
           data-testid="start-session"
           disabled={!canStart}
           onClick={() => containerRef.current && void controller.start(containerRef.current)}
-          className="tap flex-1 rounded-md bg-ink px-3 py-2.5 text-sm font-semibold text-white hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-draft"
+          className="tap flex-1 rounded-lg bg-ink px-3 py-2.5 text-sm font-semibold text-white shadow-panel hover:bg-ink/90 disabled:cursor-not-allowed disabled:bg-draft disabled:text-pencil disabled:shadow-none"
         >
           {state.phase === "starting" ? "Starting…" : "Start session"}
         </button>
@@ -189,7 +195,7 @@ export function AveryPanel() {
           data-testid="end-session"
           disabled={state.phase !== "starting" && state.phase !== "live"}
           onClick={() => void controller.end()}
-          className="tap flex-1 rounded-md border border-graphite px-3 py-2.5 text-sm font-semibold hover:bg-vellum disabled:cursor-not-allowed disabled:opacity-40"
+          className="tap flex-1 rounded-lg border border-draft px-3 py-2.5 text-sm font-semibold hover:bg-vellum disabled:cursor-not-allowed disabled:opacity-40"
         >
           End session
         </button>

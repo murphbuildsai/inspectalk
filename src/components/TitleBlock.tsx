@@ -1,44 +1,71 @@
 import type { ReactNode } from "react";
 import type { Inspection, Property } from "@/domain/types";
 
+export type SaveStatus = "local" | "saving" | "saved" | "failed";
+
+const SAVE: Record<SaveStatus, { label: string; dot: string; text: string }> = {
+  local: { label: "Kept in this tab", dot: "bg-draft", text: "text-pencil" },
+  saving: { label: "Saving…", dot: "bg-mint animate-pulse", text: "text-pencil" },
+  saved: { label: "Saved", dot: "bg-stamp", text: "text-pencil" },
+  failed: { label: "Not saved: server unreachable", dot: "bg-redline", text: "text-redline" },
+};
+
+/** SiteScribe's mark: a plan with one room marked, in forest and mint. */
+export function SiteScribeMark({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <rect width="32" height="32" rx="8" fill="#102825" />
+      <path d="M8 8h16v16H8zM8 17h8V8M16 17v7" fill="none" stroke="#f7f8f5" strokeWidth="1.8" strokeLinejoin="round" />
+      <rect x="17.5" y="9.5" width="5" height="5" rx="1" fill="#77ddc4" />
+    </svg>
+  );
+}
+
 /**
- * Header styled as a drawing sheet's title block: each cell holds a real field
- * (project, sheet, inspection, revision), so the structure carries information.
- * `account` (the account menu) sits at the right end; it pops out, so the header itself never clips.
+ * The application bar (D-063): brand, where you are (property, unit, inspection), whether your changes are saved,
+ * the revision, and the account menu. The save state is real: "Saving…" while an operation is in flight,
+ * "Saved" once the server has confirmed it (the screen only changes after that), "Kept in this tab" in local mode.
  */
-export function TitleBlock({ property, inspection, account }: { property: Property; inspection: Inspection; account?: ReactNode }) {
+export function TitleBlock({
+  property,
+  inspection,
+  account,
+  save,
+}: {
+  property: Property;
+  inspection: Inspection;
+  account?: ReactNode;
+  save: SaveStatus;
+}) {
   const type = inspection.type === "move_in" ? "Move-in" : "Move-out";
-  const cells: { label: string; value: string }[] = [
-    { label: "Property", value: property.name },
-    { label: "Unit", value: property.addressLabel.replace(/^Fictional demo property\s*—\s*/, "") },
-    { label: "Inspection", value: `${type} condition report` },
-    { label: "Revision", value: `v${inspection.version}` },
-  ];
+  const unit = property.addressLabel.replace(/^Fictional demo property\s*—\s*/, "");
+  const s = SAVE[save];
 
   return (
-    <header className="no-print rounded-lg border-2 border-graphite bg-sheet">
-      {/* Phone/tablet: brand + account on top, fields below · desktop: brand | fields | account in one row. */}
-      <div className="flex flex-wrap lg:flex-nowrap">
-        <div className="order-1 flex min-w-0 flex-1 items-center gap-3 px-4 py-3 lg:w-[250px] lg:flex-none lg:border-r lg:border-draft">
-          <svg viewBox="0 0 32 32" aria-hidden="true" className="h-8 w-8 shrink-0">
-            <rect x="3" y="3" width="26" height="26" rx="2" fill="none" stroke="#1f2428" strokeWidth="2.5" />
-            <path d="M3 16h12V3M15 16v13" fill="none" stroke="#1f2428" strokeWidth="2" />
-            <path d="M19 21c2-4 5-4 7-1" fill="none" stroke="#c8372d" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-          <div className="min-w-0">
-            <h1 className="font-drafted text-2xl font-bold leading-none tracking-tight">SiteScribe</h1>
-            <p className="mt-1 text-xs text-pencil">Inspect by conversation</p>
-          </div>
+    <header className="no-print border-b border-draft bg-sheet">
+      <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 sm:px-6">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <SiteScribeMark />
+          <h1 className="font-drafted text-[17px] font-bold">SiteScribe</h1>
         </div>
-        {account ? <div className="order-2 flex items-center px-3 py-2 lg:order-3 lg:border-l lg:border-draft">{account}</div> : null}
-        <dl className="order-3 grid basis-full grid-cols-2 gap-px overflow-hidden rounded-b-[6px] border-t border-draft bg-draft md:grid-cols-4 lg:order-2 lg:flex-1 lg:basis-auto lg:rounded-none lg:border-t-0">
-          {cells.map((c) => (
-            <div key={c.label} className="min-w-0 bg-sheet px-3 py-2">
-              <dt className="text-[11px] text-pencil">{c.label}</dt>
-              <dd className="font-drafted text-sm font-semibold leading-snug break-words">{c.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <span className="hidden h-6 w-px bg-draft sm:block" aria-hidden="true" />
+        <nav aria-label="Inspection" className="min-w-0 flex-1">
+          <ol className="flex min-w-0 items-center gap-1.5 text-sm">
+            <li className="truncate font-semibold text-graphite">{property.name}</li>
+            <li aria-hidden="true" className="text-draft">/</li>
+            <li className="shrink-0 text-pencil">{unit}</li>
+            <li aria-hidden="true" className="hidden text-draft md:block">/</li>
+            <li className="hidden shrink-0 text-pencil md:block">{type} inspection</li>
+          </ol>
+        </nav>
+        <p className="hidden shrink-0 items-center gap-1.5 text-xs sm:flex" role="status" aria-live="polite" data-testid="save-status" data-save={save}>
+          <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
+          <span className={s.text}>{s.label}</span>
+        </p>
+        <p className="hidden shrink-0 rounded-md border border-draft px-1.5 py-0.5 font-mono text-[11px] text-pencil lg:block" title="Revision: goes up with every saved change">
+          Rev. {inspection.version}
+        </p>
+        {account ? <div className="shrink-0">{account}</div> : null}
       </div>
     </header>
   );

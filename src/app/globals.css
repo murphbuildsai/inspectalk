@@ -1,25 +1,33 @@
 @import "tailwindcss";
 
 /*
- * SiteScribe design tokens — "drawing sheet & redline" (Phase 4, D-035).
- * Redline is reserved for findings/attention; stamp green for satisfactory/approved;
- * ink blue for Avery and primary actions.
+ * SiteScribe design tokens — "Premium Architectural Intelligence" (D-063), replacing the drawing-sheet palette
+ * (D-035) under the SAME token names, so every component follows. Teal (ink) is for primary actions and Avery;
+ * green (stamp) only for satisfactory/approved; redline only for findings/attention. Forest and mint frame Avery.
  */
 @theme {
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 
-  --color-vellum: #eef1ee;
-  --color-sheet: #fbfcfa;
-  --color-graphite: #1f2428;
-  --color-pencil: #5e676c;
-  --color-draft: #b8c1c2;
-  --color-draft-soft: #dde3e2;
-  --color-redline: #c8372d;
-  --color-redline-wash: #f8e4e1;
-  --color-stamp: #2d7a5f;
-  --color-stamp-wash: #e0efe8;
-  --color-ink: #244a6e;
-  --color-ink-wash: #e2eaf2;
+  --color-vellum: #f7f8f5; /* warm porcelain: page */
+  --color-sheet: #ffffff; /* panels */
+  --color-graphite: #172421; /* text */
+  --color-pencil: #586863; /* secondary text, 5.6:1 on white */
+  --color-draft: #dbe2de; /* borders */
+  --color-draft-soft: #eef2ef; /* quiet fills */
+  --color-redline: #c23a2b;
+  --color-redline-wash: #fbe9e6;
+  --color-stamp: #2a7d47;
+  --color-stamp-wash: #e3f2e8;
+  --color-ink: #14766e; /* primary teal */
+  --color-ink-wash: #e3f3f0;
+  --color-forest: #102825;
+  --color-mint: #77ddc4;
+  --color-mint-wash: #e6f8f3;
+
+  --shadow-panel: 0 1px 2px rgb(16 40 37 / 0.05), 0 1px 1px rgb(16 40 37 / 0.03);
+  --shadow-raised: 0 8px 24px rgb(16 40 37 / 0.12);
 }
 
 :root {
@@ -30,7 +38,7 @@ body {
   background: var(--color-vellum);
   color: var(--color-graphite);
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 1;
+  font-feature-settings: "tnum" 1, "cv11" 1;
 }
 
 /* Landing page only: a faint drawing-sheet grid behind the content. */
@@ -42,15 +50,62 @@ body {
   background-size: 28px 28px;
 }
 
-/* Narrow, drafted headings via Archivo's width axis. */
+/* Headings (kept under the old class name so every heading follows): Manrope, slightly tight. */
 .font-drafted {
-  font-stretch: 82%;
-  letter-spacing: 0.005em;
+  font-family: var(--font-display);
+  letter-spacing: -0.012em;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+/*
+ * Functional motion (D-063): only to show that something really changed. Disabled by the reduced-motion rule below.
+ * .flash: a checklist status that just changed. .enter: a finding recorded in the last few seconds.
+ * .plan-pulse: the room Avery or the inspector just selected.
+ */
+@keyframes ss-flash {
+  from {
+    box-shadow: 0 0 0 3px var(--color-mint);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+.flash {
+  animation: ss-flash 1.2s ease-out;
+}
+@keyframes ss-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+    background-color: var(--color-mint-wash);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.enter {
+  animation: ss-enter 0.5s ease-out, ss-flash 1.6s ease-out 0.2s;
+}
+@keyframes ss-plan-pulse {
+  from {
+    stroke-opacity: 0.9;
+    stroke-width: 10;
+  }
+  to {
+    stroke-opacity: 0;
+    stroke-width: 22;
+  }
+}
+.plan-pulse {
+  animation: ss-plan-pulse 1.1s ease-out forwards;
+}
+.plan-room-fill {
+  transition: fill 0.3s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

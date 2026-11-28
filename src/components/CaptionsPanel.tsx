@@ -33,7 +33,7 @@ export function CaptionsPanel({ inspectionStatus }: { inspectionStatus: Inspecti
   }, [captions]);
 
   return (
-    <section className="rounded-lg border border-draft bg-sheet p-4" aria-label="Live captions" data-testid="captions">
+    <section className="rounded-xl border border-draft bg-sheet shadow-panel p-4" aria-label="Live captions" data-testid="captions">
       <h2 className="font-drafted mb-2 text-base font-semibold">Conversation</h2>
       {captions.length === 0 ? (
         <div data-testid="try-saying">

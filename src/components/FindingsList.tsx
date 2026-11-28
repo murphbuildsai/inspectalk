@@ -14,13 +14,16 @@ const SEVERITY_STYLE: Record<Severity, string> = {
   major: "bg-redline text-white",
 };
 
+/** Recorded in the last few seconds: animate it in once (D-063). Older findings render still, even after a reload. */
+const isNew = (recordedAt: string) => Date.now() - Date.parse(recordedAt) < 4000;
+
 export function FindingsList({ property, inspection }: { property: Property; inspection: Inspection }) {
   const active = inspection.findings.filter((f) => f.status === "active").length;
   const locked = inspection.status === "ready_for_review" || inspection.status === "approved";
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
   return (
-    <section className="rounded-lg border border-draft bg-sheet p-4">
+    <section className="rounded-xl border border-draft bg-sheet shadow-panel p-4">
       <h2 className="mb-3 font-drafted text-base font-semibold">
         Findings ({active}
         {inspection.findings.length > active ? `, ${inspection.findings.length - active} removed` : ""})
@@ -72,7 +75,7 @@ function FindingRow({
   }
 
   return (
-    <li className={`py-2 text-sm ${voided ? "opacity-60" : ""}`} data-testid="finding" data-status={f.status}>
+    <li className={`-mx-2 rounded-lg px-2 py-2 text-sm ${voided ? "opacity-60" : ""} ${isNew(f.recordedAt) ? "enter" : ""}`} data-testid="finding" data-status={f.status}>
       <div className="flex flex-wrap items-center gap-2">
         {voided ? (
           <span className="rounded bg-draft-soft px-2 py-0.5 text-xs font-medium text-pencil">removed</span>

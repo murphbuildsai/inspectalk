@@ -72,7 +72,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
         </p>
       ) : null}
 
-      <article id="report-sheet" className="relative rounded-lg border-2 border-graphite bg-sheet p-6 sm:p-8" data-testid="report-sheet">
+      <article id="report-sheet" className="relative rounded-xl border border-draft bg-sheet p-6 shadow-panel sm:p-8" data-testid="report-sheet">
         {report.approval ? (
           <div
             className={`pointer-events-none mb-4 ml-auto w-fit rotate-[-9deg] rounded-md border-4 border-stamp px-4 py-2 text-center text-stamp sm:absolute sm:right-6 sm:top-6 sm:mb-0 ${justApproved ? "stamp-in" : ""}`}
@@ -196,7 +196,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
       </article>
 
       {report.approval ? null : (
-        <section className="no-print rounded-lg border border-draft bg-sheet p-4" data-testid="approval-panel">
+        <section className="no-print rounded-xl border border-draft bg-sheet shadow-panel p-4" data-testid="approval-panel">
           <h3 className="font-drafted text-base font-semibold">Approve this report</h3>
           {canApprove ? (
             <div className="mt-2 space-y-2 text-sm">
