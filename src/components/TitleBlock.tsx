@@ -10,8 +10,8 @@ const SAVE: Record<SaveStatus, { label: string; dot: string; text: string }> = {
   failed: { label: "Not saved: server unreachable", dot: "bg-redline", text: "text-redline" },
 };
 
-/** SiteScribe's mark: a plan with one room marked, in forest and mint. */
-export function SiteScribeMark({ className = "h-8 w-8" }: { className?: string }) {
+/** Inspectalk's mark: a plan with one room marked, in forest and mint. */
+export function BrandMark({ className = "h-8 w-8" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={`shrink-0 ${className}`}>
       <rect width="32" height="32" rx="8" fill="#102825" />
@@ -45,8 +45,8 @@ export function TitleBlock({
     <header className="no-print border-b border-draft bg-sheet">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5">
-          <SiteScribeMark />
-          <h1 className="font-drafted text-[17px] font-bold">SiteScribe</h1>
+          <BrandMark />
+          <h1 className="font-drafted text-[17px] font-bold">Inspectalk</h1>
         </div>
         <span className="hidden h-6 w-px bg-draft sm:block" aria-hidden="true" />
         <nav aria-label="Inspection" className="min-w-0 flex-1">

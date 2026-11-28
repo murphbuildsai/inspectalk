@@ -5,7 +5,7 @@ import type { Severity } from "@/domain/types";
 /**
  * PDF version of the inspection report (D-039). Built from the SAME `buildReport` data as
  * the on-screen report, so the two can't diverge. Uses the PDF built-in Helvetica (no font
- * download) and the SiteScribe palette.
+ * download) and the Inspectalk palette.
  */
 // Never hyphenate (react-pdf's default splits words like "Resi-dence" across lines).
 Font.registerHyphenationCallback((word) => [word]);
@@ -70,11 +70,11 @@ export function ReportPdf({
   const findingCount = Object.values(report.severityCounts).reduce((a, b) => a + b, 0);
   const photoFindings = report.rooms.flatMap((r) => r.findings).filter((f) => f.photos.length > 0);
   return (
-    <Document title={report.title} author="SiteScribe" subject="Inspection report" creator="SiteScribe" producer="SiteScribe">
+    <Document title={report.title} author="Inspectalk" subject="Inspection report" creator="Inspectalk" producer="Inspectalk">
       <Page size="A4" style={s.page}>
         <View style={s.titleBlock} fixed>
           <View style={s.brandCell}>
-            <Text style={s.brand}>SiteScribe</Text>
+            <Text style={s.brand}>Inspectalk</Text>
             <Text style={s.cellLabel}>Inspect by conversation</Text>
           </View>
           <View style={s.cell}>

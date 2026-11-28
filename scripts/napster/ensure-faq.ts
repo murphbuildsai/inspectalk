@@ -3,7 +3,7 @@ import { INSPECTION_GUIDE_FAQS, INSPECTION_GUIDE_NAME } from "../../src/agent/in
 import { napster } from "./_api";
 
 /**
- * Create OR reuse the "SiteScribe Inspection Guide" FAQ collection, sync its answers with
+ * Create OR reuse the "Inspectalk Inspection Guide" FAQ collection, sync its answers with
  * src/agent/inspection-guide.ts, and attach it to Avery. Idempotent.
  *   npm run napster:ensure-faq
  * Sync is in place (PATCH changed answers, POST missing questions) because Napster refuses

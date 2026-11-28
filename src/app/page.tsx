@@ -23,6 +23,7 @@ export default async function HomePage() {
     email: user.email ?? null,
     displayName: profile.data?.display_name ?? null,
     isDemo: Boolean(profile.data?.is_demo),
+    isGuest: Boolean(user.is_anonymous),
   };
   return <InspectionWorkbench cloud={cloud} />;
 }

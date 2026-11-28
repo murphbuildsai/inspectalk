@@ -25,12 +25,14 @@ export function AccountMenu({
   initialName,
   userId,
   isDemo,
+  isGuest = false,
   sync,
 }: {
   email: string | null;
   initialName: string | null;
   userId: string | null;
   isDemo: boolean;
+  isGuest?: boolean;
   sync: LiveSyncStatus;
 }) {
   const [open, setOpen] = useState(false);
@@ -110,10 +112,10 @@ export function AccountMenu({
           id={panelId}
           role="region"
           aria-label="Account"
-          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-draft bg-sheet shadow-panel p-4 text-sm shadow-[0_10px_30px_rgb(31_36_40/0.16)]"
+          className="absolute right-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-draft bg-sheet p-4 text-sm shadow-raised"
         >
           <p className="font-semibold">{who}</p>
-          <p className="text-xs text-pencil">{isDemo ? "Shared demo account" : email}</p>
+          <p className="text-xs text-pencil">{isGuest ? "Private guest workspace" : isDemo ? "Shared demo account" : email}</p>
           <p className="mt-1 flex items-center gap-1.5 text-xs" data-testid="sync-status">
             <span className={`h-2 w-2 rounded-full ${SYNC[sync].dot}`} aria-hidden="true" />
             <span className={sync === "live" ? "text-stamp" : sync === "error" ? "text-redline" : "text-pencil"}>{SYNC[sync].label}</span>

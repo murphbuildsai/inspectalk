@@ -1,6 +1,6 @@
-# CLAUDE.md — SiteScribe permanent project instructions
+# CLAUDE.md — Inspectalk permanent project instructions
 
-SiteScribe is a conversational property-inspection app for the **Napster API Ignite Hackathon 2026**
+Inspectalk is a conversational property-inspection app for the **Napster API Ignite Hackathon 2026**
 (official deadline 2026-11-30 23:59 PT; internal deadline 2026-11-30 18:00 ET). Avery, a persistent
 Napster Omniagent, performs real application actions through Edge MCP tools ("Conversation-to-Completion").
 

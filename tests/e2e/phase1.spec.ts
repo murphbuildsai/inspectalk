@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("shows heading, demo-mode banner and disabled live session", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: "SiteScribe" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inspectalk" })).toBeVisible();
   await expect(page.getByTestId("demo-banner")).toContainText("Demo mode");
   await expect(page.getByTestId("session-status")).toHaveText(/Not connected/);
   await expect(page.getByTestId("start-session")).toBeDisabled();

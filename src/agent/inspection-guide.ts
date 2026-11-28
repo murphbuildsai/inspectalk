@@ -1,30 +1,30 @@
 /**
- * The SiteScribe inspection guide: approved answers loaded into a Napster FAQ collection
- * (`npm run napster:ensure-faq`) and attached to Avery. It is SiteScribe's own process
+ * The Inspectalk inspection guide: approved answers loaded into a Napster FAQ collection
+ * (`npm run napster:ensure-faq`) and attached to Avery. It is Inspectalk's own process
  * guidance for the demo, not law, building code or professional certification.
  */
-export const INSPECTION_GUIDE_NAME = "SiteScribe Inspection Guide";
+export const INSPECTION_GUIDE_NAME = "Inspectalk Inspection Guide";
 
 export const INSPECTION_GUIDE_FAQS: { question: string; answer: string }[] = [
   {
     question: "What does cosmetic severity mean?",
     answer:
-      "In SiteScribe, cosmetic means appearance-only wear with no effect on use, such as light scuffs or faint marks. The inspector decides the severity.",
+      "In Inspectalk, cosmetic means appearance-only wear with no effect on use, such as light scuffs or faint marks. The inspector decides the severity.",
   },
   {
     question: "What does minor severity mean?",
     answer:
-      "In SiteScribe, minor means small damage that doesn't stop the item working, such as a scratched cabinet door or a small chip. The inspector decides the severity.",
+      "In Inspectalk, minor means small damage that doesn't stop the item working, such as a scratched cabinet door or a small chip. The inspector decides the severity.",
   },
   {
     question: "What does moderate severity mean?",
     answer:
-      "In SiteScribe, moderate means noticeable damage that affects how the item looks or works and likely needs repair, such as a leaking faucet. The inspector decides the severity.",
+      "In Inspectalk, moderate means noticeable damage that affects how the item looks or works and likely needs repair, such as a leaking faucet. The inspector decides the severity.",
   },
   {
     question: "What does major severity mean?",
     answer:
-      "In SiteScribe, major means significant damage or an item that doesn't work. SiteScribe doesn't make safety determinations; if the inspector has safety concerns they should follow their own company's procedures.",
+      "In Inspectalk, major means significant damage or an item that doesn't work. Inspectalk doesn't make safety determinations; if the inspector has safety concerns they should follow their own company's procedures.",
   },
   {
     question: "Who decides the severity of a finding?",
@@ -32,14 +32,14 @@ export const INSPECTION_GUIDE_FAQS: { question: string; answer: string }[] = [
       "The inspector always decides. Avery only records the severity the inspector states or confirms, and asks if it's missing.",
   },
   {
-    question: "How does an inspection work in SiteScribe?",
+    question: "How does an inspection work in Inspectalk?",
     answer:
       "Go room by room. For each checklist item, either say it's fine or describe any damage with a severity. When every item is resolved, mark the inspection ready for review, then a person reviews and approves the report.",
   },
   {
     question: "What is the difference between reported and verified?",
     answer:
-      "Every finding in SiteScribe is reported by the human inspector. Avery can't see the property, so nothing in the report is independently verified by her.",
+      "Every finding in Inspectalk is reported by the human inspector. Avery can't see the property, so nothing in the report is independently verified by her.",
   },
   {
     question: "What does ready for review mean?",
@@ -62,13 +62,13 @@ export const INSPECTION_GUIDE_FAQS: { question: string; answer: string }[] = [
       "No. An item with an open finding needs attention. Remove or correct the finding first if it was recorded by mistake.",
   },
   {
-    question: "Does SiteScribe decide who pays for damage or who is liable?",
+    question: "Does Inspectalk decide who pays for damage or who is liable?",
     answer:
-      "No. SiteScribe documents what the inspector reports. It doesn't assign liability, blame or cost responsibility.",
+      "No. Inspectalk documents what the inspector reports. It doesn't assign liability, blame or cost responsibility.",
   },
   {
     question: "Is this a real property?",
-    answer: "No. Westbrook Residence is a fictional demo property used to show how SiteScribe works.",
+    answer: "No. Westbrook Residence is a fictional demo property used to show how Inspectalk works.",
   },
   {
     question: "How do I get a PDF of the report?",

@@ -1,4 +1,4 @@
-# SiteScribe: demo video shot list and narration
+# Inspectalk: demo video shot list and narration
 
 **Length:** about 2:45. The hackathon limit is **3 minutes**, so this leaves a 15-second margin. If a take runs long,
 speed up the hand-ticking shot rather than cutting Avery.
@@ -16,22 +16,25 @@ the app that you can see.
 
 ## Before you record
 
-- Quiet room, headset, Chrome, browser zoom 100%, bookmarks bar hidden. Record the screen at 1440p or 1080p.
+- **Record on a tablet in landscape.** It shows the app the way it's meant to be used, and it stays big and legible
+  for judges. Use the tablet's built-in screen recorder with the microphone on. Do a 10-second test first to check
+  that both your voice and Avery's come through. A phone works too, but the picture is small.
+- Quiet room, earbuds if the speaker echoes, Do Not Disturb on so no notifications pop up.
 - Sign in with **Try the demo**. In the account menu: **Reset demo**, then type your name in **Your name** and **Save**,
   so Avery greets you by name.
-- Have a photo ready for the photo step: any sink or faucet, nothing that shows a real address or a person. On a
-  laptop, **Add photo** opens a file picker; on a phone it opens the camera.
+- For the photo step, **Add photo** opens the tablet's camera: point it at any sink or faucet, nothing that shows a
+  real address or a person.
 - Do one practice run. Each take costs about $0.12 to $0.25 of Napster credit, so three takes is under $1.
 - If Avery mishears something, keep going and fix it by voice ("Actually, make that minor"). Corrections look good on
   camera.
 
 ## Shot list
 
-Before recording, zoom the browser so the workspace fills the screen; judges watch at small sizes.
+On a tablet, scroll so the part you're talking about is on screen; judges watch at small sizes.
 
 | Time | On screen | To Avery (live) | Voiceover |
 |---|---|---|---|
-| 0:00 | Sign-in page, then click **Try the demo** | | "Move-out inspections are a clipboard, a camera roll and an hour of typing. SiteScribe lets you just talk." |
+| 0:00 | Sign-in page, then click **Try the demo** | | "Move-out inspections are a clipboard, a camera roll and an hour of typing. Inspectalk lets you just talk." |
 | 0:08 | Click **Start session**. Avery comes up and greets you by name | (let her greet you) | "Avery is a live Napster Omniagent. She knows who I am, so she greets me by name." |
 | 0:20 | Kitchen lights up on the plan | "Let's start with the kitchen. The faucet's leaking at the base." | |
 | 0:27 | Avery asks how bad it is | "Minor." | |
@@ -47,7 +50,7 @@ Before recording, zoom the browser so the workspace fills the screen; judges wat
 | 2:05 | The status changes to Ready for review | "Yes." | "She asks before anything she can't undo." |
 | 2:12 | Click **End session**, then the **Report** tab. Tick the review box, click **Approve report**. The stamp lands | | "Approval is always a person. Avery has no tool that can do it." |
 | 2:24 | Click **Download PDF** and scroll to its Photo evidence section | | "A finished report, photos and all." |
-| 2:32 | Scroll the **Activity** panel: every tool call with ok | | "Every step was a real tool call, checked and saved. The key stays on the server, sessions are capped, and the whole build used about two dollars of credit. That's SiteScribe." |
+| 2:32 | Scroll the **Activity** panel: every tool call with ok | | "Every step was a real tool call, checked and saved. The key stays on the server, sessions are capped, and the whole build used about two dollars of credit. That's Inspectalk." |
 | 2:45 | End | | |
 
 ## If something goes wrong on camera

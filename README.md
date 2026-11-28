@@ -1,4 +1,4 @@
-# SiteScribe
+# Inspectalk
 
 **Inspect a rental by talking.** Avery, a live Napster Omniagent, walks a move-in or move-out inspection with you.
 You describe what you see; she records it in the app: selecting rooms, logging findings with a severity, ticking the
@@ -6,10 +6,10 @@ checklist, adding rooms and items, captioning photos and preparing the report. A
 
 Built for the Napster API Ignite Hackathon 2026.
 
-**Try it:** https://sitescribe-olive.vercel.app → **Try the demo** (no email needed). Chrome or Edge with a microphone
-works best. The property, Westbrook Residence, is fictional. [Guide for judges](docs/JUDGE-GUIDE.md).
+**Try it:** https://sitescribe-olive.vercel.app → **Try the demo** (no email needed). It's built for the phone or
+tablet in your hand while you walk a unit; a laptop works too. The property, Westbrook Residence, is fictional. [Guide for judges](docs/JUDGE-GUIDE.md).
 
-![SiteScribe on a desktop: Avery, the floor plan with open findings, the kitchen checklist and findings](docs/images/workbench-desktop.png)
+![Inspectalk on a wide screen: Avery, the floor plan with open findings, the kitchen checklist and findings](docs/images/workbench-desktop.png)
 
 ## What it does
 
@@ -24,7 +24,7 @@ report shows every room, finding, photo and the full audit trail, and downloads 
 
 | On a phone | The report |
 |---|---|
-| <img src="docs/images/workbench-phone.png" alt="SiteScribe on a phone: large checklist buttons" width="300"> | <img src="docs/images/report.png" alt="Inspection report with findings, a photo and the audit trail" width="430"> |
+| <img src="docs/images/workbench-phone.png" alt="Inspectalk on a phone: large checklist buttons" width="300"> | <img src="docs/images/report.png" alt="Inspection report with findings, a photo and the audit trail" width="430"> |
 
 ## How Avery acts in the app
 
@@ -56,7 +56,7 @@ Your voice ──► Napster Omniagent (Avery) ──► Edge MCP tool, e.g. ins
 - **Edge MCP**: the 11 tools above, plus the live `state://inspection` resource
 - **Memory** per inspector through `externalClientId` and `externalClientProfile`, so Avery greets you by name
   (`initialSpeech`)
-- **FAQ collection**: "What does moderate mean?" is answered from the SiteScribe Inspection Guide
+- **FAQ collection**: "What does moderate mean?" is answered from the Inspectalk Inspection Guide
 - **Voice tuning**: `turnDetection` (0.8 s silence) and near-field `noiseReduction`
 - **Sessions and transcripts API**: used to check every live test against what really happened
 

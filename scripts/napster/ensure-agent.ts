@@ -12,7 +12,7 @@ import {
 import { napster } from "./_api";
 
 /**
- * Create OR reuse SiteScribe's single persistent Omniagent. Idempotent:
+ * Create OR reuse Inspectalk's single persistent Omniagent. Idempotent:
  *  1. If .napster/agent.json exists and the agent still exists → reuse (PATCH config with --update).
  *  2. Else if an agent named AVERY_AGENT_NAME exists in the project → adopt it.
  *  3. Else → POST /public/agents once.

@@ -1,17 +1,17 @@
-# SiteScribe: written summary
+# Inspectalk: written summary
 
 > For the Napster API Ignite Hackathon form (500 words max; everything below the line counts and is under the limit).
-> Live build: https://sitescribe-olive.vercel.app → **Try the demo** (no email needed; Chrome or Edge with a mic).
+> Live build: https://sitescribe-olive.vercel.app → **Try the demo** (no email needed). Best on a phone or tablet; a laptop works too.
 > Code: https://github.com/murphbuildsai/sitescribe
 
 ---
 
-**SiteScribe: do a property inspection by talking. Avery records it for you.**
+**Inspectalk: do a property inspection by talking. Avery records it for you.**
 
 ## What I built and the problem it solves
 
 Move-in and move-out inspections are slow: a clipboard, a pile of photos, then more time typing it all into a
-report. SiteScribe lets you just talk. Avery, a live video agent, selects rooms, records
+report. Inspectalk lets you just talk, on the phone or tablet in your hand. Avery, a live video agent, selects rooms, records
 findings with a severity, ticks off the checklist, adds rooms and items, captions photos, and gets the report ready,
 while you watch it all happen on screen. You approve the report and download it as a PDF.
 

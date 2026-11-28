@@ -9,7 +9,7 @@ const manrope = Manrope({ subsets: ["latin"], weight: ["500", "600", "700", "800
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "SiteScribe: inspect by conversation",
+  title: "Inspectalk: inspect by conversation",
   description: "Conversational property inspections with Avery, a Napster Omniagent.",
   robots: { index: false, follow: false },
 };

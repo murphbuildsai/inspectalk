@@ -24,7 +24,7 @@ against the real API during Phase 1.
   `providerSettings.{instructions, temperature, turnDetection}` and `tags`.
 - `providerSettings.turnDetection` (verified in docs, Agent Configuration, 2026-11-28): `threshold`, `prefix_padding_ms`,
   `silence_duration_ms`. We use 0.5 / 300 / 800 (D-061). `noiseReduction`: we use `nearField` (D-062).
-- Created **`06420d90-a3ad-4d9b-b2cf-7e842420a5c9`** "SiteScribe Avery (Phase 1)", voice `marin`, temperature 0.6.
+- Created **`06420d90-a3ad-4d9b-b2cf-7e842420a5c9`** "Inspectalk Avery (Phase 1)", voice `marin`, temperature 0.6.
   The ID is stored in gitignored `.napster/agent.json`.
 - Idempotency: `ensure-agent` reads `.napster/agent.json` and checks `GET /public/agents/{id}`, else searches
   `GET /public/agents?search=<name>`, and only then POSTs. Re-run verified: "Reusing agent …".
