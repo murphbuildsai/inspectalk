@@ -475,6 +475,7 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
 - Napster: agent renamed "Inspectalk Avery" with new instructions; FAQ answers synced, and the 2 old questions that
   still said SiteScribe deleted (verified: 0 stale). Owner updated the Supabase callback URL; Site URL still to change.
 - Not yet tested in a live voice session under the new name.
+- GitHub repo renamed sitescribe → **inspectalk** (owner approved); old links redirect; local remote updated.
 
 ## 2026-11-28 — Look upgrade (branch `feature/look-upgrade`)
 Owner asked for a cosmetic upgrade only (keep the listening indicator as it was). D-063: new palette and fonts on the
