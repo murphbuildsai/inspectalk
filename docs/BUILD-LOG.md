@@ -461,6 +461,17 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Landing card motion (branch `feature/landing-motion`)
+- Owner asked for subtle hover animations on the Speak / Structure / Report cards, also playing once on scroll-in,
+  pure CSS, about 1 s per card, reduced motion respected. D-067: arcs ripple out and a caret blinks after the quote;
+  the redline cloud draws itself clockwise and a mint dot pulses beside "Needs attention"; report lines slide in, then
+  the check draws with a brief glow. Replaces the D-066 scroll-linked draw.
+- Found while checking frames: the cloud's four sub-paths restart the dash pattern, so it looked drawn at once. Split
+  into four paths drawn in turn. Round caps left a dot at each hidden start; fixed by starting just inside the gap.
+- Checked by Claude in frames captured with Playwright at 1440 px (150 to 2500 ms), hover replay and reduced motion
+  (no cards armed, 0 animations). New e2e test in `landing.spec.ts`.
+- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **29/29** ✅. Not merged or deployed yet.
+
 ## 2026-11-28 — Landing Sign in buttons (branch `feature/landing-signin`)
 - Owner asked: Sign in button beside Try the demo (replacing the note), and a mint Sign in in the top bar like Try the
   demo. Closing section uses the same pair. `landing.spec.ts` updated (3 Sign in links, all to /login).
