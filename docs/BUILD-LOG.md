@@ -461,6 +461,13 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Landing page (branch `feature/landing`)
+Owner shared a Codex landing draft (separate Next.js static site) and a screen recording of linear.app as the reference.
+Owner chose: landing at the home address, dark Linear-style. D-066: rebuilt in-app (`src/components/landing/`,
+`/welcome`, proxy lets `/` through for signed-out visitors). Product screenshots retaken after the rename (README too).
+Checked by Claude in screenshots at 390, 820 and 1440 px. New `landing.spec.ts` (2).
+- Results: tsc ✅ · Playwright **28/28** ✅. Not yet seen on production.
+
 ## 2026-11-28 — Guest workspaces, rename to Inspectalk, phone-first docs (branch `feature/inspectalk`)
 - Vercel `SITESCRIBE_DAILY_SESSIONS_PER_USER` 20 → 40 (owner approved), production redeployed.
 - D-064 private guest workspace per "Try the demo" visitor (anonymous sign-in, migration 0004, fallback to the shared

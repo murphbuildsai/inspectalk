@@ -17,6 +17,9 @@ Inspectalk is built with material AI assistance. This file records what AI did a
   then Jane Burton for her v2 avatar) and voice (marin), which features to build, the visual direction, every deploy,
   and all acceptance testing of live voice behaviour. The owner entered the API key locally;
   it was never shared with the AI.
+- **Landing page (2026-11-28)**: a first draft was made separately with OpenAI Codex (a standalone marketing site).
+  Claude rebuilt it inside the app in the product's own style, keeping its headline and its Speak / Structure / Export
+  story, with fresh screenshots of the real app. Codex's room photos and demo video were not used.
 
 ## AI in the product
 
