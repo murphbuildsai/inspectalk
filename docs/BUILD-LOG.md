@@ -468,8 +468,13 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
 - D-065 rename to Inspectalk. Names searched: Inspectalk, Walkvox, RoomTalk, Sayspect, Talkthrough, Walkspoken (no exact
   product found; MyWalkThru exists, so "walkthru" names were avoided). Owner picked Inspectalk.
 - Judge-facing docs now lead with phones and tablets; the video plan records on a tablet in landscape.
-- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **26/26** ✅. Pending: migration 0004 and the anonymous sign-in switch
-  (owner), deploy, new address, Napster agent and FAQ sync, Supabase redirect URL for the new address.
+- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **26/26** ✅ · build ✅ · check:secrets ✅.
+- Deployed (0aebf4e). `SITESCRIBE_ALLOWED_HOSTS` set to both addresses; inspectalk.vercel.app added to the project and
+  verified live (title "Inspectalk", /login 200). Live POST /api/auth/demo on the new address returned
+  `workspace: "guest"`; the new guest profile has `is_demo: true` (migration 0004 and anonymous sign-ins already on).
+- Napster: agent renamed "Inspectalk Avery" with new instructions; FAQ answers synced, and the 2 old questions that
+  still said SiteScribe deleted (verified: 0 stale). Owner updated the Supabase callback URL; Site URL still to change.
+- Not yet tested in a live voice session under the new name.
 
 ## 2026-11-28 — Look upgrade (branch `feature/look-upgrade`)
 Owner asked for a cosmetic upgrade only (keep the listening indicator as it was). D-063: new palette and fonts on the

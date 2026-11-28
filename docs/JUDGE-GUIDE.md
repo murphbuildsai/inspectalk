@@ -5,7 +5,7 @@ video avatar, does the real work in the app: selecting rooms, recording findings
 and removing findings, and preparing the report. A person approves the report.
 
 ## Try it in 5 minutes
-1. On your **phone or tablet**, open **https://sitescribe-olive.vercel.app** and tap **Try the demo** (no email needed).
+1. On your **phone or tablet**, open **https://inspectalk.vercel.app** and tap **Try the demo** (no email needed).
    It's built to be held while you walk a unit. A laptop works too.
 2. You get your own private inspection; other judges can't see or reset it. Open the account menu (top right), type
    your name in **Your name** and tap **Save**, so Avery greets you by name.

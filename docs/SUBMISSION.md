@@ -1,7 +1,7 @@
 # Inspectalk: written summary
 
 > For the Napster API Ignite Hackathon form (500 words max; everything below the line counts and is under the limit).
-> Live build: https://sitescribe-olive.vercel.app → **Try the demo** (no email needed). Best on a phone or tablet; a laptop works too.
+> Live build: https://inspectalk.vercel.app → **Try the demo** (no email needed). Best on a phone or tablet; a laptop works too.
 > Code: https://github.com/murphbuildsai/sitescribe
 
 ---

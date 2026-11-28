@@ -6,7 +6,7 @@ checklist, adding rooms and items, captioning photos and preparing the report. A
 
 Built for the Napster API Ignite Hackathon 2026.
 
-**Try it:** https://sitescribe-olive.vercel.app → **Try the demo** (no email needed). It's built for the phone or
+**Try it:** https://inspectalk.vercel.app → **Try the demo** (no email needed). It's built for the phone or
 tablet in your hand while you walk a unit; a laptop works too. The property, Westbrook Residence, is fictional. [Guide for judges](docs/JUDGE-GUIDE.md).
 
 ![Inspectalk on a wide screen: Avery, the floor plan with open findings, the kitchen checklist and findings](docs/images/workbench-desktop.png)
