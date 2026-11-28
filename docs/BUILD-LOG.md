@@ -465,7 +465,14 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
 Owner asked to fix both issues seen in `05c2d136`.
 - D-062: explicit "Shall I mark the inspection ready for review?" question before the tool, in Avery's instructions
   and the tool description; greet once and stay silent on empty input; agent `noiseReduction: nearField`.
-- Instruction test pins the new rules. Results: tsc ✅ · Vitest **175/175** ✅. Not yet live-tested (VF-4, VF-5).
+- Instruction test pins the new rules. Results: tsc ✅ · Vitest **175/175** ✅ · Playwright **26/26** ✅. Merged (0c2322e), deployed.
+- **Live test, session `652dd5b6` (118 s, $0.1166, production)**, from the transcript and the database:
+  VF-4 ✅ after the owner ticked the remaining items by hand (audit: inspector, 00:03:08–00:03:20), Avery asked "Shall I
+  mark the inspection ready for review? That locks it for editing.", waited for "Yes", then called the tool. Asked to
+  unlock, she correctly said it has to be reopened by hand (the owner did, 00:03:54).
+  VF-5 partial: one greeting at the start, but other people talking nearby were transcribed as speech ("Did you tell
+  your daughter to cook rice?"); after "Hello?" she introduced herself again, and said "the bathroom is now active"
+  twice. Noise reduction doesn't filter other voices; Pause listening is the remedy. Total spend: 19 sessions, $2.332.
 
 ## 2026-11-28 — Room copying and repeated replies (branch `feature/voice-fixes`)
 Owner's results first: **email sign-in works on production** (session `9b07d07e`, client `u_mvEt…`, a new account with
