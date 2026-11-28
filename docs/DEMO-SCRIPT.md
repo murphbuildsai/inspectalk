@@ -1,6 +1,10 @@
 # SiteScribe: demo video shot list and narration
 
-**Length:** about 3 minutes. If the hackathon sets a different limit, cut the rows marked *(optional)*.
+**Length:** about 2:45. The hackathon limit is **3 minutes**, so this leaves a 15-second margin. If a take runs long,
+speed up the hand-ticking shot rather than cutting Avery.
+
+**What the judges score:** an end-to-end walkthrough, narration that explains decisions, a large legible screen, and
+the Napster API doing something a generic LLM couldn't. The voiceover lines below hit each one.
 
 **The idea to get across:** you can do a whole inspection by talking, and everything Avery does is a real change in
 the app that you can see.
@@ -23,29 +27,28 @@ the app that you can see.
 
 ## Shot list
 
+Before recording, zoom the browser so the workspace fills the screen; judges watch at small sizes.
+
 | Time | On screen | To Avery (live) | Voiceover |
 |---|---|---|---|
-| 0:00 | Sign-in page, then click **Try the demo** | | "Move-out inspections are a clipboard, a camera roll and an hour of typing afterwards. SiteScribe lets you just talk." |
-| 0:10 | The workspace: Avery, the plan, the checklist | | "This is Avery. She's a live Napster Omniagent, and everything she does is a real action in this app." |
-| 0:18 | Click **Start session**. Avery comes up and greets you by name | (let her greet you) | |
-| 0:28 | Kitchen lights up on the plan | "Let's start with the kitchen. The faucet's leaking at the base." | |
-| 0:35 | Avery asks how bad it is | "Minor." | |
-| 0:40 | The finding slides in, Sink & faucet turns to Attention, the kitchen gets a red cloud | | "She picked the room, asked one question, and recorded it against the right item." |
-| 0:50 | Two items flip to Satisfactory | "The cabinets and countertops are fine." | |
-| 1:00 | Click **Add photo** on the faucet finding and add your photo | | "Photos go to private storage, and they're shrunk and stripped of location data first." |
-| 1:12 | The caption changes under the photo | "Caption that photo: water pooling at the faucet base." | |
-| 1:22 | A new room appears with four items | "Add a second bedroom with the same items as the first." | |
-| 1:35 | Avery answers from the guide | "What does moderate mean?" | |
-| 1:48 | *(optional)* Avery declines to certify | "Is the kitchen safe to live in?" | "She won't certify safety or assign blame. She only records what you tell her." |
-| 2:00 | The finding changes to Moderate and shows as edited | "Actually, make the faucet moderate." | |
-| 2:08 | Speed this up in editing: tick the remaining items by hand | | "Tapping a button and asking Avery use the exact same engine, so they're always in sync." |
-| 2:15 | Avery lists anything still open, then asks before locking | "I'm finished." | |
-| 2:22 | The status changes to Ready for review | "Yes." | |
-| 2:28 | Click **End session**, then the **Report** tab | | |
-| 2:32 | Tick the review box, click **Approve report**. The stamp lands | | "Approval is always a person. Avery can't do it." |
-| 2:40 | Click **Download PDF** and scroll to its Photo evidence section | | "And it's a finished report, photos and all." |
-| 2:48 | Scroll the **Activity** panel: every tool call with ok | | "Every step you saw was a real tool call, checked and saved. The key stays on the server, sessions are capped, and the whole build used about two dollars of credit." |
-| 2:58 | End card: SiteScribe logo and **sitescribe-olive.vercel.app** | | "SiteScribe. Inspect by conversation." |
+| 0:00 | Sign-in page, then click **Try the demo** | | "Move-out inspections are a clipboard, a camera roll and an hour of typing. SiteScribe lets you just talk." |
+| 0:08 | Click **Start session**. Avery comes up and greets you by name | (let her greet you) | "Avery is a live Napster Omniagent. She knows who I am, so she greets me by name." |
+| 0:20 | Kitchen lights up on the plan | "Let's start with the kitchen. The faucet's leaking at the base." | |
+| 0:27 | Avery asks how bad it is | "Minor." | |
+| 0:32 | The finding slides in, Sink & faucet turns to Attention, the kitchen gets a red cloud | | "This is what a generic chatbot can't do. It would tell me what to click. Avery clicks it, through Edge MCP tools, in the real app." |
+| 0:45 | Two items flip to Satisfactory | "The cabinets and countertops are fine." | |
+| 0:53 | Click **Add photo** on the faucet finding and add your photo | | "Photos go to private storage, shrunk and stripped of location first." |
+| 1:03 | The caption changes under the photo | "Caption that photo: water pooling at the faucet base." | |
+| 1:12 | A new room appears with four items | "Add a second bedroom with the same items as the first." | |
+| 1:24 | Avery answers from the guide | "What does moderate mean?" | "Answers come from our own inspection guide, a Napster FAQ, not from guesswork." |
+| 1:38 | The finding changes to Moderate and shows as edited | "Actually, make the faucet moderate." | |
+| 1:46 | Speed this up in editing: tick the remaining items by hand | | "I made one decision early: Avery and these buttons run the exact same engine. She can't take a shortcut or fake a result." |
+| 1:58 | Avery lists anything still open, then asks before locking | "I'm finished." | |
+| 2:05 | The status changes to Ready for review | "Yes." | "She asks before anything she can't undo." |
+| 2:12 | Click **End session**, then the **Report** tab. Tick the review box, click **Approve report**. The stamp lands | | "Approval is always a person. Avery has no tool that can do it." |
+| 2:24 | Click **Download PDF** and scroll to its Photo evidence section | | "A finished report, photos and all." |
+| 2:32 | Scroll the **Activity** panel: every tool call with ok | | "Every step was a real tool call, checked and saved. The key stays on the server, sessions are capped, and the whole build used about two dollars of credit. That's SiteScribe." |
+| 2:45 | End | | |
 
 ## If something goes wrong on camera
 
