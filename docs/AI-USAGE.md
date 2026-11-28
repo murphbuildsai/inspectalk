@@ -9,12 +9,17 @@ SiteScribe is built with material AI assistance. This file records what AI did a
 - **Phase 1 (2026-11-26)**: Claude researched the Napster docs and package sources, proposed the architecture,
   and wrote the application code, tests, scripts and documentation in this repository. It ran the builds and tests and made
   the free/admin Napster API calls (key check, catalog browse, agent creation) from scripts on the owner's machine.
-- **Human (project owner)** decisions: stack, product vision and scope, project folder, companion (Xuemei Ko)
-  and voice (marin), and all acceptance testing of live voice behaviour. The owner entered the API key locally;
+- **Phases 2 to 5 and polish (2026-11-26 to 2026-11-28)**: the same way. Claude wrote the persistence, report and PDF,
+  deployment, photo evidence, voice fixes, look upgrade and documentation, ran the automated tests, and checked every
+  live session against Napster's transcript and the database. It also drafted the README, this submission write-up and
+  the demo narration in the owner's voice, for the owner to edit.
+- **Human (project owner)** decisions: stack, product vision and scope, project folder, companion (first Xuemei Ko,
+  then Jane Burton for her v2 avatar) and voice (marin), which features to build, the visual direction, every deploy,
+  and all acceptance testing of live voice behaviour. The owner entered the API key locally;
   it was never shared with the AI.
 
 ## AI in the product
 
 - Avery is a **Napster Omniagent** (realtime voice/video). Her behaviour is set by `src/agent/avery.ts`.
 - Avery only acts through allowlisted, validated application tools. Findings are always marked as reported
-  by the human inspector. Reports will require human approval (Phase 4).
+  by the human inspector. Reports require human approval; Avery has no tool that can approve.
