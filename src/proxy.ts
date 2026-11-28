@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Next 16 proxy (formerly middleware): refreshes the Supabase auth session cookie on
- * every page request and sends signed-out visitors to /login. API routes do their own
+ * every page request and sends signed-out visitors to /login, except the public landing page ("/" and /welcome). API routes do their own
  * auth checks and return JSON errors. No-op in local mode (Supabase not configured).
  */
 export async function proxy(request: NextRequest) {
@@ -25,7 +25,8 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth/") || path.startsWith("/api/");
+  const isPublic =
+    path === "/" || path === "/welcome" || path.startsWith("/login") || path.startsWith("/auth/") || path.startsWith("/api/") || path.startsWith("/landing/");
 
   if (!data.user && !isPublic) {
     const login = request.nextUrl.clone();
