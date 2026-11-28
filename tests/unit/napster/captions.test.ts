@@ -45,7 +45,7 @@ describe("reduceCaptions", () => {
     ]);
     expect(out).toMatchObject([
       { kind: "tool", label: "record finding", status: "failed" },
-      { kind: "tool", label: "Checked the SiteScribe inspection guide", status: "ok" },
+      { kind: "tool", label: "Checked the Inspectalk inspection guide", status: "ok" },
     ]);
   });
 

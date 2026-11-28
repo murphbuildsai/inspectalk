@@ -96,7 +96,7 @@ export function buildReport(inspection: Inspection, baseProperty: Property): Ins
       .map((f) => ({ ...toReport(f), reason: f.voided!.reason, removedBy: f.voided!.by })),
     audit: inspection.auditLog.map(({ at, actor, action, summary }) => ({ at, actor, action, summary })),
     disclaimer:
-      "All findings are observations reported by the human inspector and recorded with SiteScribe. They are not " +
+      "All findings are observations reported by the human inspector and recorded with Inspectalk. They are not " +
       "independently verified and are not a safety, code-compliance or habitability certification. This report " +
       "does not assign liability or cost responsibility.",
   };

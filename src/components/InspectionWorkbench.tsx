@@ -28,6 +28,8 @@ export type CloudSession = {
   email: string | null;
   displayName: string | null;
   isDemo: boolean;
+  /** A private guest workspace from "Try the demo" (anonymous sign-in, D-064). */
+  isGuest: boolean;
 };
 
 type View = "inspect" | "report";
@@ -88,7 +90,7 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
         save={save}
         account={
           cloud ? (
-            <AccountMenu email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} sync={sync} />
+            <AccountMenu email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} isGuest={cloud.isGuest} sync={sync} />
           ) : undefined
         }
       />

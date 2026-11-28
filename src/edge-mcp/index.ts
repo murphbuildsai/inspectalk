@@ -12,7 +12,7 @@ type Registration = {
 const GLOBAL_KEY = "__SITESCRIBE_EDGE_MCP__";
 
 /**
- * Register SiteScribe's agent surface once per document.
+ * Register Inspectalk's agent surface once per document.
  *
  * - React StrictMode double-mounts call this twice with the SAME registrar functions → no-op.
  * - A hot update re-evaluates ./tools or ./resources, producing NEW function identities → the

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 
 /**
- * Minimal server-side Napster API client. Only the endpoints SiteScribe uses
+ * Minimal server-side Napster API client. Only the endpoints Inspectalk uses
  * at request time live here. The API key is read from process.env on the
  * server and is never returned, logged or sent to the browser.
  */

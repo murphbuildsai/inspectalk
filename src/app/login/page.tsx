@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { AVERY_COMPANION } from "@/agent/avery";
-import { SiteScribeMark } from "@/components/TitleBlock";
+import { BrandMark } from "@/components/TitleBlock";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { LoginForm } from "@/components/LoginForm";
@@ -22,8 +22,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <main className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
         <div className="max-w-xl">
           <div className="flex items-center gap-2.5">
-            <SiteScribeMark className="h-8 w-8" />
-            <span className="font-drafted text-xl font-bold tracking-tight">SiteScribe</span>
+            <BrandMark className="h-8 w-8" />
+            <span className="font-drafted text-xl font-bold tracking-tight">Inspectalk</span>
           </div>
 
           <h1 className="font-drafted mt-8 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">

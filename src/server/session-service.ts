@@ -100,7 +100,7 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
     return {
       ok: true,
       externalClientId: resolvePhase1ExternalClientId(),
-      profile: { role: "property inspector (test identity)", app: "SiteScribe" },
+      profile: { role: "property inspector (test identity)", app: "Inspectalk" },
       usageId: null,
     };
   }
@@ -127,7 +127,7 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
     externalClientId: deriveExternalClientId(principal.userId, secret),
     profile: {
       role: "property inspector",
-      app: "SiteScribe",
+      app: "Inspectalk",
       ...(principal.displayName ? { name: principal.displayName } : {}),
     },
     usageId: slot,

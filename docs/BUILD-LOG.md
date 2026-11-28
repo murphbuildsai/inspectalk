@@ -461,6 +461,16 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Guest workspaces, rename to Inspectalk, phone-first docs (branch `feature/inspectalk`)
+- Vercel `SITESCRIBE_DAILY_SESSIONS_PER_USER` 20 → 40 (owner approved), production redeployed.
+- D-064 private guest workspace per "Try the demo" visitor (anonymous sign-in, migration 0004, fallback to the shared
+  account). New `demo-route.test.ts` (4).
+- D-065 rename to Inspectalk. Names searched: Inspectalk, Walkvox, RoomTalk, Sayspect, Talkthrough, Walkspoken (no exact
+  product found; MyWalkThru exists, so "walkthru" names were avoided). Owner picked Inspectalk.
+- Judge-facing docs now lead with phones and tablets; the video plan records on a tablet in landscape.
+- Results: tsc ✅ · Vitest **179/179** ✅ · Playwright **26/26** ✅. Pending: migration 0004 and the anonymous sign-in switch
+  (owner), deploy, new address, Napster agent and FAQ sync, Supabase redirect URL for the new address.
+
 ## 2026-11-28 — Look upgrade (branch `feature/look-upgrade`)
 Owner asked for a cosmetic upgrade only (keep the listening indicator as it was). D-063: new palette and fonts on the
 same tokens, slim application bar with a real save status (new `saving`/`saveFailed` in the store), calmer panels,

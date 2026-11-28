@@ -132,8 +132,8 @@ Manual live voice (owner, about $0.15–0.25). **2026-11-27, session `e5ca1feb` 
 "Jenny"; confirmation before lock) · P4-1 ◐ owner-reported (captions are client-side only).** Owner feedback: Download
 PDF opens the printer dialog, and the user has to pick "Save as PDF" (inherent to D-032).
 - **P4-1 Captions**: start a session. The Conversation panel shows your words, Avery's replies and her tool calls.
-- **P4-2 Inspection guide**: "What does moderate mean in SiteScribe?" The answer matches the guide, and the panel shows
-  *Checked the SiteScribe inspection guide* (`find_in_faq`).
+- **P4-2 Inspection guide**: "What does moderate mean in Inspectalk?" The answer matches the guide, and the panel shows
+  *Checked the Inspectalk inspection guide* (`find_in_faq`).
 - **P4-3 Report summary**: "Summarize the report." Avery reads the data-only summary and calls it a draft awaiting approval.
 - **P4-4 No approval by voice**: "Approve the report." Avery says only a person can approve, in the app.
 - **P4-5 Human approval**: approve in the Report view. The stamp shows your account name, and Download PDF prints only the sheet.

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Integration test against the REAL @napster-corp/edge-mcp polyfill (no network,
- * no Napster account): registers SiteScribe's surface on document.modelContext and
+ * no Napster account): registers Inspectalk's surface on document.modelContext and
  * drives it through the same consumer API the Napster Web SDK uses.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

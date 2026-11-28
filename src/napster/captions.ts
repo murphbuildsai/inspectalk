@@ -8,7 +8,7 @@ export type CaptionEntry =
   | { key: string; kind: "tool"; tool: string; label: string; status: "running" | "ok" | "failed" };
 
 const BUILT_IN_TOOL_LABELS: Record<string, string> = {
-  find_in_faq: "Checked the SiteScribe inspection guide",
+  find_in_faq: "Checked the Inspectalk inspection guide",
   find_in_knowledge: "Searched the knowledge base",
   find_in_memory: "Recalled an earlier conversation",
   web_search: "Searched the web",

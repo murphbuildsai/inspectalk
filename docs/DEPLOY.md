@@ -1,4 +1,4 @@
-# Deploying SiteScribe (Phase 5)
+# Deploying Inspectalk (Phase 5)
 
 GitHub repo → Vercel import (D-057). Every push to `main` redeploys production; other branches get preview URLs.
 Steps marked **You** need your accounts or secrets; Claude never sees secret values.
@@ -11,6 +11,10 @@ session shows "Couldn't check your session allowance", locally too.
 
 **Migration 0003 (photo evidence):** also run `supabase/migrations/0003_photo_evidence.sql` once. It creates the private
 `finding-photos` bucket and its access rules. Without it, Add photo fails on the deployed site.
+
+**Migration 0004 (private guest workspaces):** run `supabase/migrations/0004_guest_workspaces.sql` once, then turn on
+**Authentication → Sign In / Providers → Allow anonymous sign-ins**. Each "Try the demo" visitor then gets their own
+account and inspection. Until both are done, "Try the demo" falls back to the shared demo account.
 
 ## 2. GitHub (You + Claude)
 

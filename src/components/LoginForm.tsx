@@ -89,7 +89,7 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
           >
             {status.kind === "busy" ? "Opening the demo…" : "Try the demo"}
           </button>
-          <p className="mt-2 text-xs text-pencil">No email needed. Opens a shared demo inspection.</p>
+          <p className="mt-2 text-xs text-pencil">No email needed. Opens your own private demo inspection.</p>
         </div>
       ) : null}
 

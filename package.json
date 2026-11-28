@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SiteScribe — conversational property inspections with Avery, a Napster Omniagent.",
+  "description": "Inspectalk — conversational property inspections with Avery, a Napster Omniagent.",
   "engines": {
     "node": ">=20.9.0"
   },

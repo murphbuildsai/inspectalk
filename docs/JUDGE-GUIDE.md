@@ -1,19 +1,20 @@
-# SiteScribe: guide for judges
+# Inspectalk: guide for judges
 
 **What it is:** a move-in/move-out property inspection you complete by talking. Avery, a Napster Omniagent with a live
 video avatar, does the real work in the app: selecting rooms, recording findings, updating the checklist, correcting
 and removing findings, and preparing the report. A person approves the report.
 
 ## Try it in 5 minutes
-1. Open **https://sitescribe-olive.vercel.app** and click **Try the demo** (no email needed).
-2. Open the account menu (the name at the top right). Click **Reset demo** for a clean inspection, then type your name
-   in **Your name** and click **Save**.
-3. Click **Start session** and allow the microphone (Chrome or Edge, with a headset if possible).
+1. On your **phone or tablet**, open **https://sitescribe-olive.vercel.app** and tap **Try the demo** (no email needed).
+   It's built to be held while you walk a unit. A laptop works too.
+2. You get your own private inspection; other judges can't see or reset it. Open the account menu (top right), type
+   your name in **Your name** and tap **Save**, so Avery greets you by name.
+3. Click **Start session** and allow the microphone. Earbuds help in a noisy room.
 4. Say, for example:
    - "Let's start with the kitchen. The faucet is leaking." (Avery asks for a severity.) "Moderate."
    - "The cabinets and countertops are fine."
    - "Add a laundry room with a dryer vent." / "In the bedroom, add ceiling fan to the checklist." (she adds only what you ask)
-   - "What does moderate mean?" (answered from the SiteScribe Inspection Guide)
+   - "What does moderate mean?" (answered from the Inspectalk Inspection Guide)
    - "Actually make the faucet minor." / "Remove that finding, I recorded it by mistake." (she confirms first)
    - "I'm finished, mark it ready for review." (she lists anything still pending, then asks before locking)
    - "Summarize the report."
@@ -29,7 +30,7 @@ and removing findings, and preparing the report. A person approves the report.
 ## Napster features used
 Persistent Omniagent with a v2 stock companion (idle loop before the call, close-up live video) and the *marin* voice · Web SDK 2 (WebRTC, inline layout, live captions
 from `message_received`) · Edge MCP (11 tools: 9 that change the inspection, 2 read-only, and a live `state://inspection` resource) ·
-per-user memory via `externalClientId` and `externalClientProfile` · FAQ collection (SiteScribe Inspection Guide) ·
+per-user memory via `externalClientId` and `externalClientProfile` · FAQ collection (Inspectalk Inspection Guide) ·
 `initialSpeech` personalisation · session and transcript APIs for verification.
 
 ## Guardrails (by design)

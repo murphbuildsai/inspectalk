@@ -1,4 +1,4 @@
-# Product — SiteScribe
+# Product — Inspectalk
 
 ## Vision
 

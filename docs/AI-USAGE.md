@@ -1,6 +1,6 @@
 # AI usage disclosure
 
-SiteScribe is built with material AI assistance. This file records what AI did and what humans decided.
+Inspectalk is built with material AI assistance. This file records what AI did and what humans decided.
 
 ## Development assistance
 

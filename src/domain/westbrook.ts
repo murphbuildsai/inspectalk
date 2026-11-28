@@ -3,7 +3,7 @@ import type { Property } from "./types";
 
 /**
  * Westbrook Residence — a FICTIONAL demo property. No real tenant or property
- * information is used anywhere in SiteScribe during development.
+ * information is used anywhere in Inspectalk during development.
  */
 export const WESTBROOK_RESIDENCE: Property = PropertySchema.parse({
   id: "prop-westbrook",
