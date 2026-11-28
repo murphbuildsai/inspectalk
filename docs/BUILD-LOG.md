@@ -461,6 +461,14 @@ header → `MISSING_CLIENT_HEADER`; other origin → `FORBIDDEN_ORIGIN`; HSTS/no
   differs from `.env.local`. Harmless for judges (each new account is new to Avery); only cross-environment memory differs.
 - Cumulative Napster spend: **$1.6324** for 14 sessions.
 
+## 2026-11-28 — Landing Sign in buttons (branch `feature/landing-signin`)
+- Owner asked: Sign in button beside Try the demo (replacing the note), and a mint Sign in in the top bar like Try the
+  demo. Closing section uses the same pair. `landing.spec.ts` updated (3 Sign in links, all to /login).
+- Checked live by Claude: Try the demo on inspectalk.vercel.app opens a private guest inspection in one click (the
+  owner had seen the old two-step flow from before the landing page deployed).
+- Google sign-in discussed (Supabase Google provider; callback already handles the code exchange). Owner deferred it
+  until after the hackathon; judges use Try the demo.
+
 ## 2026-11-28 — Landing page (branch `feature/landing`)
 Owner shared a Codex landing draft (separate Next.js static site) and a screen recording of linear.app as the reference.
 Owner chose: landing at the home address, dark Linear-style. D-066: rebuilt in-app (`src/components/landing/`,
