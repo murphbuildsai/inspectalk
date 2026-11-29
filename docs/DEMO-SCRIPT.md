@@ -20,8 +20,9 @@ the app that you can see.
   for judges. Use the tablet's built-in screen recorder with the microphone on. Do a 10-second test first to check
   that both your voice and Avery's come through. A phone works too, but the picture is small.
 - Quiet room, earbuds if the speaker echoes, Do Not Disturb on so no notifications pop up.
-- Sign in with **Try the demo**. In the account menu: **Reset demo**, then type your name in **Your name** and **Save**,
-  so Avery greets you by name.
+- Each tap of **Try the demo** opens a brand-new private workspace with a fresh Westbrook inspection, so no reset is
+  needed. Right after it opens, open the account menu, type your name in **Your name** and **Save**, so Avery greets
+  you by name. Cut those few seconds in editing.
 - For the photo step, **Add photo** opens the tablet's camera: point it at any sink or faucet, nothing that shows a
   real address or a person.
 - Do one practice run. Each take costs about $0.12 to $0.25 of Napster credit, so three takes is under $1.
@@ -34,7 +35,7 @@ On a tablet, scroll so the part you're talking about is on screen; judges watch 
 
 | Time | On screen | To Avery (live) | Voiceover |
 |---|---|---|---|
-| 0:00 | Sign-in page, then click **Try the demo** | | "Move-out inspections are a clipboard, a camera roll and an hour of typing. Inspectalk lets you just talk." |
+| 0:00 | The landing page at inspectalk.vercel.app, then tap **Try the demo** (it opens your inspection directly). Save your name in the account menu (cut later) | | "Move-out inspections are a clipboard, a camera roll and an hour of typing. Inspectalk lets you just talk." |
 | 0:08 | Click **Start session**. Avery comes up and greets you by name | (let her greet you) | "Avery is a live Napster Omniagent. She knows who I am, so she greets me by name." |
 | 0:20 | Kitchen lights up on the plan | "Let's start with the kitchen. The faucet's leaking at the base." | |
 | 0:27 | Avery asks how bad it is | "Minor." | |
