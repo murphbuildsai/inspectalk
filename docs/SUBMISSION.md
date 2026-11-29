@@ -39,7 +39,7 @@ hand. I like working smarter, not harder, and that looked like hard work that di
 - **Honest by design.** Findings are always recorded as reported by the inspector. She never claims she saw anything,
   never certifies safety, asks before removing a finding or locking the inspection, and can't approve.
 - **Safe to put online.** The API key stays on the server, sessions need a sign-in, and there are daily caps and an
-  8-minute limit. The whole build used about $2.33 of credit.
+  8-minute limit. Building and testing it used under $4 of credit.
 - **Tradeoffs.** Avery waits a bit longer after you stop talking, so she doesn't answer half a sentence. She can caption
   photos but can't see them. The floor plan is a sketch, not a measured drawing. And other people talking nearby can be
   heard as you, so there's a Pause listening button.

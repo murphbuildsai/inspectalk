@@ -44,3 +44,8 @@ npm-debug.log*
 
 .vercel
 .env*
+
+# Screen recordings and demo videos (kept outside the repo)
+*.mp4
+*.mov
+*.m4a
