@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AVERY_COMPANION } from "@/agent/avery";
 import { BrandMark } from "@/components/TitleBlock";
@@ -6,6 +7,8 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { LoginForm } from "@/components/LoginForm";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 /**
  * Landing + sign-in (D-051). One memorable element: Avery's idle loop with a sample exchange that

@@ -80,3 +80,13 @@ on a laptop and on your phone, and Claude verifies it in Napster's records.
 
 Worst case at about $0.06 per minute: 40 × 8 min ≈ $19 a day. The sweep runs whenever someone starts or ends a session;
 a tab left open is also stopped by the browser timer and the Napster player's inactivity check.
+
+## Custom domain: inspectalk.app (D-068)
+
+1. **You** buy `inspectalk.app` (Vercel → Domains is simplest; Cloudflare or Porkbun also work). `.app` forces HTTPS, which Vercel handles.
+2. Vercel → Project → **Settings → Domains** → add `inspectalk.app` and `www.inspectalk.app`; make `inspectalk.app` primary and redirect `www` and `inspectalk.vercel.app` to it (308).
+3. Environment variables (Production): `NEXT_PUBLIC_SITE_URL=https://inspectalk.app` and `SITESCRIBE_ALLOWED_HOSTS=inspectalk.app,www.inspectalk.app`. Redeploy with the build cache off (the value is baked in at build time).
+4. Supabase → Authentication → URL Configuration: Site URL `https://inspectalk.app`; add `https://inspectalk.app/auth/callback` to Redirect URLs.
+5. Google Search Console: add a **Domain** property for `inspectalk.app` (DNS TXT record), submit `https://inspectalk.app/sitemap.xml`, then **URL Inspection → Request indexing** for the home page.
+6. Check: `https://inspectalk.app/robots.txt` lists the sitemap, and the home page source has `<meta name="robots" content="index, follow">`.
+

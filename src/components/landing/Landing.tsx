@@ -2,6 +2,7 @@ import { BrandMark } from "@/components/TitleBlock";
 import { DemoButton } from "./DemoButton";
 import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
 import { StepCard } from "./StepCard";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 /**
  * Public landing page (D-066): what signed-out visitors see at the home address. Dark, Linear-inspired, built on the
@@ -67,9 +68,75 @@ const NAPSTER = [
   { name: "Sessions API", text: "Every live test was checked against Napster's transcript and the database." },
 ];
 
+/**
+ * Plain-language questions and answers (D-069). Each answer stands on its own, so search and AI answer engines can
+ * quote it without the rest of the page. Keep every claim true to the product; the same list feeds the FAQPage JSON-LD.
+ */
+const FAQ = [
+  {
+    q: "What is Inspectalk?",
+    a: "Inspectalk (inspectalk.app) is a voice-first property inspection app. You walk each room and say what you see; Avery, an AI inspection assistant built on Napster, records each finding against the right room and checklist item and drafts a report that you review and approve.",
+  },
+  {
+    q: "Who is Inspectalk for?",
+    a: "Property managers, landlords and inspectors who do unit walkthroughs such as move-in and move-out inspections. The demo is a four-room apartment move-out inspection.",
+  },
+  {
+    q: "Does the AI make up findings?",
+    a: "No. Every finding is recorded as reported by the inspector. Avery can't see the property and never claims she did, and she has no way to approve a report: approval is always done by a person.",
+  },
+  {
+    q: "What do I need to use Inspectalk?",
+    a: "A phone, tablet or laptop with a modern web browser and a microphone. There is nothing to install. It works best on a phone or tablet while you walk the unit.",
+  },
+  {
+    q: "Can I add photos to findings?",
+    a: "Yes. You can attach up to three photos to each finding. Photos are stored privately, location data is removed, and they appear in the report and the PDF.",
+  },
+  {
+    q: "How do I get the inspection report?",
+    a: "When every checklist item is done, the inspection is marked ready for review. You review the report, approve it yourself, and print it or download it as a PDF. Every change is kept in an audit trail.",
+  },
+  {
+    q: "Is Inspectalk free to try?",
+    a: "Yes. Choose Try the demo on inspectalk.app to get a private demo workspace without an email address. Voice sessions with Avery last up to 8 minutes.",
+  },
+  {
+    q: "Who built Inspectalk?",
+    a: "Inspectalk was built by BuiltByMurph for the Napster API Ignite Hackathon 2026, where it placed third.",
+  },
+];
+
+/** Structured data so search engines know this is a software product named Inspectalk (helps brand searches). */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: SITE_NAME },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web browser (phone, tablet, desktop)",
+      image: `${SITE_URL}/landing/workspace-desktop.png`,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free demo" },
+      sameAs: [GITHUB],
+      creator: { "@id": `${SITE_URL}/#org` },
+      award: "Third place, Napster API Ignite Hackathon 2026",
+    },
+    { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: "BuiltByMurph", url: `${SITE_URL}/` },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
+  ],
+};
+
 export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
   return (
     <div className="landing min-h-screen bg-[#081615] text-[#e8efec]" data-testid="landing">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-mint focus:px-3 focus:py-2 focus:text-forest">
         Skip to content
       </a>
@@ -84,6 +151,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <a href="#how" className="hover:text-white">How it works</a>
             <a href="#avery" className="hover:text-white">Avery</a>
             <a href="#trust" className="hover:text-white">Guardrails</a>
+            <a href="#faq" className="hover:text-white">FAQ</a>
             <a href={GITHUB} className="hover:text-white">GitHub</a>
           </div>
           <a
@@ -120,7 +188,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="mx-auto rounded-md bg-white/[0.05] px-3 py-0.5 font-mono text-[11px] text-[#8aa19a]">inspectalk.vercel.app</span>
+                  <span className="mx-auto rounded-md bg-white/[0.05] px-3 py-0.5 font-mono text-[11px] text-[#8aa19a]">inspectalk.app</span>
                 </div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -256,6 +324,23 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
           </div>
         </section>
 
+        {/* Questions and answers (D-069): visible text that matches the FAQPage JSON-LD. */}
+        <section id="faq" className="border-t border-white/[0.06]">
+          <div className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 sm:py-28">
+            <h2 className="font-drafted max-w-[22ch] text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">
+              Questions, answered.
+            </h2>
+            <dl className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
+              {FAQ.map((f) => (
+                <div key={f.q} className="border-t border-white/[0.09] pt-6">
+                  <dt className="font-drafted text-lg font-bold text-white">{f.q}</dt>
+                  <dd className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-[#a9bcb6]">{f.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
         {/* Closing action. */}
         <section className="border-t border-white/[0.06]">
           <div className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 sm:py-32">
@@ -278,7 +363,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <BrandMark className="h-5 w-5" />
             Inspectalk
           </span>
-          <span>Built for the Napster API Ignite Hackathon 2026</span>
+          <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
           <a href={GITHUB} className="hover:text-white sm:ml-auto">
             Source on GitHub
           </a>

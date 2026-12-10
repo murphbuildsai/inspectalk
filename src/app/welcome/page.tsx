@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Landing } from "@/components/landing/Landing";
 
-export const metadata: Metadata = { title: "Inspectalk: walk the room, speak your findings" };
+// Same content as the home page, so it points search engines at "/" instead of competing with it.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** The landing page at a stable address, for sharing and for previews in local mode (D-066). */
 export default function WelcomePage() {

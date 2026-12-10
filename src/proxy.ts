@@ -26,7 +26,9 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
   const isPublic =
-    path === "/" || path === "/welcome" || path.startsWith("/login") || path.startsWith("/auth/") || path.startsWith("/api/") || path.startsWith("/landing/");
+    path === "/" || path === "/welcome" || path.startsWith("/login") || path.startsWith("/auth/") || path.startsWith("/api/") || path.startsWith("/landing/") ||
+    // Crawlers are never signed in: robots, sitemap and icons must not bounce to /login.
+    path === "/robots.txt" || path === "/sitemap.xml" || path === "/llms.txt" || path.startsWith("/icon") || path.startsWith("/opengraph-image");
 
   if (!data.user && !isPublic) {
     const login = request.nextUrl.clone();
