@@ -49,3 +49,6 @@ npm-debug.log*
 *.mp4
 *.mov
 *.m4a
+
+# Codex task briefs (local only)
+.codex-tasks/

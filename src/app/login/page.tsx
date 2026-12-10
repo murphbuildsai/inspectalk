@@ -47,6 +47,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mt-8 max-w-[52ch] text-xs text-pencil">
             Westbrook Residence is a fictional property. Don&apos;t enter real tenant or property data.
           </p>
+          <footer className="mt-4 flex gap-5 text-xs text-pencil">
+            <a href="/privacy" className="underline hover:text-graphite">Privacy</a>
+            <a href="/terms" className="underline hover:text-graphite">Terms</a>
+          </footer>
         </div>
 
         <figure className="relative mx-auto w-full max-w-md lg:max-w-none">

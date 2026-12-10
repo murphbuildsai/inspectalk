@@ -12,7 +12,17 @@ export function describeAuthError(code: string | null | undefined): string {
     case "pkce_verifier_missing":
       return "That link was opened in a different browser than the one that requested it. Open it in the same browser, or request a new link.";
     case "access_denied":
-      return "Sign-in was denied. Request a new link.";
+      return "Sign-in was cancelled or denied. Try Google again, or request an email link.";
+    case "not_configured":
+      return "Sign-in isn't configured.";
+    case "provider_disabled":
+    case "oauth_provider_not_supported":
+      return "Google sign-in isn't available right now. Use a one-time email link instead.";
+    case "bad_oauth_callback":
+    case "bad_oauth_state":
+      return "That Google sign-in attempt couldn't be verified. Start again in this browser, or use an email link.";
+    case "oauth_failed":
+      return "Couldn't connect to Google sign-in. Try again, or use a one-time email link.";
     case "email_address_invalid":
     case "validation_failed":
       return "That email address isn't accepted. Check it and try again.";

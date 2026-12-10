@@ -236,3 +236,15 @@ Before M-1, click **Test microphone (free, no session)** in the Avery panel. The
 
 Note: a headset with a single 4-pole (TRRS) 3.5 mm plug in a headphones-only jack exposes only the output.
 Use a splitter, a combo jack, or a USB/Bluetooth headset.
+
+## Upgrade 1: member accounts (D-070)
+
+| # | Test | Type | Expected |
+|---|---|---|---|
+| A-1 | Login page shows Try the demo, Continue with Google, then the email-link form | Unit (login-form.test.tsx) | Google button calls `signInWithOAuth` with provider `google` and redirect `/auth/callback` |
+| A-2 | Friendly text for OAuth error codes | Unit (auth-errors.test.ts) | No raw provider errors shown |
+| A-3 | Delete account route refuses guests, demo accounts and signed-out requests | Unit (account-delete-route.test.ts) | 401/403, nothing deleted |
+| A-4 | Delete account in the menu needs the word DELETE | Unit (account-menu.test.tsx) | Button disabled until typed exactly |
+| A-5 | Live: Continue with Google on inspectalk.app | Manual (owner) | Signed in, profile name filled from Google |
+| A-6 | Live: delete a throwaway member account with a photo | Manual (owner) | Photo gone from the bucket, user gone from Authentication, back at the home page |
+| A-7 | A member can't change their own plan | Manual SQL check | `update profiles set plan='pro'` as the user leaves plan = free |

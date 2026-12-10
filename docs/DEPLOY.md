@@ -90,3 +90,10 @@ a tab left open is also stopped by the browser timer and the Napster player's in
 5. Google Search Console: add a **Domain** property for `inspectalk.app` (DNS TXT record), submit `https://inspectalk.app/sitemap.xml`, then **URL Inspection → Request indexing** for the home page.
 6. Check: `https://inspectalk.app/robots.txt` lists the sitemap, and the home page source has `<meta name="robots" content="index, follow">`.
 
+## Google sign-in (D-070)
+
+1. **Google Cloud** (project `inspectalk`) → Google Auth Platform: branding done (app name Inspectalk, support email, External audience). Under **Branding** add the home page `https://inspectalk.app`, privacy `https://inspectalk.app/privacy`, terms `https://inspectalk.app/terms` and the authorized domain `inspectalk.app`; then **Audience → Publish app** (basic scopes only, so no Google review is needed).
+2. **Clients → Create client → Web application**: authorized JavaScript origin `https://inspectalk.app` (add `http://localhost:3000` for local testing); authorized redirect URI `https://wfmrvhimqjhdrdqacfbu.supabase.co/auth/v1/callback`.
+3. **Supabase → Authentication → Sign In / Providers → Google**: enable, paste the client ID; **you** paste the client secret (Claude never handles it). Save.
+4. **Supabase → SQL editor**: run `supabase/migrations/0005_member_profiles.sql` once (safe to re-run).
+5. Check: on inspectalk.app, Sign in → Continue with Google → you land in your inspection; your name shows in the account menu.

@@ -40,8 +40,19 @@ export function AccountMenu({
   const [savedName, setSavedName] = useState(initialName);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const deleteInputId = useId();
+
+  useEffect(() => {
+    if (!open) {
+      setConfirmDelete(false);
+      setDeleteText("");
+    }
+  }, [open]);
 
   // Close on Escape or a click outside.
   useEffect(() => {
@@ -81,6 +92,22 @@ export function AccountMenu({
   async function signOut() {
     await fetch("/api/auth/signout", { method: "POST", headers: { ...CLIENT_HEADER } });
     window.location.assign("/login");
+  }
+
+  async function deleteAccount(event: React.FormEvent) {
+    event.preventDefault();
+    if (deleteText !== "DELETE" || deleting || !userId || isDemo || isGuest) return;
+    setDeleting(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/account/delete", { method: "POST", headers: { ...CLIENT_HEADER } });
+      const body = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      if (!res.ok || !body?.ok) throw new Error("Account deletion failed");
+      window.location.assign("/");
+    } catch {
+      setMessage("Couldn't finish deleting your account. Some photos may already have been removed. Please retry; if the problem continues, contact murphbuildsai@gmail.com.");
+      setDeleting(false);
+    }
   }
 
   const who = savedName ?? email ?? "Signed in";
@@ -135,7 +162,7 @@ export function AccountMenu({
                 placeholder="Jordan Lee"
                 className="tap min-w-0 flex-1 rounded-md border border-draft bg-sheet px-2 py-1.5"
               />
-              <button type="submit" className="tap rounded-md border border-graphite px-3 py-1.5 font-medium hover:bg-vellum">
+              <button type="submit" disabled={deleting} className="tap rounded-md border border-graphite px-3 py-1.5 font-medium hover:bg-vellum disabled:opacity-50">
                 Save
               </button>
             </div>
@@ -153,6 +180,7 @@ export function AccountMenu({
                   <button
                     type="button"
                     onClick={() => void newInspection()}
+                    disabled={deleting}
                     className="tap rounded-md bg-ink px-3 py-1.5 font-semibold text-white hover:bg-ink/90"
                     data-testid="reset-yes"
                   >
@@ -173,9 +201,38 @@ export function AccountMenu({
                 {resetLabel}
               </button>
             )}
-            <button type="button" onClick={() => void signOut()} className="tap mt-2 w-full rounded-md px-3 py-1.5 text-left text-pencil hover:bg-vellum hover:text-graphite">
+            <button type="button" disabled={deleting} onClick={() => void signOut()} className="tap mt-2 w-full rounded-md px-3 py-1.5 text-left text-pencil hover:bg-vellum hover:text-graphite disabled:opacity-50">
               Sign out
             </button>
+            {userId && !isGuest && !isDemo ? (
+              confirmDelete ? (
+                <form onSubmit={(e) => void deleteAccount(e)} className="mt-3 space-y-2 border-t border-draft-soft pt-3">
+                  <p className="text-xs">Permanently delete your account, inspections, findings, checklists and photos? This cannot be undone.</p>
+                  <label htmlFor={deleteInputId} className="block text-xs font-medium">Type DELETE to confirm</label>
+                  <input
+                    id={deleteInputId}
+                    value={deleteText}
+                    onChange={(e) => setDeleteText(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    disabled={deleting}
+                    className="tap w-full rounded-md border border-draft bg-sheet px-2 py-1.5"
+                  />
+                  <div className="flex gap-2">
+                    <button type="submit" disabled={deleteText !== "DELETE" || deleting} className="tap rounded-md bg-redline px-3 py-1.5 font-semibold text-white disabled:opacity-50">
+                      {deleting ? "Deleting…" : "Permanently delete account"}
+                    </button>
+                    <button type="button" disabled={deleting} onClick={() => { setConfirmDelete(false); setDeleteText(""); }} className="tap rounded-md border border-draft px-3 py-1.5 hover:bg-vellum">
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button type="button" disabled={deleting} onClick={() => setConfirmDelete(true)} className="tap mt-2 w-full rounded-md px-3 py-1.5 text-left text-redline hover:bg-vellum">
+                  Delete account
+                </button>
+              )
+            ) : null}
           </div>
 
           {message ? (

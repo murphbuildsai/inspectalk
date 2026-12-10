@@ -17,4 +17,19 @@ describe("describeAuthError", () => {
     expect(describeAuthError("weird_code")).toMatch(/weird_code/);
     expect(describeAuthError(null)).toMatch(/Sign-in failed/);
   });
+  it.each(["provider_disabled", "oauth_provider_not_supported"])("offers email when Google is unavailable: %s", (code) => {
+    expect(describeAuthError(code)).toMatch(/Google sign-in isn't available.*email link/);
+  });
+  it.each(["bad_oauth_callback", "bad_oauth_state"])("explains restarting an invalid OAuth attempt: %s", (code) => {
+    expect(describeAuthError(code)).toMatch(/couldn't be verified.*this browser/);
+  });
+  it("explains connection failures without exposing upstream messages", () => {
+    expect(describeAuthError("oauth_failed")).toMatch(/Couldn't connect to Google.*email link/);
+  });
+  it("explains missing configuration", () => {
+    expect(describeAuthError("not_configured")).toBe("Sign-in isn't configured.");
+  });
+  it("offers another attempt after cancelled consent", () => {
+    expect(describeAuthError("access_denied")).toMatch(/cancelled or denied.*Google again/);
+  });
 });

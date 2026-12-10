@@ -364,6 +364,8 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             Inspectalk
           </span>
           <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
+          <a href="/privacy" className="hover:text-white">Privacy</a>
+          <a href="/terms" className="hover:text-white">Terms</a>
           <a href={GITHUB} className="hover:text-white sm:ml-auto">
             Source on GitHub
           </a>
