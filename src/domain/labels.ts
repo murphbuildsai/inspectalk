@@ -8,6 +8,7 @@ export const CHECKLIST_LABEL: Record<ChecklistItemStatus, string> = {
   satisfactory: "Satisfactory",
   attention: "Needs attention",
   pending: "Pending",
+  not_inspected: "Not inspected",
 };
 
 export const INSPECTION_STATUS_LABEL: Record<InspectionStatus, string> = {
@@ -31,6 +32,7 @@ export const CHECKLIST_PILL: Record<ChecklistItemStatus, string> = {
   satisfactory: "bg-stamp-wash text-stamp",
   attention: "bg-redline-wash text-redline",
   pending: "bg-draft-soft text-pencil",
+  not_inspected: "bg-vellum text-graphite",
 };
 
 export const INSPECTION_STATUS_PILL: Record<InspectionStatus, string> = {

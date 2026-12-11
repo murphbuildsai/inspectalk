@@ -5,6 +5,8 @@ import { applyOperation, type ApplyRequest, type ApplyResponse } from "@/domain/
 import { createInspection } from "@/domain/operations";
 import { InspectionSchema } from "@/domain/schemas";
 import type { Inspection } from "@/domain/types";
+import { propertyOf } from "@/domain/property";
+import { BUILT_IN_TEMPLATES, buildProperty, findBuiltInTemplate, TemplateSchema, type InspectionTemplate } from "@/domain/templates";
 import { WESTBROOK_RESIDENCE } from "@/domain/westbrook";
 
 /**
@@ -14,7 +16,8 @@ import { WESTBROOK_RESIDENCE } from "@/domain/westbrook";
  * append-only audit events, in one transaction.
  */
 
-const PROPERTY = WESTBROOK_RESIDENCE;
+/** The demo property, used when no template is chosen (guests, and a member's first visit). */
+const DEMO_PROPERTY = WESTBROOK_RESIDENCE;
 // "Current" = the user's most recent inspection, in ANY status: a ready-for-review or approved
 // inspection stays visible (locked, with its report) until the user starts a new one.
 
@@ -39,16 +42,27 @@ export async function getOrCreateCurrentInspection(supabase: SupabaseClient, use
   return createNewInspection(supabase, userId);
 }
 
-export async function createNewInspection(supabase: SupabaseClient, userId: string): Promise<Inspection> {
+/**
+ * A new inspection. Without `from` it is the Westbrook demo. With a template (D-072) the inspector's
+ * property and the template's rooms are copied onto the inspection; property_id stays null because the
+ * property lives in the inspection itself.
+ */
+export async function createNewInspection(
+  supabase: SupabaseClient,
+  userId: string,
+  from?: { template: InspectionTemplate; propertyName: string; addressLabel: string },
+): Promise<Inspection> {
   const id = randomUUID();
+  const now = new Date().toISOString();
+  const property = from ? buildProperty(from.template, from, `prop-${id.slice(0, 8)}`) : DEMO_PROPERTY;
   const inspection: Inspection = {
-    ...createInspection(PROPERTY, { actor: "inspector", now: new Date().toISOString() }),
+    ...createInspection(property, { actor: "inspector", now }, from ? { type: from.template.type, templateId: from.template.id, embedProperty: true } : {}),
     id,
   };
   const { error } = await supabase.from("inspections").insert({
     id,
     owner_id: userId,
-    property_id: PROPERTY.id,
+    property_id: from ? null : DEMO_PROPERTY.id,
     status: inspection.status,
     version: inspection.version,
     state: inspection,
@@ -90,7 +104,7 @@ export async function applyInspectionOperation(
   if (!current) return { kind: "error", code: "NOT_FOUND", message: "Inspection not found." };
   if (current.version !== request.expectedVersion) return { kind: "conflict", current };
 
-  const result = applyOperation(current, PROPERTY, request, now);
+  const result = applyOperation(current, propertyOf(current), request, now);
   // Domain failures and no-op successes (e.g. re-selecting the active room, duplicates) write nothing.
   if (!result.ok || result.inspection === current) return { kind: "result", result };
 
@@ -111,3 +125,85 @@ export async function applyInspectionOperation(
   }
   return { kind: "result", result };
 }
+
+// ---------------------------------------------------------------------------
+// Templates, the inspection list and the free-plan rule (D-072)
+// ---------------------------------------------------------------------------
+
+/** Built-in templates plus the caller's own (RLS limits the table to their rows). */
+export async function listTemplates(supabase: SupabaseClient): Promise<{ builtIn: InspectionTemplate[]; mine: InspectionTemplate[] }> {
+  const { data, error } = await supabase
+    .from("inspection_templates")
+    .select("id, name, type, description, rooms")
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  const mine = error || !data ? [] : data.flatMap((row) => {
+    const parsed = TemplateSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+  return { builtIn: [...BUILT_IN_TEMPLATES], mine };
+}
+
+export async function findTemplate(supabase: SupabaseClient, id: string): Promise<InspectionTemplate | null> {
+  const builtIn = findBuiltInTemplate(id);
+  if (builtIn) return builtIn;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data } = await supabase.from("inspection_templates").select("id, name, type, description, rooms").eq("id", id).maybeSingle();
+  const parsed = TemplateSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+export type InspectionListItem = {
+  id: string;
+  propertyName: string;
+  addressLabel: string;
+  type: Inspection["type"];
+  status: Inspection["status"];
+  updatedAt: string;
+  isDemo: boolean;
+};
+
+/** The caller's inspections, newest first. Reads names from the stored state (the demo has none stored). */
+export async function listInspections(supabase: SupabaseClient, userId: string): Promise<InspectionListItem[]> {
+  const { data, error } = await supabase
+    .from("inspections")
+    .select("id, status, updated_at, property_id, state")
+    .eq("owner_id", userId)
+    .order("updated_at", { ascending: false })
+    .limit(50);
+  if (error || !data) throw new Error("INSPECTION_LIST_FAILED");
+  return data.flatMap((row) => {
+    const parsed = InspectionSchema.safeParse(row.state);
+    if (!parsed.success) return [];
+    const property = propertyOf(parsed.data);
+    return [{
+      id: row.id as string,
+      propertyName: property.name,
+      addressLabel: property.addressLabel,
+      type: parsed.data.type,
+      status: row.status as Inspection["status"],
+      updatedAt: row.updated_at as string,
+      isDemo: property.isFictional,
+    }];
+  });
+}
+
+/** Free members and guests may have one real inspection in progress at a time (demo inspections don't count). */
+export const FREE_OPEN_INSPECTIONS = 1;
+
+export async function openRealInspectionCount(supabase: SupabaseClient, userId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("inspections")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", userId)
+    .is("property_id", null)
+    .neq("status", "approved");
+  if (error) throw new Error("INSPECTION_LIST_FAILED");
+  return count ?? 0;
+}
+
+export async function openInspection(supabase: SupabaseClient, id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("open_inspection", { p_inspection_id: id });
+  return !error && data === true;
+}
+

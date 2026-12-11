@@ -3,6 +3,8 @@ import { z } from "zod";
 import { checkRequest, isLocalHost } from "@/server/request-guard";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getCurrentUser } from "@/lib/supabase/server";
+import { propertyOf } from "@/domain/property";
+import { getOrCreateCurrentInspection } from "@/server/inspections/service";
 import { endSession, startSession, type SessionPrincipal } from "@/server/session-service";
 
 export const runtime = "nodejs";
@@ -40,7 +42,14 @@ export async function POST(request: Request) {
       .select("display_name")
       .eq("id", user.id)
       .maybeSingle<{ display_name: string | null }>();
-    principal = { kind: "cloud", supabase, userId: user.id, displayName: profile?.display_name ?? null };
+    // Avery greets with the property being inspected (D-072). A failed lookup only loses the greeting detail.
+    const property = await getOrCreateCurrentInspection(supabase, user.id)
+      .then((inspection) => {
+        const p = propertyOf(inspection);
+        return { name: p.name, isFictional: p.isFictional };
+      })
+      .catch(() => null);
+    principal = { kind: "cloud", supabase, userId: user.id, displayName: profile?.display_name ?? null, property };
   }
 
   const result = await startSession(principal);

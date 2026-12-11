@@ -40,17 +40,36 @@ import type {
 /** Identical findings recorded within this window are treated as a repeated call. */
 export const DUPLICATE_WINDOW_MS = 60_000;
 
-export function createInspection(property: Property, ctx: OperationContext): Inspection {
+const TYPE_LABEL: Record<Inspection["type"], string> = {
+  move_out: "Move-out inspection",
+  move_in: "Move-in inspection",
+  annual: "Annual unit inspection",
+  home_inspection: "Home inspection",
+  custom: "Inspection",
+};
+
+/**
+ * A fresh inspection. Without options it is the Westbrook demo (the property is not stored on it);
+ * from a template (D-072) the property and rooms are copied onto the inspection.
+ */
+export function createInspection(
+  property: Property,
+  ctx: OperationContext,
+  options: { type?: Inspection["type"]; templateId?: string | null; embedProperty?: boolean } = {},
+): Inspection {
+  const type = options.type ?? "move_out";
   return {
     id: `insp-${property.id}-001`,
     propertyId: property.id,
-    type: "move_out",
+    type,
+    ...(options.embedProperty ? { property } : {}),
+    templateId: options.templateId ?? null,
     status: "not_started",
     activeRoomId: null,
     approval: null,
     rooms: property.rooms.map((room) => ({
       roomId: room.id,
-      checklist: room.checklist.map((item) => ({ itemId: item.id, status: "pending" as const })),
+      checklist: room.checklist.map((item) => ({ itemId: item.id, status: "pending" as const, note: null })),
     })),
     findings: [],
     customRooms: [],
@@ -61,7 +80,7 @@ export function createInspection(property: Property, ctx: OperationContext): Ins
         at: ctx.now,
         actor: ctx.actor,
         action: "inspection_started",
-        summary: `Move-out inspection opened for ${property.name}`,
+        summary: `${TYPE_LABEL[type]} opened for ${property.name}`,
         roomId: null,
         findingId: null,
       },
@@ -265,8 +284,18 @@ export function setChecklistStatus(
     );
   }
 
+  // D-072: "not inspected" needs the inspector's reason; it is stored with the item.
+  const note = input.status === "not_inspected" ? (input.note ?? null) : null;
+  if (input.status === "not_inspected" && !note) {
+    return fail(
+      "INVALID_INPUT",
+      `Marking ${item.label} as not inspected needs the inspector's reason (e.g. "viewed from the hatch only"). Ask for it, then call again with note. Nothing was changed.`,
+    );
+  }
+
   const current = itemStatus(inspection, room.id, item.id);
-  if (current === input.status) {
+  const currentNote = itemNote(inspection, room.id, item.id);
+  if (current === input.status && currentNote === note) {
     return {
       ok: true,
       inspection,
@@ -277,20 +306,23 @@ export function setChecklistStatus(
 
   const next = bump(inspection);
   next.status = inspection.status === "not_started" ? "in_progress" : inspection.status;
-  next.rooms = withItemStatus(inspection.rooms, room.id, item.id, input.status);
+  next.rooms = withItemStatus(inspection.rooms, room.id, item.id, input.status, note);
   next.auditLog = [
     ...inspection.auditLog,
     audit(next, ctx, "checklist_status_set", `${room.name}, ${item.label}: ${current} → ${input.status}`, room.id, null, {
       checklistItemId: item.id,
       from: current,
       to: input.status,
+      ...(note ? { note } : {}),
     }),
   ];
   return {
     ok: true,
     inspection: next,
     value: { roomId: room.id, checklistItemId: item.id, status: input.status, changed: true },
-    message: `${item.label} in ${room.name} marked ${input.status}.`,
+    message: note
+      ? `${item.label} in ${room.name} marked not inspected: ${note}.`
+      : `${item.label} in ${room.name} marked ${input.status}.`,
   };
 }
 
@@ -703,7 +735,7 @@ export function addChecklistItem(
           ...rs,
           checklist: [
             ...rs.checklist.filter((c) => !(placeholder && c.itemId === DEFAULT_ROOM_ITEM_ID)),
-            ...added.map((a) => ({ itemId: a.id, status: "pending" as const })),
+            ...added.map((a) => ({ itemId: a.id, status: "pending" as const, note: null })),
           ],
         }
       : rs,
@@ -776,7 +808,7 @@ export function addRoom(
     ...inspection.customItems,
     ...checklist.map((item) => ({ roomId: id, ...item, addedBy: ctx.actor, addedAt: ctx.now })),
   ];
-  next.rooms = [...inspection.rooms, { roomId: id, checklist: checklist.map((item) => ({ itemId: item.id, status: "pending" as const })) }];
+  next.rooms = [...inspection.rooms, { roomId: id, checklist: checklist.map((item) => ({ itemId: item.id, status: "pending" as const, note: null })) }];
   next.activeRoomId = id;
   next.status = inspection.status === "not_started" ? "in_progress" : inspection.status;
   next.auditLog = [
@@ -884,9 +916,16 @@ function activeFindingsFor(inspection: Inspection, roomId: RoomId, itemId: strin
   return inspection.findings.filter((f) => f.status === "active" && f.roomId === roomId && f.checklistItemId === itemId);
 }
 
-function withItemStatus(rooms: Inspection["rooms"], roomId: RoomId, itemId: string, status: ChecklistItemStatus) {
+function itemNote(inspection: Inspection, roomId: RoomId, itemId: string): string | null {
+  return inspection.rooms.find((r) => r.roomId === roomId)?.checklist.find((c) => c.itemId === itemId)?.note ?? null;
+}
+
+/** Sets an item's status; the limitation note is kept only with not_inspected (D-072). */
+function withItemStatus(rooms: Inspection["rooms"], roomId: RoomId, itemId: string, status: ChecklistItemStatus, note: string | null = null) {
   return rooms.map((rs) =>
-    rs.roomId !== roomId ? rs : { ...rs, checklist: rs.checklist.map((c) => (c.itemId === itemId ? { ...c, status } : c)) },
+    rs.roomId !== roomId
+      ? rs
+      : { ...rs, checklist: rs.checklist.map((c) => (c.itemId === itemId ? { ...c, status, note: status === "not_inspected" ? note : null } : c)) },
   );
 }
 

@@ -31,7 +31,8 @@ export type InspectionReport = {
     complete: boolean;
     /** Added during this inspection (D-052). */
     added: boolean;
-    items: { label: string; status: string; findingIds: string[]; added: boolean }[];
+    /** note: the inspector's reason when an item was not inspected (D-072). */
+    items: { label: string; status: string; note: string | null; findingIds: string[]; added: boolean }[];
     findings: ReportFinding[];
   }[];
   removedFindings: (ReportFinding & { reason: string; removedBy: string })[];
@@ -39,7 +40,13 @@ export type InspectionReport = {
   disclaimer: string;
 };
 
-const TYPE_LABEL: Record<Inspection["type"], string> = { move_in: "Move-in", move_out: "Move-out" };
+const TYPE_LABEL: Record<Inspection["type"], string> = {
+  move_in: "Move-in",
+  move_out: "Move-out",
+  annual: "Annual unit",
+  home_inspection: "Home",
+  custom: "Property",
+};
 
 export function buildReport(inspection: Inspection, baseProperty: Property): InspectionReport {
   const property = withAdditions(baseProperty, inspection);
@@ -75,6 +82,7 @@ export function buildReport(inspection: Inspection, baseProperty: Property): Ins
         label: item.label,
         added: inspection.customItems.some((c) => c.roomId === room.id && c.id === item.id),
         status: state?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending",
+        note: state?.checklist.find((c) => c.itemId === item.id)?.note ?? null,
         findingIds: roomFindings.filter((f) => f.checklistItemId === item.id).map((f) => f.id),
       })),
       findings: roomFindings.map(toReport).sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity)),

@@ -19,12 +19,15 @@ export const InspectionStatusSchema = z.enum([
   "approved",
 ]);
 
-export const InspectionTypeSchema = z.enum(["move_in", "move_out"]);
+/** Template kinds (D-072). Older inspections are move_out. */
+export const InspectionTypeSchema = z.enum(["move_in", "move_out", "annual", "home_inspection", "custom"]);
 
 /** Who performed an operation. Manual UI controls and Avery's tools share one engine. */
 export const ActorSchema = z.enum(["inspector", "avery"]);
 
-export const ChecklistItemStatusSchema = z.enum(["pending", "satisfactory", "attention"]);
+/** not_inspected (D-072): the inspector could not inspect it, with a reason (e.g. "Attic viewed from the hatch only"). */
+export const ChecklistItemStatusSchema = z.enum(["pending", "satisfactory", "attention", "not_inspected"]);
+export const LimitationNoteSchema = z.string().trim().min(3).max(160);
 
 export const ChecklistItemDefinitionSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
@@ -40,15 +43,18 @@ export const RoomSchema = z.object({
 export const PropertySchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  /** Fictional, development-only address. Never real tenant/property data. */
-  addressLabel: z.string().min(1),
-  isFictional: z.literal(true),
-  rooms: z.array(RoomSchema).min(1),
+  /** Address or unit as the inspector typed it. Westbrook's is fictional. */
+  addressLabel: z.string().min(1).max(160),
+  /** True only for the Westbrook demo property (D-072). */
+  isFictional: z.boolean().default(false),
+  rooms: z.array(RoomSchema).min(1).max(30),
 });
 
 export const ChecklistItemStateSchema = z.object({
   itemId: z.string(),
   status: ChecklistItemStatusSchema,
+  /** Why it wasn't inspected (only with not_inspected). Default keeps earlier inspections loadable. */
+  note: LimitationNoteSchema.nullable().default(null),
 });
 
 export const RoomStateSchema = z.object({
@@ -157,6 +163,12 @@ export const InspectionSchema = z.object({
   /** Additions (D-052). Defaults keep earlier inspections loadable. */
   customRooms: z.array(CustomRoomSchema).max(6).default([]),
   customItems: z.array(CustomItemSchema).max(60).default([]),
+  /**
+   * The property and its rooms as created from a template (D-072). Absent on inspections made before
+   * templates: those use the Westbrook demo property (see propertyOf).
+   */
+  property: PropertySchema.optional(),
+  templateId: z.string().max(80).nullable().default(null),
   /** Monotonic counter used for deterministic IDs. */
   sequence: z.number().int().nonnegative(),
   /** Incremented on every successful mutation (optimistic-concurrency ready for Phase 2). */
@@ -213,7 +225,11 @@ export const SetChecklistStatusInputSchema = z
     ),
     checklistItemId: ItemIdSchema.describe("Checklist item id in the active room, from inspection_get_state (e.g. 'toilet')."),
     status: ChecklistItemStatusSchema.describe(
-      "satisfactory = inspector said it's fine/no issues; attention = needs attention; pending = not yet checked.",
+      "satisfactory = inspector said it's fine/no issues; attention = needs attention; pending = not yet checked; " +
+        "not_inspected = the inspector could not inspect it (needs a note saying why).",
+    ),
+    note: LimitationNoteSchema.optional().describe(
+      "Required with not_inspected: the inspector's reason in their words, e.g. 'Attic viewed from the hatch only'. Ignored otherwise.",
     ),
   })
   .strict();

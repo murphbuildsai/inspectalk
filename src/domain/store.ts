@@ -1,5 +1,6 @@
 import { LocalBackend, type InspectionBackend, type OperationName } from "./backend";
 import { createInspection, getInspectionSnapshot } from "./operations";
+import { propertyOf } from "./property";
 import type { Actor, Finding, Inspection, OperationResult, Property, Room } from "./types";
 
 export type ActivityChannel = "manual-ui" | "agent-tool" | "sync";
@@ -71,7 +72,8 @@ export class InspectionStore {
   /** Switch to a backend + starting inspection (e.g. cloud mode after sign-in). */
   connect(backend: InspectionBackend, inspection: Inspection) {
     this.backend = backend;
-    this.state = { ...this.state, inspection, activity: [], mode: backend.mode };
+    // D-072: each inspection carries its own property (Westbrook for older ones).
+    this.state = { ...this.state, inspection, property: propertyOf(inspection), activity: [], mode: backend.mode };
     this.emit();
   }
 
@@ -140,7 +142,7 @@ export class InspectionStore {
   replaceInspection(inspection: Inspection, note = "Updated from another device") {
     const current = this.state.inspection;
     if (inspection.id === current.id && inspection.version <= current.version) return false;
-    this.state = { ...this.state, inspection };
+    this.state = { ...this.state, inspection, property: propertyOf(inspection) };
     this.log({ operation: "sync", args: { version: inspection.version }, actor: "inspector", channel: "sync", ok: true, message: note });
     return true;
   }

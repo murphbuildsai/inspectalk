@@ -50,7 +50,14 @@ export function liveSessionsEnabled(): boolean {
  * profile name, durable daily limit in Postgres). Local mode: the Phase 1 test identity.
  */
 export type SessionPrincipal =
-  | { kind: "cloud"; supabase: SupabaseClient; userId: string; displayName: string | null }
+  | {
+      kind: "cloud";
+      supabase: SupabaseClient;
+      userId: string;
+      displayName: string | null;
+      /** The current inspection's property, for Avery's greeting (D-072). */
+      property?: { name: string; isFictional: boolean } | null;
+    }
   | { kind: "local" };
 
 /** Spend limits (D-055). Cloud mode enforces them in Postgres, so they hold across serverless instances. */
@@ -200,7 +207,10 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
       channelType: "webrtc",
       externalClientId: identity.externalClientId,
       externalClientProfile: identity.profile,
-      initialSpeech: buildInitialSpeech(principal.kind === "cloud" ? principal.displayName : null),
+      initialSpeech: buildInitialSpeech(
+        principal.kind === "cloud" ? principal.displayName : null,
+        principal.kind === "cloud" ? principal.property : null,
+      ),
       tags: { app: "sitescribe", env: deploymentEnv(), phase: "5", mode: principal.kind },
     });
     await recordUsageEvent({ event: "session_created", connectionId: connection.connection.id });
