@@ -1,4 +1,5 @@
 import { createInspection } from "../src/domain/operations";
+import { baselineSnapshot } from "../src/domain/report";
 import { InspectionSchema, PropertySchema } from "../src/domain/schemas";
 import { findBuiltInTemplate } from "../src/domain/templates";
 import type { AuditEvent, Finding, Inspection, Property, Severity } from "../src/domain/types";
@@ -34,6 +35,26 @@ function resolveItems(inspection: Inspection): void {
 
 function auditEvent(index: number, action: AuditEvent["action"], summary: string, roomId: string | null = null, findingId: string | null = null): AuditEvent {
   return { id: `evt-${String(index).padStart(4, "0")}`, at: at(index), actor: index % 2 ? "avery" : "inspector", action, summary, roomId, findingId };
+}
+
+/** Fictional approved move-in for the comparison sample (D-080): two issues already noted when the tenants moved in. */
+export function sampleMoveIn(): Inspection {
+  const property = WESTBROOK_RESIDENCE;
+  const moveIn = createInspection(property, { actor: "inspector", now: "2025-12-01T15:00:00.000Z" }, {
+    type: "move_in",
+    details: { inspectedOn: "2025-12-01", inspectorName: "Billy Murphy", tenantNames: "Jordan Lee, Sam Rivera", landlordName: "Westbrook Property Co." },
+  });
+  moveIn.id = "insp-sample-move-in";
+  moveIn.findings = findings([
+    ["living-room", "walls", "Light scuffs on the wall beside the entry", "cosmetic"],
+    ["bathroom", "vanity-sink", "Small chip on the vanity edge", "cosmetic"],
+    ["kitchen", "countertops", "Faint knife marks on the counter by the stove", "cosmetic"],
+  ]).map((f) => ({ ...f, photos: [] }));
+  resolveItems(moveIn);
+  moveIn.status = "approved";
+  moveIn.approval = { approvedBy: "Billy Murphy", approvedAt: "2025-12-01T17:00:00.000Z" };
+  moveIn.version = 18;
+  return InspectionSchema.parse(moveIn);
 }
 
 export function sampleMoveout(): { inspection: Inspection; property: Property } {
@@ -88,6 +109,7 @@ export function sampleMoveout(): { inspection: Inspection; property: Property } 
     auditEvent(23, "room_selected", "Laundry room selected for final review", "laundry-room"),
     auditEvent(24, "status_changed", "Inspection status: in_progress → ready_for_review"),
   ];
+  inspection.baseline = baselineSnapshot(sampleMoveIn(), property, at(2));
   return { inspection: InspectionSchema.parse(inspection), property: PropertySchema.parse(property) };
 }
 

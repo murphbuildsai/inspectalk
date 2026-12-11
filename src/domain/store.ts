@@ -135,6 +135,11 @@ export class InspectionStore {
     return this.run<{ details: Inspection["details"]; changed: boolean; fields: string[] }>("setReportDetails", input, "inspector", "manual-ui");
   }
 
+  /** Move-in comparison (D-080). Input `{ baselineInspectionId }`: the server builds the snapshot. Human-only. */
+  setBaseline(input: { baselineInspectionId: string | null }) {
+    return this.run<{ linked: boolean; changed: boolean }>("setBaseline", input, "inspector", "manual-ui");
+  }
+
   /** Human-only (manual UI). No agent tool calls this. */
   approveInspection(input: unknown) {
     return this.run<{ approvedBy: string; approvedAt: string }>("approveInspection", input, "inspector", "manual-ui");

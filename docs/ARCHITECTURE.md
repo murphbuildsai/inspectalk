@@ -83,6 +83,11 @@ Set at creation (`POST /api/inspections` `details`) or by the inspector-only `se
 audited with field names, never values. `buildReport` exposes `details` (date falls back to the start of the
 inspection) and the PDF shows them on page 1 plus a signature section before the audit-trail appendix.
 
+**Move-in comparison (D-080).** `inspection.baseline` (Zod default null) is a frozen copy of one of the member's
+move-in inspections, built by `baselineSnapshot()` on the server inside `applyInspectionOperation` when the op is
+`setBaseline` (browser sends `{ baselineInspectionId }` only). `buildReport` returns `comparison` (per item change and
+counts) and tags findings `sinceMoveIn`; the PDF and on-screen report render it after the rooms.
+
 **Photo evidence (D-058).** `src/services/photos.ts` prepares (resize, re-encode, strip EXIF), uploads to the private
 `finding-photos` bucket (migration 0003), then records the reference through the engine; if recording fails the file
 is deleted. Local mode keeps photos in the tab. Display and the PDF use short-lived signed URLs.

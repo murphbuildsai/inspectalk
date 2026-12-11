@@ -1,6 +1,6 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { formatInspectionDate, type InspectionReport } from "@/domain/report";
+import { COMPARISON_LABEL, formatInspectionDate, type ComparisonChange, type InspectionReport } from "@/domain/report";
 import { checklistLabel, severityLabel } from "@/domain/labels";
 import type { Severity } from "@/domain/types";
 
@@ -51,6 +51,14 @@ const s = StyleSheet.create({
   note: { fontSize: 8, color: C.pencil, marginTop: 3, paddingLeft: 9 },
   finding: { marginHorizontal: 10, paddingVertical: 8, borderTopWidth: 0.75, borderTopColor: C.hairline, flexDirection: "row", alignItems: "flex-start", gap: 8 },
   findingMeta: { color: C.pencil, fontSize: 8, marginTop: 3 },
+  cmpIntro: { color: C.pencil, fontSize: 8.5, marginBottom: 8 },
+  cmpRoom: { fontFamily: "Helvetica-Bold", fontSize: 9.5, marginTop: 10, marginBottom: 3 },
+  cmpRow: { flexDirection: "row", fontSize: 8, lineHeight: 1.3, paddingVertical: 3, paddingHorizontal: 6, borderBottomWidth: 0.5, borderBottomColor: C.hairline },
+  cmpHead: { flexDirection: "row", fontSize: 7.5, fontFamily: "Helvetica-Bold", color: "#FFFFFF", backgroundColor: C.forest, paddingVertical: 3, paddingHorizontal: 6 },
+  cmpItem: { width: "30%", paddingRight: 6 },
+  cmpIn: { width: "30%", paddingRight: 6 },
+  cmpOut: { width: "18%", paddingRight: 6 },
+  cmpChange: { width: "22%" },
   muted: { color: C.pencil, fontSize: 8 },
   limitations: { backgroundColor: C.amberWash, borderLeftWidth: 3, borderLeftColor: C.amber, padding: 11 },
   photoGrid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginTop: 9 },
@@ -107,6 +115,45 @@ function checklistRow(room: InspectionReport["rooms"][number], row: number) {
         {item.note ? <Text style={s.note}>{item.note}</Text> : null}
       </View>;
     })}
+  </View>;
+}
+
+const CHANGE_STYLE: Record<ComparisonChange, { color: string; bold?: boolean }> = {
+  new_issue: { color: C.redline, bold: true },
+  still_noted: { color: C.amber },
+  improved: { color: C.stamp },
+  no_change: { color: C.pencil },
+  not_compared: { color: C.pencil },
+  not_in_move_in: { color: C.pencil },
+};
+
+/** Move-in comparison (D-080): each item's move-in condition beside today's, and what changed. */
+function comparisonSection(cmp: NonNullable<InspectionReport["comparison"]>) {
+  const c = cmp.counts;
+  return <View>
+    {heading("COMPARISON", "Move-in comparison")}
+    <Text style={s.cmpIntro}>
+      Compared with the move-in inspection of {formatInspectionDate(cmp.moveIn.inspectedOn)}
+      {cmp.moveIn.approvedBy ? `, approved by ${cmp.moveIn.approvedBy}` : " (the move-in report was not approved)"}. Move-in results are a copy
+      taken when the comparison was set. {c.new_issue} new since move-in · {c.still_noted} noted at move-in · {c.improved} improved · {c.no_change} unchanged.
+    </Text>
+    {cmp.rooms.map((room) => <View key={room.id}>
+      <View wrap={false} minPresenceAhead={40}>
+        <Text style={s.cmpRoom}>{room.name}</Text>
+        <View style={s.cmpHead}>
+          <Text style={s.cmpItem}>Item</Text><Text style={s.cmpIn}>Move-in</Text><Text style={s.cmpOut}>Now</Text><Text style={s.cmpChange}>Change</Text>
+        </View>
+      </View>
+      {room.items.map((item, i) => <View key={i} style={s.cmpRow} wrap={false}>
+        <Text style={s.cmpItem}>{item.label}</Text>
+        <View style={s.cmpIn}>
+          <Text>{item.moveIn ? checklistLabel(item.moveIn.status) : "—"}</Text>
+          {item.moveIn?.findings.map((f, j) => <Text key={j} style={{ color: C.pencil, fontSize: 7.5 }}>{severityLabel(f.severity)}: {f.description}</Text>)}
+        </View>
+        <Text style={s.cmpOut}>{checklistLabel(item.moveOut.status)}</Text>
+        <Text style={[s.cmpChange, { color: CHANGE_STYLE[item.change].color, fontFamily: CHANGE_STYLE[item.change].bold ? "Helvetica-Bold" : "Helvetica" }]}>{COMPARISON_LABEL[item.change]}</Text>
+      </View>)}
+    </View>)}
   </View>;
 }
 
@@ -307,12 +354,14 @@ export function ReportPdf({
                 <Text style={[s.badge, BADGE[f.severity]]}>{severityLabel(f.severity)}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: "Helvetica-Bold" }}>{f.description}</Text>
-                  <Text style={s.findingMeta}>{f.itemLabel ? `${f.itemLabel} · ` : ""}{f.id}{f.edited ? " · corrected" : ""}{f.photos.length ? ` · ${f.photos.length} photo${f.photos.length === 1 ? "" : "s"}` : ""}</Text>
+                  <Text style={s.findingMeta}>{f.itemLabel ? `${f.itemLabel} · ` : ""}{f.id}{f.edited ? " · corrected" : ""}{f.photos.length ? ` · ${f.photos.length} photo${f.photos.length === 1 ? "" : "s"}` : ""}{f.sinceMoveIn ? <Text style={{ color: f.sinceMoveIn === "new" ? C.redline : C.pencil, fontFamily: f.sinceMoveIn === "new" ? "Helvetica-Bold" : "Helvetica" }}>{f.sinceMoveIn === "new" ? " · New since move-in" : " · Noted at move-in"}</Text> : null}</Text>
                 </View>
               </View>
             ))}
           </View>
         ))}
+
+        {report.comparison ? comparisonSection(report.comparison) : null}
 
         {limitations.length ? <View>
           {heading("SCOPE", "Limitations")}

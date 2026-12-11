@@ -117,6 +117,8 @@ export const AuditActionSchema = z.enum([
   "photo_removed",
   "photo_captioned",
   "report_details_updated",
+  "baseline_linked",
+  "baseline_removed",
 ]);
 
 export const AuditEventSchema = z.object({
@@ -166,6 +168,33 @@ export const EMPTY_REPORT_DETAILS = {
   clientName: null,
 } as const;
 
+/**
+ * Move-in baseline (D-080): a frozen copy of an earlier move-in inspection's results, taken when the inspector
+ * links it. Frozen on purpose: the comparison in a move-out report must not change if the move-in is edited later.
+ */
+export const BaselineItemSchema = z.object({
+  roomId: z.string().max(48),
+  itemId: z.string().max(48),
+  roomName: z.string().max(80),
+  itemLabel: z.string().max(80),
+  status: ChecklistItemStatusSchema,
+  note: z.string().max(500).nullable(),
+  findings: z
+    .array(z.object({ id: z.string().max(40), description: z.string().max(500), severity: SeveritySchema }))
+    .max(40),
+});
+export const BaselineSchema = z.object({
+  inspectionId: z.string().min(1).max(80),
+  propertyName: z.string().max(80),
+  inspectedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  status: InspectionStatusSchema,
+  approvedBy: z.string().max(60).nullable(),
+  approvedAt: z.string().datetime().nullable(),
+  version: z.number().int().nonnegative(),
+  linkedAt: z.string().datetime(),
+  items: z.array(BaselineItemSchema).max(400),
+});
+
 export const InspectionSchema = z.object({
   id: z.string(),
   propertyId: z.string(),
@@ -191,6 +220,8 @@ export const InspectionSchema = z.object({
   templateId: z.string().max(80).nullable().default(null),
   /** Report cover details and signers (D-079). Default keeps earlier inspections loadable. */
   details: ReportDetailsSchema.default({ ...EMPTY_REPORT_DETAILS }),
+  /** Move-in baseline for move-out and annual inspections (D-080). */
+  baseline: BaselineSchema.nullable().default(null),
   /** Monotonic counter used for deterministic IDs. */
   sequence: z.number().int().nonnegative(),
   /** Incremented on every successful mutation (optimistic-concurrency ready for Phase 2). */
@@ -312,6 +343,11 @@ export const SetReportDetailsInputSchema = z
     clientName: OptionalDetail(80),
   })
   .strict();
+
+/** Engine input: the server builds `baseline` from the chosen move-in itself; clients only send its id. */
+export const SetBaselineInputSchema = z.object({ baseline: BaselineSchema.nullable() }).strict();
+/** What the browser sends for setBaseline. The server swaps it for SetBaselineInputSchema. */
+export const LinkBaselineRequestSchema = z.object({ baselineInspectionId: z.string().uuid().nullable() }).strict();
 
 const LabelSchema = z.string().trim().min(2).max(60);
 

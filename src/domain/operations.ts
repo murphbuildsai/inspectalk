@@ -11,6 +11,7 @@ import {
   SelectRoomInputSchema,
   ApproveInspectionInputSchema,
   EMPTY_REPORT_DETAILS,
+  SetBaselineInputSchema,
   SetReportDetailsInputSchema,
   SetChecklistStatusInputSchema,
   SetInspectionStatusInputSchema,
@@ -67,6 +68,7 @@ export function createInspection(
     ...(options.embedProperty ? { property } : {}),
     templateId: options.templateId ?? null,
     details: { ...EMPTY_REPORT_DETAILS, ...options.details },
+    baseline: null,
     status: "not_started",
     activeRoomId: null,
     approval: null,
@@ -949,6 +951,46 @@ export function setReportDetails(
     audit(next, ctx, "report_details_updated", `Report details updated: ${names.join(", ")}`, null, null, { fields }),
   ];
   return { ok: true, inspection: next, value: { details, changed: true, fields }, message: `Saved the report details (${names.join(", ")}).` };
+}
+
+// ---------------------------------------------------------------------------
+// Move-in baseline (D-080). The server builds the frozen snapshot from the member's own move-in inspection
+// and passes it here; the browser never supplies baseline content.
+
+export const BASELINE_TYPES = new Set<Inspection["type"]>(["move_out", "annual"]);
+
+export function setBaseline(
+  inspection: Inspection,
+  _property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ linked: boolean; changed: boolean }> {
+  const parsed = SetBaselineInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  if (ctx.actor !== "inspector") return fail("TRANSITION_NOT_ALLOWED", "Only the inspector can choose the move-in to compare with.");
+  if (inspection.status === "approved") return fail("INSPECTION_LOCKED", "This inspection is approved, so its move-in comparison can't change.");
+  if (!BASELINE_TYPES.has(inspection.type)) {
+    return fail("INVALID_INPUT", "Only move-out and annual inspections can be compared with a move-in.");
+  }
+  const baseline = parsed.data.baseline;
+  if (baseline && baseline.inspectionId === inspection.id) return fail("INVALID_INPUT", "An inspection can't be compared with itself.");
+  if (!baseline && !inspection.baseline) {
+    return { ok: true, inspection, value: { linked: false, changed: false }, message: "No move-in comparison is set." };
+  }
+  const next = bump(inspection);
+  next.baseline = baseline;
+  next.auditLog = [
+    ...inspection.auditLog,
+    baseline
+      ? audit(next, ctx, "baseline_linked", `Compared with the move-in inspection of ${baseline.propertyName} (${baseline.inspectedOn}, v${baseline.version})`, null, null, { baselineInspectionId: baseline.inspectionId })
+      : audit(next, ctx, "baseline_removed", "Move-in comparison removed", null, null),
+  ];
+  return {
+    ok: true,
+    inspection: next,
+    value: { linked: Boolean(baseline), changed: true },
+    message: baseline ? `Now comparing with the move-in of ${baseline.inspectedOn}.` : "Removed the move-in comparison.",
+  };
 }
 
 // ---------------------------------------------------------------------------

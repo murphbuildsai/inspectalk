@@ -4,6 +4,7 @@ import { useState } from "react";
 import { checklistLabel, INSPECTION_STATUS_LABEL, severityLabel } from "@/domain/labels";
 import { buildReport, formatInspectionDate, type ReportFinding } from "@/domain/report";
 import { ReportDetailsPanel } from "./ReportDetailsPanel";
+import { ComparisonSection, MoveInComparisonPicker } from "./MoveInComparison";
 import { usePhotoUrls } from "./FindingPhotos";
 import type { Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
@@ -77,6 +78,9 @@ export function ReportView({ property, inspection }: { property: Property; inspe
       ) : null}
 
       <ReportDetailsPanel inspection={inspection} />
+      {cloud && (inspection.type === "move_out" || inspection.type === "annual") ? (
+        <MoveInComparisonPicker inspection={inspection} propertyName={report.property.name} />
+      ) : null}
 
       <article id="report-sheet" className="relative rounded-xl border border-draft bg-sheet p-6 shadow-panel sm:p-8" data-testid="report-sheet">
         {report.approval ? (
@@ -167,6 +171,11 @@ export function ReportView({ property, inspection }: { property: Property; inspe
                   <li key={f.id} className="flex flex-wrap items-baseline gap-2 text-sm">
                     <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${SEVERITY_TONE[f.severity]}`}>{severityLabel(f.severity)}</span>
                     <span className="font-medium">{f.description}</span>
+                    {f.sinceMoveIn ? (
+                      <span className={`rounded px-1.5 py-0.5 text-[11px] ${f.sinceMoveIn === "new" ? "bg-redline/10 font-semibold text-redline" : "bg-draft-soft text-pencil"}`}>
+                        {f.sinceMoveIn === "new" ? "New since move-in" : "Noted at move-in"}
+                      </span>
+                    ) : null}
                     <span className="text-xs text-pencil">
                       {f.itemLabel ? `${f.itemLabel}, ` : ""}
                       {f.id}
@@ -179,6 +188,8 @@ export function ReportView({ property, inspection }: { property: Property; inspe
             ) : null}
           </section>
         ))}
+
+        {report.comparison ? <ComparisonSection comparison={report.comparison} /> : null}
 
         {limitations.length ? (
           <section className="mt-6" aria-label="Limitations">

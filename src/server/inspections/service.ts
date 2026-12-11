@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyOperation, type ApplyRequest, type ApplyResponse } from "@/domain/backend";
 import { createInspection } from "@/domain/operations";
-import { InspectionSchema } from "@/domain/schemas";
+import { InspectionSchema, LinkBaselineRequestSchema } from "@/domain/schemas";
+import { baselineSnapshot, type Baseline } from "@/domain/report";
 import type { Inspection } from "@/domain/types";
 import { propertyOf } from "@/domain/property";
 import { BUILT_IN_TEMPLATES, buildProperty, buildTemplateRooms, findBuiltInTemplate, TEMPLATE_LIMIT, TemplateIdSchema, TemplateInputSchema, TemplateSchema, type InspectionTemplate, type TemplateInput } from "@/domain/templates";
@@ -112,6 +113,20 @@ export async function applyInspectionOperation(
     }
     const input = (request.input ?? {}) as Record<string, unknown>;
     request = { ...request, input: { ...input, approverName: options.approverName } };
+  }
+  if (request.op === "setBaseline") {
+    // D-080: the browser only names a move-in; the server reads it (RLS: the caller's own inspections only)
+    // and builds the frozen snapshot. Client-supplied baseline content is never used.
+    const link = LinkBaselineRequestSchema.safeParse(request.input);
+    if (!link.success) return { kind: "result", result: { ok: false, code: "INVALID_INPUT", message: "Choose a move-in inspection to compare with." } };
+    let baseline: Baseline | null = null;
+    if (link.data.baselineInspectionId) {
+      const moveIn = await loadInspection(supabase, link.data.baselineInspectionId);
+      if (!moveIn) return { kind: "result", result: { ok: false, code: "INVALID_INPUT", message: "That move-in inspection wasn't found." } };
+      if (moveIn.type !== "move_in") return { kind: "result", result: { ok: false, code: "INVALID_INPUT", message: "Only a move-in inspection can be the comparison." } };
+      baseline = baselineSnapshot(moveIn, propertyOf(moveIn), now);
+    }
+    request = { ...request, input: { baseline } };
   }
   const current = await loadInspection(supabase, inspectionId);
   if (!current) return { kind: "error", code: "NOT_FOUND", message: "Inspection not found." };
