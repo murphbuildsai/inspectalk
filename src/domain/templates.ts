@@ -16,6 +16,55 @@ export const TemplateSchema = z.object({
 });
 export type InspectionTemplate = z.infer<typeof TemplateSchema>;
 
+export const TEMPLATE_LIMIT = 50;
+export const TemplateNameSchema = z.string().trim().min(1, "Enter a template name.").max(60, "Use at most 60 characters.");
+const RoomNameInputSchema = z.string().trim().min(1, "Enter a room name.").max(40, "Use at most 40 characters.");
+const ItemLabelInputSchema = z.string().trim().min(1, "Enter an item label.").max(80, "Use at most 80 characters.");
+
+/** Shared by the editor and API. Clients cannot supply ids, owners or template types. */
+export const TemplateInputSchema = z.object({
+  name: TemplateNameSchema,
+  description: z.string().max(200, "Use at most 200 characters.").default(""),
+  rooms: z.array(z.object({
+    name: RoomNameInputSchema,
+    items: z.array(ItemLabelInputSchema).min(1, "Add at least one item.").max(30, "Use at most 30 items per room."),
+  }).strict()).min(1, "Add at least one room.").max(30, "Use at most 30 rooms."),
+}).strict();
+export type TemplateInput = z.infer<typeof TemplateInputSchema>;
+export const TemplateFromInspectionSchema = z.object({
+  name: TemplateNameSchema,
+  fromCurrentInspection: z.literal(true),
+}).strict();
+export const CreateTemplateInputSchema = z.union([TemplateInputSchema, TemplateFromInspectionSchema]);
+export const TemplateIdSchema = z.string().uuid();
+
+/** Leave room for duplicate suffixes, including the thirtieth identically named room/item. */
+export function buildTemplateRooms(rooms: TemplateInput["rooms"]): InspectionTemplate["rooms"] {
+  const roomIds: string[] = [];
+  return rooms.map((input) => {
+    const id = uniqueId(slugify(input.name, "room", 37), roomIds);
+    roomIds.push(id);
+    const itemIds: string[] = [];
+    return {
+      id,
+      name: input.name.trim(),
+      checklist: input.items.map((value) => {
+        const itemId = uniqueId(slugify(value, "item", 45), itemIds);
+        itemIds.push(itemId);
+        return { id: itemId, label: value.trim() };
+      }),
+    };
+  });
+}
+
+export function templateInputOf(template: InspectionTemplate): TemplateInput {
+  return {
+    name: template.name,
+    description: template.description,
+    rooms: template.rooms.map((r) => ({ name: r.name, items: r.checklist.map((i) => i.label) })),
+  };
+}
+
 /** What the "New inspection" form sends. */
 export const NewInspectionInputSchema = z
   .object({

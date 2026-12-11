@@ -1,5 +1,55 @@
 # Build log
 
+## 2026-12-10 — Upgrade 3c: custom templates (D-072)
+
+Implemented the scope authorized by `.codex-tasks/upgrade-3c.md`: member-only template creation,
+replacement and deletion, the `/templates` editor, built-in copying, and the account-menu
+"Save as template" flow. The editor includes room/item addition, removal and reordering, inline
+validation, explicit deletion confirmation, keyboard-labelled controls and a single-column layout.
+
+Implementation choices:
+- Shared strict Zod schemas validate both the editor and server requests. Member types are always
+  `custom`; callers cannot choose owner, organization, ids or type. Names/labels are trimmed while
+  preserving their wording. Duplicate slugs reserve room for numeric suffixes.
+- Every mutation checks authentication and a non-demo member profile, fails closed on lookup errors,
+  uses RLS plus explicit owner filters, and returns uncached JSON. Built-ins cannot be edited/deleted.
+- Current-inspection copies merge added rooms/items and reject oversized copies without truncation.
+  Existing inspections retain their embedded property snapshot when templates change.
+- Migration 0008 serializes inserts on the member profile to enforce the cap of 50 during concurrent
+  requests, in addition to the service's early count. No existing migration was modified.
+
+Files changed (18 source, test, migration and documentation files):
+- `src/domain/templates.ts`
+- `src/server/inspections/service.ts`
+- `src/server/templates-http.ts` (new)
+- `src/services/template-client.ts` (new)
+- `src/app/api/templates/route.ts`
+- `src/app/api/templates/[id]/route.ts` (new)
+- `src/app/templates/page.tsx` (new)
+- `src/components/TemplatesManager.tsx` (new)
+- `src/components/AccountMenu.tsx`
+- `supabase/migrations/0008_custom_template_limit.sql` (new)
+- `tests/unit/domain/custom-templates.test.ts` (new)
+- `tests/unit/auth/templates-route.test.ts` (new)
+- `tests/unit/auth/templates-page.test.tsx` (new)
+- `tests/unit/components/templates-manager.test.tsx` (new)
+- `tests/unit/auth/account-menu.test.tsx`
+- `docs/TEST-PLAN.md`
+- `docs/ARCHITECTURE.md`
+- `docs/BUILD-LOG.md`
+
+Final verification:
+- `node 'C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js' run typecheck`: exit 0,
+  `tsc --noEmit`, no diagnostics.
+- `node 'C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js' test`: exit 0,
+  **29 test files passed, 293 tests passed**, Vitest 5.1.2; final run duration **7.67 seconds**.
+- These invoke the requested npm scripts directly because the default `npm` launcher fails with
+  `MODULE_NOT_FOUND` for its roaming-profile `npm-cli.js`. No package or dependency changes were needed.
+- Supabase is mocked in route/page tests; component tests use jsdom. No live database, phone/browser
+  acceptance test, production build or Napster session was run. Migration 0008 is prepared but must be
+  applied after 0007 before deployment; its concurrent database behavior remains a live acceptance test.
+- `.env.local` and secrets were not read. The task file, `DECISIONS.md`, and `src/proxy.ts` were not changed.
+
 ## 2026-11-26 — Phase 1: technical foundation
 
 ### Environment

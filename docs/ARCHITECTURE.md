@@ -19,6 +19,27 @@ Browser (Next.js client)                                       Server (Next.js r
 └───────────────────────────────────────────────┘
 ```
 
+## Custom template management (Upgrade 3c, D-072)
+
+- `/templates` checks the current user and profile on the server, redirects guests/demo/signed-out users to `/`,
+  and renders `TemplatesManager` with built-in and member templates. The account menu also saves the current
+  inspection as a template through a named inline form.
+- Shared Zod request schemas in `domain/templates.ts` enforce name 1–60, description up to 200, 1–30 rooms,
+  room names 1–40, 1–30 items per room, and labels 1–80. Slugs reserve suffix space so duplicate names remain
+  unique within the domain's 40-character room and 48-character item id limits. Typed labels are preserved.
+- Template POST/PUT/DELETE use `requireUser` plus a member-profile guard. Every response, including errors,
+  is JSON with `Cache-Control: no-store`. Built-in ids are read-only. Persistence stays in
+  `server/inspections/service.ts`, using the user's Supabase client, explicit owner filters, null organization,
+  and migration 0007's RLS. Member templates always have type `custom`.
+- POST accepts either editable room/item labels or `{ name, fromCurrentInspection: true }`. The copy uses
+  `getOrCreateCurrentInspection`, `propertyOf`, and `withAdditions`; findings and completion state are not copied.
+  Oversized inspections receive a validation error instead of losing rooms or items.
+- The API checks a 50-template cap. Migration `0008_custom_template_limit.sql` adds a database insert trigger
+  that locks the member profile before counting, preventing concurrent creates from exceeding the cap.
+  Apply it after 0007 before deployment; it has not been applied or live-tested as part of this change.
+- Existing inspections embed their property/rooms, so template edits and deletes never rewrite inspections.
+  These template-definition writes do not change the inspection mutation engine or Avery's tool surface.
+
 ## Modules
 
 | Module | Responsibility |

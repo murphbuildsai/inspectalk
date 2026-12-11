@@ -12,3 +12,4 @@ Deadline: **2026-11-30 18:00 ET** internal (23:59 PT official). Budget: $150 Nap
 | 5 — Submission | Vercel deployment with auth + quotas, demo video, write-up, AI-usage disclosure | Not started |
 
 Optional/stretch (owner approval needed): phone channel, knowledge base (inspection standards), custom avatar.
+| Upgrades 1–3 | Google sign-in and member accounts (D-070), voice allowances (D-071), templates and real properties (D-072) | Done (Dec 2026) |

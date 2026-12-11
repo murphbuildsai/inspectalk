@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { CLIENT_HEADER } from "@/napster/avery-session";
+import { BUILT_IN_TEMPLATES } from "@/domain/templates";
 
 vi.mock("@/lib/supabase/browser", () => ({ getSupabaseBrowserClient: () => null }));
 const props = { email: "jordan@example.test", initialName: "Jordan", userId: "member-1", isDemo: false, sync: "off" as const };
@@ -10,6 +11,41 @@ const fetchMock = vi.fn();
 beforeEach(() => {
   fetchMock.mockReset().mockResolvedValue(Response.json({ error: "PHOTO_CLEANUP_FAILED" }, { status: 502 }));
   vi.stubGlobal("fetch", fetchMock);
+});
+
+describe("AccountMenu templates", () => {
+  it.each([{ isGuest: true }, { isDemo: true }, { userId: null }])("hides template actions for ineligible accounts: %j", (override) => {
+    render(<AccountMenu {...props} {...override} />);
+    fireEvent.click(screen.getByTestId("account-menu"));
+    expect(screen.queryByRole("link", { name: "Templates" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save as template" })).toBeNull();
+  });
+  it("opens an inline form, validates a name, and copies the current inspection", async () => {
+    fetchMock.mockResolvedValue(Response.json({ template: { ...BUILT_IN_TEMPLATES[0], id: "saved", name: "My checklist", type: "custom" } }));
+    render(<AccountMenu {...props} />);
+    fireEvent.click(screen.getByTestId("account-menu"));
+    expect(screen.getByRole("link", { name: "Templates" }).getAttribute("href")).toBe("/templates");
+    fireEvent.click(screen.getByRole("button", { name: "Save as template" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Template name"), { target: { value: " My checklist " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Saved My checklist"));
+    expect(fetchMock).toHaveBeenCalledWith("/api/templates", {
+      method: "POST", headers: { ...CLIENT_HEADER, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "My checklist", fromCurrentInspection: true }),
+    });
+  });
+  it("shows the limit error and retains the name for retry", async () => {
+    fetchMock.mockResolvedValue(Response.json({ error: "TEMPLATE_LIMIT" }, { status: 403 }));
+    render(<AccountMenu {...props} />);
+    fireEvent.click(screen.getByTestId("account-menu"));
+    fireEvent.click(screen.getByRole("button", { name: "Save as template" }));
+    fireEvent.change(screen.getByLabelText("Template name"), { target: { value: "My checklist" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("50 templates"));
+    expect((screen.getByLabelText("Template name") as HTMLInputElement).value).toBe("My checklist");
+  });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 

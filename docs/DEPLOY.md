@@ -103,3 +103,8 @@ a tab left open is also stopped by the browser timer and the Napster player's in
 1. Supabase → SQL editor: run `supabase/migrations/0006_voice_allowances.sql` once (after 0005). Until it runs, Start session shows "Couldn't check your session allowance".
 2. Optional Vercel variables (defaults in brackets): `SITESCRIBE_GUEST_SESSION_MINUTES` [3], `SITESCRIBE_FREE_TRIAL_MINUTES` [15]. Pro sessions use `SITESCRIBE_MAX_SESSION_MINUTES` [8].
 3. Giving someone Pro by hand (until billing exists): SQL editor → `update public.profiles set plan = 'pro' where id = '<user id>';` (the SQL editor runs as the database owner, so the guard trigger lets it through).
+
+## Templates and real properties (D-072)
+
+1. Supabase → SQL editor: run `supabase/migrations/0007_templates_and_properties.sql` once (after 0006). Done 2026-12-10.
+2. Avery's instructions changed (Not inspected, real properties): run `npm run napster:ensure-agent -- --update` on your machine (uses your local `.env.local`; Claude never sees the key). Until then she won't know the not_inspected status.

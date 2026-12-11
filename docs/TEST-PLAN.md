@@ -249,6 +249,27 @@ Use a splitter, a combo jack, or a USB/Bluetooth headset.
 | A-6 | Live: delete a throwaway member account with a photo | Manual (owner) | Photo gone from the bucket, user gone from Authentication, back at the home page |
 | A-7 | A member can't change their own plan | Manual SQL check | `update profiles set plan='pro'` as the user leaves plan = free |
 
+## Upgrade 3c: custom templates (D-072)
+
+Automated coverage uses Vitest, jsdom for components, and mocked Supabase responses (no live database or Napster sessions).
+
+| # | Test | Type | Expected |
+|---|---|---|---|
+| CT-1 | Names, descriptions, rooms and item labels at/beyond every limit; unexpected fields and copy-input variants | Unit (`custom-templates.test.ts`) | Accept valid boundaries; reject blank names/labels, extra fields, >30 rooms/items and oversized text |
+| CT-2 | Duplicate, long and non-Latin room/item names | Unit (`custom-templates.test.ts`) | Unique bounded slug ids, including `bedroom`, `bedroom-2`; labels preserved |
+| CT-3 | Edit a template after creating an inspection | Unit (`custom-templates.test.ts`) | Embedded inspection rooms and labels remain unchanged |
+| CT-4 | Signed-out, guest, demo, missing-profile and failed-profile requests | Route/page (`templates-route.test.ts`, `templates-page.test.tsx`) | 401/403 or redirect to `/`; no writes; errors have `Cache-Control: no-store` |
+| CT-5 | Create, update, delete and invalid/built-in ids | Route (`templates-route.test.ts`) | Inserts authenticated `owner_id`, null `org_id`, custom type; update/delete filter owner; missing rows 404; built-ins 400 |
+| CT-6 | Save current inspection with added room/item; copy exceeding limits | Route (`templates-route.test.ts`) | Includes additions, uses caller's inspection, rejects oversized copies without truncation |
+| CT-7 | Member already has 50 templates; database reports concurrent limit | Route (`templates-route.test.ts`) | 403 `TEMPLATE_LIMIT`; count failures never permit insertion |
+| CT-8 | Add room/item, reorder both directions, remove, save and cancel | jsdom (`templates-manager.test.tsx`) | POST/PUT body matches displayed order; inline labelled validation; cancel sends nothing |
+| CT-9 | Copy built-in, confirm/cancel deletion, failed save/delete and retry | jsdom (`templates-manager.test.tsx`) | Copy named `<name> (copy)`; confirmed deletion only; preserve unsaved values/cards on errors |
+| CT-10 | Template count and editor limits | jsdom (`templates-manager.test.tsx`) | Disable creation at 50 and room/item addition at 30; editing remains available |
+| CT-11 | Account menu template link and inline save form | jsdom (`account-menu.test.tsx`) | Members only; submits `{ name, fromCurrentInspection: true }`; validates names and shows limit errors |
+| CT-12 | Phone and keyboard walkthrough | Manual, pending | At 320px, one column and no horizontal overflow; labelled inputs, visible focus, 44px targets; all add/reorder/remove/save/cancel actions usable |
+| CT-13 | Apply `0008_custom_template_limit.sql` after 0007; test two member accounts | Live database, pending | RLS isolates templates; concurrent creates starting at 49 yield one success and one `TEMPLATE_LIMIT`; total stays 50 |
+| CT-14 | Start inspection from member template, then edit/delete template | Live app, pending | New inspections use saved ordering; existing inspection retains its original copy |
+
 ## Upgrade 2: voice allowances (D-071)
 
 | # | Test | Type | Expected |
