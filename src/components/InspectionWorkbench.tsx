@@ -10,6 +10,7 @@ import { inspectionService } from "@/services/inspection-service";
 import { purgeExpiredDemoPhotos } from "@/services/photos";
 import { propertyOf } from "@/domain/property";
 import { OPEN_NEW_INSPECTION_EVENT } from "./InspectionsDialog";
+import { PlanBadge } from "./PlanBadge";
 import { AccountMenu } from "./AccountMenu";
 import { ActivityLog } from "./ActivityLog";
 import { AveryPanel } from "./AveryPanel";
@@ -109,7 +110,10 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
         save={save}
         account={
           cloud ? (
-            <AccountMenu email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} isGuest={cloud.isGuest} sync={sync} />
+            <div className="flex items-center gap-2">
+              <PlanBadge isGuest={cloud.isGuest} isDemo={cloud.isDemo} />
+              <AccountMenu email={cloud.email} initialName={cloud.displayName} userId={cloud.userId} isDemo={cloud.isDemo} isGuest={cloud.isGuest} sync={sync} />
+            </div>
           ) : undefined
         }
       />
