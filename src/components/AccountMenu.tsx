@@ -6,6 +6,7 @@ import { InspectionSchema } from "@/domain/schemas";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { CLIENT_HEADER } from "@/napster/avery-session";
 import type { LiveSyncStatus } from "./use-live-sync";
+import { InspectionsDialog, OPEN_NEW_INSPECTION_EVENT } from "./InspectionsDialog";
 
 const NameSchema = z.string().trim().min(1).max(60);
 
@@ -43,6 +44,15 @@ export function AccountMenu({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
+  // D-072: members start inspections from a template and can reopen earlier ones.
+  const [dialog, setDialog] = useState<"new" | "list" | null>(null);
+  const member = Boolean(userId) && !isDemo && !isGuest;
+  useEffect(() => {
+    if (!member) return;
+    const openNew = () => setDialog("new");
+    window.addEventListener(OPEN_NEW_INSPECTION_EVENT, openNew);
+    return () => window.removeEventListener(OPEN_NEW_INSPECTION_EVENT, openNew);
+  }, [member]);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const deleteInputId = useId();
@@ -169,7 +179,26 @@ export function AccountMenu({
           </form>
 
           <div className="mt-4 border-t border-draft-soft pt-3">
-            {confirmReset ? (
+            {member ? (
+              <div className="grid gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setOpen(false); setDialog("new"); }}
+                  className="tap w-full rounded-md border border-ink px-3 py-1.5 text-left font-semibold text-ink hover:bg-ink-wash"
+                  data-testid="new-inspection"
+                >
+                  New inspection…
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setOpen(false); setDialog("list"); }}
+                  className="tap w-full rounded-md border border-draft px-3 py-1.5 text-left hover:bg-vellum"
+                  data-testid="your-inspections"
+                >
+                  Your inspections
+                </button>
+              </div>
+            ) : confirmReset ? (
               <div data-testid="reset-confirm">
                 <p className="text-xs">
                   {isDemo
@@ -242,6 +271,7 @@ export function AccountMenu({
           ) : null}
         </div>
       ) : null}
+      {dialog ? <InspectionsDialog mode={dialog} onClose={() => setDialog(null)} /> : null}
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { ensureEdgeMcpRegistered } from "@/edge-mcp";
 import { HttpBackend } from "@/services/http-backend";
 import { inspectionService } from "@/services/inspection-service";
 import { purgeExpiredDemoPhotos } from "@/services/photos";
+import { propertyOf } from "@/domain/property";
+import { OPEN_NEW_INSPECTION_EVENT } from "./InspectionsDialog";
 import { AccountMenu } from "./AccountMenu";
 import { ActivityLog } from "./ActivityLog";
 import { AveryPanel } from "./AveryPanel";
@@ -49,7 +51,9 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
   }, [cloudInspection]);
   const [serverSnapshot] = useState(() => {
     const base = inspectionService.getState();
-    return cloud ? { ...base, inspection: cloud.inspection, activity: [], mode: "cloud" as const, saving: 0, saveFailed: false } : base;
+    return cloud
+      ? { ...base, inspection: cloud.inspection, property: propertyOf(cloud.inspection), activity: [], mode: "cloud" as const, saving: 0, saveFailed: false }
+      : base;
   });
   const { property: baseProperty, inspection, activity, mode, saving, saveFailed } = useInspection(serverSnapshot);
   const save: SaveStatus = mode === "local" ? "local" : saving > 0 ? "saving" : saveFailed ? "failed" : "saved";
@@ -78,11 +82,26 @@ export function InspectionWorkbench({ cloud }: { cloud: CloudSession | null }) {
 
   return (
     <div className="pb-32 md:pb-10">
-      <p role="note" className="no-print bg-forest px-4 py-1.5 text-center text-xs text-draft" data-testid="demo-banner">
-        <strong className="font-semibold text-mint">Demo mode.</strong> Westbrook Residence is fictional, so don&apos;t
-        enter real tenant or property data.
-        {mode === "cloud" ? null : " Local mode: state lives in this tab and resets on reload."}
-      </p>
+      {property.isFictional ? (
+        <p role="note" className="no-print bg-forest px-4 py-1.5 text-center text-xs text-draft" data-testid="demo-banner">
+          <strong className="font-semibold text-mint">Demo mode.</strong> Westbrook Residence is fictional, so don&apos;t
+          enter real tenant or property data.
+          {mode === "cloud" ? null : " Local mode: state lives in this tab and resets on reload."}
+          {cloud && !cloud.isDemo && !cloud.isGuest ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event(OPEN_NEW_INSPECTION_EVENT))}
+                className="ml-1 font-semibold text-mint underline underline-offset-2 hover:text-white"
+                data-testid="start-own-inspection"
+              >
+                Start an inspection of your own property
+              </button>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <TitleBlock
         property={property}

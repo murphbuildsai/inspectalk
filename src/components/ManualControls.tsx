@@ -16,6 +16,9 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
 
   const [addingItem, setAddingItem] = useState(false);
   const [newItem, setNewItem] = useState("");
+  // D-072: the item whose "couldn't inspect" reason box is open, and the reason typed so far.
+  const [limitFor, setLimitFor] = useState<string | null>(null);
+  const [limitNote, setLimitNote] = useState("");
 
   const roomState = inspection.rooms.find((r) => r.roomId === room.id);
   const locked = isLocked(inspection);
@@ -52,6 +55,20 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
     setFeedback({ ok: result.ok, message: result.message });
   }
 
+  async function markNotInspected(event: React.FormEvent, checklistItemId: string) {
+    event.preventDefault();
+    const result = await inspectionService.setChecklistStatus(
+      { roomId: room.id, checklistItemId, status: "not_inspected", note: limitNote },
+      "inspector",
+      "manual-ui",
+    );
+    setFeedback({ ok: result.ok, message: result.message });
+    if (result.ok) {
+      setLimitFor(null);
+      setLimitNote("");
+    }
+  }
+
   async function sendInvalidPayload() {
     // Deliberately invalid: exercises the same validation path agent tool calls use.
     const result = await inspectionService.recordFinding(
@@ -70,7 +87,8 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
 
       <ul className="mb-4 grid grid-cols-1 gap-2">
         {room.checklist.map((item) => {
-          const status = roomState?.checklist.find((c) => c.itemId === item.id)?.status ?? "pending";
+          const itemState = roomState?.checklist.find((c) => c.itemId === item.id);
+          const status = itemState?.status ?? "pending";
           const before = shown.current.get(`${room.id}:${item.id}`);
           const changed = before !== undefined && before !== status;
           return (
@@ -118,6 +136,41 @@ export function ManualControls({ room, inspection }: { room: Room; inspection: I
                   })}
                 </span>
               </span>
+              {status === "not_inspected" ? (
+                <p className="mt-1.5 px-1 text-xs text-graphite" data-testid={`limitation-${item.id}`}>
+                  <span className="font-semibold">Not inspected</span>
+                  {itemState?.note ? ` — ${itemState.note}` : ""}
+                </p>
+              ) : null}
+              {!locked && limitFor === item.id ? (
+                <form onSubmit={(e) => void markNotInspected(e, item.id)} className="mt-1.5 flex gap-2" data-testid={`limitation-form-${item.id}`}>
+                  <label htmlFor={`limit-${item.id}`} className="sr-only">Why couldn&apos;t you inspect {item.label}?</label>
+                  <input
+                    id={`limit-${item.id}`}
+                    value={limitNote}
+                    onChange={(e) => setLimitNote(e.target.value)}
+                    placeholder="Why? e.g. viewed from the hatch only"
+                    maxLength={160}
+                    autoFocus
+                    className="tap min-w-0 flex-1 rounded-md border border-draft bg-sheet px-2 py-1.5 text-xs"
+                  />
+                  <button type="submit" disabled={limitNote.trim().length < 3} className="tap rounded-md border border-graphite px-2 py-1.5 text-xs font-medium hover:bg-sheet disabled:opacity-40">
+                    Save
+                  </button>
+                  <button type="button" onClick={() => { setLimitFor(null); setLimitNote(""); }} className="tap rounded-md px-2 py-1.5 text-xs text-pencil hover:text-graphite">
+                    Cancel
+                  </button>
+                </form>
+              ) : !locked && status !== "not_inspected" ? (
+                <button
+                  type="button"
+                  onClick={() => { setLimitFor(item.id); setLimitNote(""); }}
+                  className="mt-1 px-1 text-[11px] text-pencil underline-offset-2 hover:text-graphite hover:underline"
+                  data-testid={`not-inspected-${item.id}`}
+                >
+                  Couldn&apos;t inspect?
+                </button>
+              ) : null}
             </li>
           );
         })}

@@ -1,5 +1,6 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { InspectionReport } from "@/domain/report";
+import { checklistLabel } from "@/domain/labels";
 import type { Severity } from "@/domain/types";
 
 /**
@@ -69,6 +70,9 @@ export function ReportPdf({
 }) {
   const findingCount = Object.values(report.severityCounts).reduce((a, b) => a + b, 0);
   const photoFindings = report.rooms.flatMap((r) => r.findings).filter((f) => f.photos.length > 0);
+  const limitations = report.rooms.flatMap((room) => room.items
+    .filter((item) => item.status === "not_inspected")
+    .map((item) => `${room.name} — ${item.label}: ${item.note ?? ""}`));
   return (
     <Document title={report.title} author="Inspectalk" subject="Inspection report" creator="Inspectalk" producer="Inspectalk">
       <Page size="A4" style={s.page}>
@@ -123,7 +127,7 @@ export function ReportPdf({
             </Text>
             <View style={s.itemsRow}>
               {room.items.map((item) => (
-                <View key={item.label} style={s.item}>
+                <View key={item.label} style={item.status === "not_inspected" ? [s.item, { width: "100%" }] : s.item}>
                   <Text>
                     {item.label}
                     {item.added && !room.added ? <Text style={s.muted}> (added)</Text> : null}
@@ -132,9 +136,11 @@ export function ReportPdf({
                     style={{
                       color: item.status === "satisfactory" ? C.stamp : item.status === "attention" ? C.redline : C.pencil,
                       fontFamily: item.status === "attention" ? "Helvetica-Bold" : "Helvetica",
+                      ...(item.status === "not_inspected" ? { flex: 1, marginLeft: 8 } : {}),
                     }}
                   >
-                    {item.status}
+                    {checklistLabel(item.status)}
+                    {item.status === "not_inspected" && item.note ? ` — ${item.note}` : null}
                   </Text>
                 </View>
               ))}
@@ -156,6 +162,15 @@ export function ReportPdf({
             ))}
           </View>
         ))}
+
+        {limitations.length ? (
+          <View>
+            <Text style={s.h2}>Limitations</Text>
+            {limitations.map((limitation, index) => (
+              <Text key={index} style={{ color: C.pencil, marginBottom: 2 }}>• {limitation}</Text>
+            ))}
+          </View>
+        ) : null}
 
         {photoFindings.length ? (
           <View>

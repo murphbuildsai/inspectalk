@@ -17,6 +17,9 @@ const SEVERITY_TONE: Record<Severity, string> = {
 /** The inspection report: built only from recorded data; printable; human approval. */
 export function ReportView({ property, inspection }: { property: Property; inspection: Inspection }) {
   const report = buildReport(inspection, property);
+  const limitations = report.rooms.flatMap((room) => room.items
+    .filter((item) => item.status === "not_inspected")
+    .map((item) => `${room.name} — ${item.label}: ${item.note ?? ""}`));
   const [reviewed, setReviewed] = useState(false);
   const [name, setName] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -144,6 +147,7 @@ export function ReportView({ property, inspection }: { property: Property; inspe
                     }
                   >
                     {checklistLabel(item.status)}
+                    {item.status === "not_inspected" && item.note ? ` — ${item.note}` : null}
                   </span>
                 </li>
               ))}
@@ -166,6 +170,15 @@ export function ReportView({ property, inspection }: { property: Property; inspe
             ) : null}
           </section>
         ))}
+
+        {limitations.length ? (
+          <section className="mt-6" aria-label="Limitations">
+            <h3 className="font-drafted mb-1 text-base font-semibold">Limitations</h3>
+            <ul className="list-inside list-disc space-y-1 text-sm text-pencil">
+              {limitations.map((limitation, index) => <li key={index}>{limitation}</li>)}
+            </ul>
+          </section>
+        ) : null}
 
         {report.removedFindings.length ? (
           <section className="mt-6">
