@@ -14,7 +14,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       </header>
       <main className="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
         <h1 className="font-drafted text-4xl font-bold tracking-tight text-white sm:text-5xl">{title}</h1>
-        <p className="mt-4 text-sm text-[#a9bcb6]">Last updated: December 10, 2026</p>
+        <p className="mt-4 text-sm text-[#a9bcb6]">Last updated: December 11, 2026</p>
         <div className="mt-12 space-y-9 text-base leading-relaxed text-[#a9bcb6] [&_h2]:mb-3 [&_h2]:font-drafted [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_a]:text-mint [&_a]:underline [&_p+p]:mt-3">
           {children}
         </div>

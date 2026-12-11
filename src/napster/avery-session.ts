@@ -45,6 +45,9 @@ export type AveryControllerDeps = {
   now?: () => string;
 };
 
+/** How often the app reports in while Avery is live. The server ends sessions silent for 150 s. */
+export const HEARTBEAT_MS = 60_000;
+
 export const CLIENT_HEADER = { "x-sitescribe-client": "sitescribe-web" } as const;
 
 const FRIENDLY_ERRORS: Record<string, string> = {
@@ -59,7 +62,9 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   IDENTITY_NOT_CONFIGURED: "The server's memory-identity secret isn't configured. See README setup.",
   GLOBAL_DAILY_LIMIT: "Today's demo sessions are used up. Please try again tomorrow.",
   GUEST_VOICE_USED: "You've used the demo's voice session. Sign in with Google for a free voice trial.",
-  VOICE_TRIAL_USED: "You've used your free voice minutes. You can keep inspecting by hand.",
+  VOICE_MINUTES_USED: "You've used your voice minutes for this period. You can keep inspecting by hand, or upgrade on the Pricing page.",
+  PLAN_REQUIRED: "Your trial has ended. Choose a plan on the Pricing page to keep using Avery.",
+  ALREADY_LIVE: "Avery is still connected on another device or tab. End it there, or try again in a couple of minutes.",
   HOST_NOT_ALLOWED: "This address isn't allowed to start sessions.",
   SIGN_IN_NOT_CONFIGURED: "Sign-in isn't configured on this deployment.",
   USAGE_CHECK_FAILED: "Couldn't check your session allowance. Is the database migration applied?",
@@ -76,6 +81,7 @@ export class AveryController {
   private cancelRequested = false;
   private micPoll: ReturnType<typeof setInterval> | null = null;
   private autoEnd: ReturnType<typeof setTimeout> | null = null;
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
   private maxMinutes: number | null = null;
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => string;
@@ -192,6 +198,9 @@ export class AveryController {
   private startLiveTimers() {
     this.stopLiveTimers();
     this.micPoll = setInterval(() => this.syncMicState(), 1000);
+    // "Still here" signal (D-073): if it stops (phone died), the server ends the session within ~2 minutes.
+    void this.sendHeartbeat();
+    this.heartbeat = setInterval(() => void this.sendHeartbeat(), HEARTBEAT_MS);
     if (this.maxMinutes) {
       this.autoEnd = setTimeout(() => {
         this.event(`Time limit reached (${this.maxMinutes} min). Ending the session.`);
@@ -203,8 +212,30 @@ export class AveryController {
   private stopLiveTimers() {
     if (this.micPoll) clearInterval(this.micPoll);
     if (this.autoEnd) clearTimeout(this.autoEnd);
+    if (this.heartbeat) clearInterval(this.heartbeat);
     this.micPoll = null;
     this.autoEnd = null;
+    this.heartbeat = null;
+  }
+
+  private async sendHeartbeat() {
+    const ref = this.sessionRef;
+    if (!ref || this.state.phase !== "live") return;
+    try {
+      const res = await this.fetchImpl("/api/napster/session", {
+        method: "PATCH",
+        headers: { ...CLIENT_HEADER, "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionRef: ref }),
+      });
+      if (!res.ok) return; // a missed beat is fine; the server allows ~2 minutes
+      const body = (await res.json().catch(() => null)) as { live?: unknown } | null;
+      if (body?.live === false && this.sessionRef === ref) {
+        this.event("The session was closed on the server. Ending it here.");
+        void this.end();
+      }
+    } catch {
+      // Offline for a moment: the next beat retries.
+    }
   }
 
   /** Interrupt Avery's current reply. */

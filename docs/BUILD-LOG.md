@@ -1,5 +1,19 @@
 # Build log
 
+## 2026-12-11 — Upgrade 4D: three paid plans
+
+Implemented the user-authorized `.codex-tasks/upgrade-4d.md` scope: Solo $19/month,
+Pro $79/month and Inspector $179/month, with the specified minutes, session limits,
+audiences, FAQ, legal copy and account-aware billing actions. Kept the shared LegalPage
+and existing voice-allowance logic. Updated component tests and TEST-PLAN pricing rows.
+
+Both requested `npx` checks failed before execution because the launcher references a
+missing `AppData/Roaming/npm/node_modules/npm/bin/npx-cli.js`. Direct installed-tool
+fallbacks passed: `node node_modules/vitest/vitest.mjs run tests/unit/components`
+(5 files, 52 tests) and `node node_modules/typescript/bin/tsc --noEmit -p .` (exit 0).
+Tests use mocked billing/navigation; no live billing, voice sessions or browser visual
+checks were performed. No git commands were run and no protected task paths were edited.
+
 ## 2026-12-10 — Upgrade 3c: custom templates (D-072)
 
 Implemented the scope authorized by `.codex-tasks/upgrade-3c.md`: member-only template creation,

@@ -45,7 +45,7 @@ command as is. Before the first deploy, open **Environment Variables** and add t
 | `SITESCRIBE_MAX_ACTIVE_SESSIONS` | `3` | no |
 | `SITESCRIBE_MAX_SESSION_MINUTES` | `8` | no |
 
-Do **not** add `SUPABASE_SECRET_KEY`: only local admin scripts use it. Never add a `NEXT_PUBLIC_` prefix to a secret.
+Do **not** add `SUPABASE_SECRET_KEY` for the base app; since D-073 only the billing webhook uses it (see below). Never add a `NEXT_PUBLIC_` prefix to a secret.
 Keep "Automatically expose System Environment Variables" on (default): the session endpoint trusts the deployment's
 own `*.vercel.app` hostnames through them (D-056). For a custom domain, also set `SITESCRIBE_ALLOWED_HOSTS`.
 
@@ -108,3 +108,13 @@ a tab left open is also stopped by the browser timer and the Napster player's in
 
 1. Supabase → SQL editor: run `supabase/migrations/0007_templates_and_properties.sql` once (after 0006). Done 2026-12-10.
 2. Avery's instructions changed (Not inspected, real properties): run `npm run napster:ensure-agent -- --update` on your machine (uses your local `.env.local`; Claude never sees the key). Until then she won't know the not_inspected status.
+
+## Trial, plans and billing (D-073)
+
+1. **Supabase:** run `supabase/migrations/0009_trial_and_billing.sql` in the SQL editor **before** deploying the code (the app calls `my_access` and `reserve_session_slot_v4`).
+2. **Vercel (Production):** `STRIPE_PRICE_SOLO`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_INSPECTOR` (Config), and the owner pastes the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY` (Secret). Billing stays off (`BILLING_NOT_CONFIGURED`) until all six are set.
+   This replaces the earlier rule "do not add SUPABASE_SECRET_KEY": the billing webhook needs it to update a member's plan. It is never `NEXT_PUBLIC_` and is only read in `src/server/billing/`.
+3. Raise or delete the demo-era overrides `SITESCRIBE_GLOBAL_DAILY_SESSIONS` and `SITESCRIBE_MAX_ACTIVE_SESSIONS` in Vercel (code defaults: 1,000 and 25).
+4. **Stripe (test mode first):** products Inspectalk Solo ($19), Pro ($79), Inspector ($179), monthly; webhook `https://inspectalk.app/api/billing/webhook` with `checkout.session.completed` and `customer.subscription.created/updated/deleted`; billing portal with plan switching between the three, cancellation and downgrades at period end.
+5. Test with card 4242 4242 4242 4242, then repeat products, webhook, portal and keys in live mode.
+

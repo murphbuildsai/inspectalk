@@ -4,11 +4,10 @@ import { requireUser } from "@/server/auth";
 import {
   createNewInspection,
   findTemplate,
-  FREE_OPEN_INSPECTIONS,
   getOrCreateCurrentInspection,
   listInspections,
-  openRealInspectionCount,
 } from "@/server/inspections/service";
+import { getMyAccess } from "@/server/access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +32,7 @@ export async function GET(request: Request) {
 /**
  * POST with no body: a fresh Westbrook demo inspection (Reset demo).
  * POST { templateId, propertyName, addressLabel }: a real inspection from a template (D-072).
- * Free members and guests can have one real inspection in progress at a time; pro members any number.
+ * Trial and paid members only (D-073); after the trial, members keep read access to everything.
  */
 export async function POST(request: Request) {
   const auth = await requireUser(request);
@@ -62,14 +61,18 @@ export async function POST(request: Request) {
     const template = await findTemplate(supabase, parsed.data.templateId);
     if (!template) return NextResponse.json({ error: "TEMPLATE_NOT_FOUND" }, { status: 404, headers: NO_STORE });
 
-    const { data: profile } = await supabase.from("profiles").select("plan").eq("id", user.id).maybeSingle<{ plan: string }>();
-    if (profile?.plan !== "pro" && (await openRealInspectionCount(supabase, user.id)) >= FREE_OPEN_INSPECTIONS) {
+    // D-073: trial and paid members start inspections; after the trial it's read-only. Fails closed.
+    const access = await getMyAccess(supabase);
+    if (!access?.canStartInspections) {
       return NextResponse.json(
         {
-          error: "FREE_INSPECTION_LIMIT",
-          message: "The free plan has one inspection in progress at a time. Approve the open one first, then start the next.",
+          error: "PLAN_REQUIRED",
+          message:
+            access?.tier === "expired"
+              ? "Your trial has ended. Your inspections and reports are still here; choose a plan to start new ones."
+              : "Sign in with Google to start a 14-day free trial and inspect your own properties.",
         },
-        { status: 403, headers: NO_STORE },
+        { status: 402, headers: NO_STORE },
       );
     }
 

@@ -3,7 +3,7 @@ import type { NapsterCompanionApiConfig } from "@touchcastllc/napster-companion-
 import { AveryController, type SdkModule } from "@/napster/avery-session";
 
 /** MOCKED Napster Web SDK — no network, no billing. Live behaviour is verified manually. */
-function setup(opts: { tokenOk?: boolean; micMuted?: boolean } = {}) {
+function setup(opts: { tokenOk?: boolean; micMuted?: boolean, heartbeatLive?: boolean } = {}) {
   let config: NapsterCompanionApiConfig | undefined;
   let getToken: (() => Promise<string>) | undefined;
   let micMuted = opts.micMuted ?? false;
@@ -28,6 +28,7 @@ function setup(opts: { tokenOk?: boolean; micMuted?: boolean } = {}) {
   });
   const fetchImpl = vi.fn(async (_url: string | URL | Request, req?: RequestInit) => {
     if (req?.method === "DELETE") return new Response(JSON.stringify({ ended: true }));
+    if (req?.method === "PATCH") return new Response(JSON.stringify({ live: opts.heartbeatLive ?? true }));
     return opts.tokenOk === false
       ? new Response(JSON.stringify({ error: "LIVE_SESSIONS_DISABLED" }), { status: 403 })
       : new Response(JSON.stringify({ token: "tok_mock", sessionRef: "8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11", maxMinutes: 8 }));
@@ -102,6 +103,43 @@ describe("AveryController (mocked SDK)", () => {
       vi.advanceTimersByTime(8 * 60_000);
       expect(t.destroy).toHaveBeenCalled();
       expect(t.controller.getState().phase).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sends a heartbeat while live and ends when the server says the session is over (D-073)", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup({ heartbeatLive: false });
+      await t.controller.start(t.container);
+      await t.token();
+      t.cfg().onAvatarReady?.(true);
+      await vi.advanceTimersByTimeAsync(10);
+      const beats = t.fetchImpl.mock.calls.filter(([, r]) => (r as RequestInit)?.method === "PATCH");
+      expect(beats).toHaveLength(1);
+      expect(JSON.parse(String((beats[0]![1] as RequestInit).body))).toEqual({ sessionRef: "8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11" });
+      await vi.advanceTimersByTimeAsync(10);
+      expect(t.destroy).toHaveBeenCalled();
+      expect(t.controller.getState().phase).toBe("idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps beating every minute while the server says live, and stops after end()", async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup();
+      await t.controller.start(t.container);
+      await t.token();
+      t.cfg().onAvatarReady?.(true);
+      await vi.advanceTimersByTimeAsync(3 * 60_000 + 10);
+      const count = () => t.fetchImpl.mock.calls.filter(([, r]) => (r as RequestInit)?.method === "PATCH").length;
+      expect(count()).toBe(4); // right away, then at 1, 2 and 3 minutes
+      await t.controller.end();
+      await vi.advanceTimersByTimeAsync(3 * 60_000);
+      expect(count()).toBe(4);
     } finally {
       vi.useRealTimers();
     }

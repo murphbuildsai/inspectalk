@@ -64,12 +64,25 @@ export type SessionPrincipal =
 export function spendLimits() {
   return {
     dailyPerUser: intFromEnv("SITESCRIBE_DAILY_SESSIONS_PER_USER", 20, 1, 200),
-    globalDaily: intFromEnv("SITESCRIBE_GLOBAL_DAILY_SESSIONS", 40, 1, 500),
-    maxActive: intFromEnv("SITESCRIBE_MAX_ACTIVE_SESSIONS", 3, 1, 5),
+    // Site-wide safety caps (protect the Napster balance if something goes wrong), sized for paying customers.
+    globalDaily: intFromEnv("SITESCRIBE_GLOBAL_DAILY_SESSIONS", 1000, 1, 20000),
+    maxActive: intFromEnv("SITESCRIBE_MAX_ACTIVE_SESSIONS", 25, 1, 200),
     maxMinutes: intFromEnv("SITESCRIBE_MAX_SESSION_MINUTES", 8, 1, 30),
-    // Per-plan voice allowances (D-071), enforced in Postgres by reserve_session_slot_v3.
+    // Per-tier voice allowances (D-071, D-073), enforced in Postgres by reserve_session_slot_v4.
     guestMinutes: intFromEnv("SITESCRIBE_GUEST_SESSION_MINUTES", 3, 1, 30),
-    trialMinutes: intFromEnv("SITESCRIBE_FREE_TRIAL_MINUTES", 15, 0, 600),
+    /** 14-day Pro trial: voice minutes in total. */
+    trialMinutes: intFromEnv("SITESCRIBE_TRIAL_MINUTES", 60, 0, 600),
+    /** Paid plans: voice minutes per billing period. */
+    soloMinutes: intFromEnv("SITESCRIBE_SOLO_MINUTES", 150, 0, 5000),
+    proMinutes: intFromEnv("SITESCRIBE_PRO_MINUTES", 600, 0, 10000),
+    /** Longest single session during the free trial. */
+    memberSessionMinutes: intFromEnv("SITESCRIBE_MEMBER_SESSION_MINUTES", 30, 1, 60),
+    // Inspector plan (D-073): sized for full home inspections (2-4 hours on site, ~13 a month).
+    inspectorMinutes: intFromEnv("SITESCRIBE_INSPECTOR_MINUTES", 2000, 0, 20000),
+    /** Paid plans: a session runs until the minutes run out, up to this ceiling (a backstop, not a usage limit). */
+    paidSessionMinutes: intFromEnv("SITESCRIBE_PAID_SESSION_MINUTES", 240, 1, 300),
+    // Paying members are limited by minutes; this only stops runaway reconnects.
+    memberDailySessions: intFromEnv("SITESCRIBE_MEMBER_DAILY_SESSIONS", 60, 1, 500),
   };
 }
 
@@ -79,7 +92,9 @@ const SLOT_ERRORS: Record<number, SessionServiceError> = {
   [-3]: { status: 429, code: "GLOBAL_DAILY_LIMIT", message: "Today's demo sessions are used up." },
   [-4]: { status: 429, code: "TOO_MANY_ACTIVE", message: "Too many sessions are running right now.", retryAfterSeconds: 30 },
   [-5]: { status: 403, code: "GUEST_VOICE_USED", message: "The demo's voice session is used." },
-  [-6]: { status: 403, code: "VOICE_TRIAL_USED", message: "Your free voice minutes are used." },
+  [-6]: { status: 403, code: "VOICE_MINUTES_USED", message: "Your voice minutes for this period are used." },
+  [-7]: { status: 402, code: "PLAN_REQUIRED", message: "Your trial has ended. Choose a plan to keep using Avery." },
+  [-8]: { status: 409, code: "ALREADY_LIVE", message: "Avery is still connected on another device or tab.", retryAfterSeconds: 60 },
 };
 
 /**
@@ -123,14 +138,19 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
   }
   const limits = spendLimits();
   await sweepOverdueSessions(principal.supabase);
-  const { data, error } = await principal.supabase.rpc("reserve_session_slot_v3", {
+  const { data, error } = await principal.supabase.rpc("reserve_session_slot_v4", {
     p_daily_limit: limits.dailyPerUser,
     p_min_interval_seconds: 5,
     p_global_daily_limit: limits.globalDaily,
     p_max_active: limits.maxActive,
-    p_max_minutes: limits.maxMinutes,
-    p_guest_minutes: limits.guestMinutes,
+    p_member_daily_limit: limits.memberDailySessions,
+    p_guest_minutes: Math.min(limits.guestMinutes, limits.maxMinutes),
     p_trial_minutes: limits.trialMinutes,
+    p_solo_minutes: limits.soloMinutes,
+    p_pro_minutes: limits.proMinutes,
+    p_member_session_minutes: limits.memberSessionMinutes,
+    p_inspector_minutes: limits.inspectorMinutes,
+    p_paid_session_minutes: limits.paidSessionMinutes,
   });
   if (error) return { ok: false, error: { status: 503, code: "USAGE_CHECK_FAILED", message: "Couldn't check your session allowance." } };
   const row = (Array.isArray(data) ? data[0] : data) as { usage_id?: unknown; allowed_minutes?: unknown } | null;
@@ -148,7 +168,8 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
       ...(principal.displayName ? { name: principal.displayName } : {}),
     },
     usageId: slot,
-    allowedMinutes: Number.isFinite(allowed) && allowed > 0 ? Math.min(allowed, limits.maxMinutes) : limits.maxMinutes,
+    // Never longer than the longest allowance any tier has; the database already applied the caller's own.
+    allowedMinutes: Number.isFinite(allowed) && allowed > 0 ? Math.min(allowed, Math.max(limits.maxMinutes, limits.memberSessionMinutes, limits.paidSessionMinutes)) : limits.maxMinutes,
   };
 }
 
@@ -249,6 +270,25 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
 function deploymentEnv(): string {
   const env = process.env.VERCEL_ENV;
   return env === "production" || env === "preview" ? env : "dev";
+}
+
+/**
+ * Heartbeat (D-073): the app reports in every minute while Avery is live. If the reports stop (phone died,
+ * tab killed), the sweep closes the session at Napster within ~2 minutes and charges only the time used.
+ * Returns live=false when the session is already over, so the app can end it.
+ */
+export async function heartbeatSession(
+  sessionRef: string,
+  principal: SessionPrincipal = { kind: "local" },
+): Promise<{ ok: true; live: boolean } | { ok: false; error: SessionServiceError }> {
+  if (principal.kind !== "cloud") return { ok: true, live: true };
+  const usageId = Number(sessionRef);
+  if (!Number.isSafeInteger(usageId) || usageId <= 0) return { ok: true, live: false };
+  const { data, error } = await principal.supabase.rpc("session_heartbeat", { p_usage_id: usageId });
+  if (error) return { ok: false, error: { status: 503, code: "USAGE_CHECK_FAILED", message: "Couldn't record the heartbeat." } };
+  // Every member's heartbeat also closes other people's dead sessions, so nobody waits on a cron job.
+  await sweepOverdueSessions(principal.supabase);
+  return { ok: true, live: data === true };
 }
 
 export async function endSession(
