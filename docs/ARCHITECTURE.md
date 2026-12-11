@@ -69,13 +69,19 @@ Browser (Next.js client)                                       Server (Next.js r
 | `inspection_get_state` | snapshot (+ progress, `added` flags, photo ids and captions) | read-only |
 | `inspection_get_report_summary` | `buildReport` summary | read-only |
 
-Withheld: approval, reopening, hard delete, generic navigation, eval, queries, shell.
+Withheld: approval, reopening, report details (`setReportDetails`, D-079), hard delete, generic navigation, eval, queries, shell.
 
 **Added rooms and items (D-052).** The property (Westbrook) stays fixed. Rooms and items added during an inspection
 are stored in the inspection (`customRooms`, `customItems`, Zod defaults `[]`, so no migration) and merged over the
 property by `withAdditions()` in `src/domain/additions.ts`: once in `applyOperation` (so every op sees them) and in
 every reader (`getProgress`, `getInspectionSnapshot`, `buildReport`, the workbench). Room ids are now open slugs;
 an id that isn't in the inspection is rejected with `UNKNOWN_ROOM`. Only the four base rooms are drawn on the plan.
+
+**Report details (D-079).** `inspection.details` (Zod default, so no migration) holds the inspection date, inspector
+name and license, and the signers (tenants and landlord/manager for move-in, move-out and annual; client otherwise).
+Set at creation (`POST /api/inspections` `details`) or by the inspector-only `setReportDetails` op until approval;
+audited with field names, never values. `buildReport` exposes `details` (date falls back to the start of the
+inspection) and the PDF shows them on page 1 plus a signature section before the audit-trail appendix.
 
 **Photo evidence (D-058).** `src/services/photos.ts` prepares (resize, re-encode, strip EXIF), uploads to the private
 `finding-photos` bucket (migration 0003), then records the reference through the engine; if recording fails the file

@@ -72,6 +72,11 @@ function NewInspectionForm() {
   const [templateId, setTemplateId] = useState("builtin-move-out");
   const [propertyName, setPropertyName] = useState("");
   const [addressLabel, setAddressLabel] = useState("");
+  // Report details (D-079), all optional except the date, which defaults to today.
+  const [inspectedOn, setInspectedOn] = useState(localToday);
+  const [tenantNames, setTenantNames] = useState("");
+  const [landlordName, setLandlordName] = useState("");
+  const [clientName, setClientName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +94,14 @@ function NewInspectionForm() {
     const res = await fetch("/api/inspections", {
       method: "POST",
       headers: { ...CLIENT_HEADER, "Content-Type": "application/json" },
-      body: JSON.stringify({ templateId, propertyName, addressLabel }),
+      body: JSON.stringify({
+        templateId,
+        propertyName,
+        addressLabel,
+        details: rental
+          ? { inspectedOn: inspectedOn || null, tenantNames: tenantNames.trim() || null, landlordName: landlordName.trim() || null }
+          : { inspectedOn: inspectedOn || null, clientName: clientName.trim() || null },
+      }),
     }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { inspection?: unknown; error?: string; message?: string } | null;
     if (res?.ok && body?.inspection) return window.location.reload();
@@ -102,6 +114,8 @@ function NewInspectionForm() {
   }
 
   const all = templates ? [...templates.mine, ...templates.builtIn] : [];
+  const selected = all.find((t) => t.id === templateId);
+  const rental = RENTAL_TYPES.has(selected?.type ?? "move_out");
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4 text-sm" data-testid="new-inspection-form">
       <fieldset>
@@ -158,6 +172,29 @@ function NewInspectionForm() {
         />
       </label>
 
+      <fieldset className="space-y-3 rounded-lg border border-draft-soft p-3">
+        <legend className="px-1 font-medium">For the report <span className="font-normal text-pencil">(optional, you can change these later)</span></legend>
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium">Inspection date</span>
+          <input
+            type="date"
+            value={inspectedOn}
+            max={localToday()}
+            onChange={(e) => setInspectedOn(e.target.value)}
+            className="tap w-full rounded-md border border-draft bg-sheet px-3 py-2"
+            data-testid="new-inspected-on"
+          />
+        </label>
+        {rental ? (
+          <>
+            <DetailInput label="Tenant name(s)" value={tenantNames} onChange={setTenantNames} max={160} placeholder="e.g. Jordan Lee, Sam Rivera" testId="new-tenant-names" />
+            <DetailInput label="Landlord / manager" value={landlordName} onChange={setLandlordName} max={80} placeholder="Name or company" testId="new-landlord-name" />
+          </>
+        ) : (
+          <DetailInput label="Client" value={clientName} onChange={setClientName} max={80} placeholder="Who the inspection is for" testId="new-client-name" />
+        )}
+      </fieldset>
+
       {error ? <p role="alert" className="text-xs text-redline">{error}</p> : null}
       <button
         type="submit"
@@ -168,6 +205,32 @@ function NewInspectionForm() {
       </button>
       <p className="text-xs text-pencil">Your current inspection is kept. Rooms and items can still be added during the inspection.</p>
     </form>
+  );
+}
+
+const RENTAL_TYPES = new Set(["move_in", "move_out", "annual"]);
+
+/** Today's date in the user's own time zone, as YYYY-MM-DD. */
+function localToday(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function DetailInput({ label, value, onChange, max, placeholder, testId }: {
+  label: string; value: string; onChange: (v: string) => void; max: number; placeholder: string; testId: string;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium">{label}</span>
+      <input
+        maxLength={max}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="tap w-full rounded-md border border-draft bg-sheet px-3 py-2"
+        data-testid={testId}
+      />
+    </label>
   );
 }
 

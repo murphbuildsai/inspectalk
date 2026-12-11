@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { slugify, tidyLabel, uniqueId } from "./additions";
-import { InspectionTypeSchema, PropertySchema, RoomSchema } from "./schemas";
+import { InspectionTypeSchema, PropertySchema, RoomSchema, SetReportDetailsInputSchema } from "./schemas";
 import type { Property } from "./types";
 
 /**
@@ -71,6 +71,8 @@ export const NewInspectionInputSchema = z
     templateId: z.string().min(1).max(80),
     propertyName: z.string().trim().min(1).max(80),
     addressLabel: z.string().trim().min(1).max(160),
+    /** Optional report details set at creation (D-079); same rules as the setReportDetails operation. */
+    details: SetReportDetailsInputSchema.optional(),
   })
   .strict();
 export type NewInspectionInput = z.infer<typeof NewInspectionInputSchema>;

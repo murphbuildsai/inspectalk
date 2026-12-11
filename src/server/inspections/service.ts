@@ -50,13 +50,17 @@ export async function getOrCreateCurrentInspection(supabase: SupabaseClient, use
 export async function createNewInspection(
   supabase: SupabaseClient,
   userId: string,
-  from?: { template: InspectionTemplate; propertyName: string; addressLabel: string },
+  from?: { template: InspectionTemplate; propertyName: string; addressLabel: string; details?: Partial<Record<keyof Inspection["details"], string | null>> },
 ): Promise<Inspection> {
   const id = randomUUID();
   const now = new Date().toISOString();
   const property = from ? buildProperty(from.template, from, `prop-${id.slice(0, 8)}`) : DEMO_PROPERTY;
   const inspection: Inspection = {
-    ...createInspection(property, { actor: "inspector", now }, from ? { type: from.template.type, templateId: from.template.id, embedProperty: true } : {}),
+    ...createInspection(
+      property,
+      { actor: "inspector", now },
+      from ? { type: from.template.type, templateId: from.template.id, embedProperty: true, details: cleanDetails(from.details) } : {},
+    ),
     id,
   };
   const { error } = await supabase.from("inspections").insert({
@@ -69,6 +73,15 @@ export async function createNewInspection(
   });
   if (error) throw new Error("INSPECTION_CREATE_FAILED");
   return inspection;
+}
+
+/** Trim and blank → null, so stored details match what setReportDetails would store (D-079). */
+function cleanDetails(details: Partial<Record<keyof Inspection["details"], string | null>> | undefined): Partial<Inspection["details"]> {
+  const out: Partial<Inspection["details"]> = {};
+  for (const [key, value] of Object.entries(details ?? {}) as [keyof Inspection["details"], string | null][]) {
+    out[key] = value == null ? null : value.replace(/\s+/g, " ").trim() || null;
+  }
+  return out;
 }
 
 async function loadInspection(supabase: SupabaseClient, id: string): Promise<Inspection | null> {

@@ -1,5 +1,6 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import type { InspectionReport } from "@/domain/report";
+import type { ReactNode } from "react";
+import { formatInspectionDate, type InspectionReport } from "@/domain/report";
 import { checklistLabel, severityLabel } from "@/domain/labels";
 import type { Severity } from "@/domain/types";
 
@@ -59,6 +60,19 @@ const s = StyleSheet.create({
   auditRow: { flexDirection: "row", fontSize: 7.5, lineHeight: 1.4, paddingVertical: 3, paddingHorizontal: 7 },
   auditTime: { width: 108, paddingRight: 8 },
   auditBy: { width: 52, paddingRight: 8 },
+  detailsGrid: { flexDirection: "row", flexWrap: "wrap", marginBottom: 14, borderTopWidth: 0.75, borderTopColor: C.hairline, paddingTop: 10 },
+  detailCell: { width: "33.33%", paddingRight: 10, marginBottom: 8 },
+  detailLabel: { fontSize: 7.5, color: C.pencil, marginBottom: 1 },
+  detailValue: { fontFamily: "Helvetica-Bold", fontSize: 9.5 },
+  signIntro: { color: C.pencil, fontSize: 8.5, marginBottom: 12 },
+  signRow: { flexDirection: "row", gap: 16 },
+  signBlock: { flex: 1, borderWidth: 0.75, borderColor: C.hairline, borderRadius: 4, padding: 12 },
+  signRole: { fontFamily: "Helvetica-Bold", fontSize: 10, marginBottom: 10 },
+  signLine: { borderBottomWidth: 0.75, borderBottomColor: C.graphite, height: 22, marginBottom: 2, justifyContent: "flex-end" },
+  signCaption: { fontSize: 7, color: C.pencil, marginBottom: 10 },
+  checkRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 6 },
+  checkBox: { width: 9, height: 9, borderWidth: 0.9, borderColor: C.graphite, marginRight: 6, marginTop: 1 },
+  ruled: { borderBottomWidth: 0.5, borderBottomColor: C.pencil, height: 16 },
   disclaimer: { marginTop: 16, paddingTop: 8, borderTopWidth: 0.75, borderTopColor: C.hairline, fontSize: 7.5, color: C.pencil },
   runningHeader: { position: "absolute", top: 26, left: 40, right: 40, height: 18 },
   runningLine: { flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, lineHeight: 1.4, color: C.pencil, paddingBottom: 6, borderBottomWidth: 0.75, borderBottomColor: C.teal },
@@ -93,6 +107,64 @@ function checklistRow(room: InspectionReport["rooms"][number], row: number) {
         {item.note ? <Text style={s.note}>{item.note}</Text> : null}
       </View>;
     })}
+  </View>;
+}
+
+function detailCell(label: string, value: string) {
+  return <View key={label} style={s.detailCell}>
+    <Text style={s.detailLabel}>{label}</Text>
+    <Text style={s.detailValue}>{value}</Text>
+  </View>;
+}
+
+/** A blank line to sign on, with a printed name above it when we know it (D-079). */
+function signLine(caption: string, prefill?: string | null) {
+  return <View>
+    <View style={s.signLine}>{prefill ? <Text style={{ fontSize: 9.5 }}>{prefill}</Text> : null}</View>
+    <Text style={s.signCaption}>{caption}</Text>
+  </View>;
+}
+
+function signBlock(role: string, name: string | null, extra?: ReactNode) {
+  return <View style={s.signBlock}>
+    <Text style={s.signRole}>{role}</Text>
+    {signLine("Printed name", name)}
+    {signLine("Signature")}
+    {signLine("Date")}
+    {extra}
+  </View>;
+}
+
+function checkLine(text: string) {
+  return <View style={s.checkRow}>
+    <View style={s.checkBox} />
+    <Text style={{ flex: 1, fontSize: 8.5 }}>{text}</Text>
+  </View>;
+}
+
+/** Signature page (D-079): rentals are signed by landlord and tenant; other inspections by inspector and client. */
+function signatures(report: InspectionReport) {
+  const d = report.details;
+  const party = (role: string) => d.parties.find((p) => p.role === role)?.name ?? null;
+  const inspector = d.inspectorName ? `${d.inspectorName}${d.inspectorLicense ? ` (License ${d.inspectorLicense})` : ""}` : null;
+  return <View wrap={false} style={{ marginTop: 18 }}>
+    {heading("ACKNOWLEDGEMENT", "Signatures")}
+    <Text style={s.signIntro}>Sign by hand on a printed copy, or with your e-signature tool. Each party keeps a signed copy.</Text>
+    {d.kind === "rental" ? (
+      <View style={s.signRow}>
+        {signBlock("Landlord / manager", party("Landlord / manager"))}
+        {signBlock("Tenant(s)", party("Tenant(s)"), <View style={{ marginTop: 2 }}>
+          {checkLine("I agree this report fairly represents the condition of the property.")}
+          {checkLine("I do not agree, for these reasons:")}
+          <View style={s.ruled} /><View style={s.ruled} /><View style={s.ruled} />
+        </View>)}
+      </View>
+    ) : (
+      <View style={s.signRow}>
+        {signBlock("Inspector", inspector)}
+        {signBlock("Client acknowledgement", party("Client"), <Text style={{ fontSize: 8.5, color: C.pencil }}>I have received this report.</Text>)}
+      </View>
+    )}
   </View>;
 }
 
@@ -170,6 +242,15 @@ export function ReportPdf({
               )}
             </View>
           </View>
+        </View>
+
+        <View style={s.detailsGrid} wrap={false}>
+          {detailCell("Inspection date", formatInspectionDate(report.details.inspectedOn))}
+          {detailCell("Inspector", report.details.inspectorName
+            ? `${report.details.inspectorName}${report.details.inspectorLicense ? ` · License ${report.details.inspectorLicense}` : ""}`
+            : "—")}
+          {report.details.parties.map((p) => detailCell(p.role, p.name || "—"))}
+          {detailCell("Report revision", `v${report.inspection.version}`)}
         </View>
 
         <View wrap={false}>
@@ -268,15 +349,18 @@ export function ReportPdf({
           ))}
         </View> : null}
 
+        <Text style={s.disclaimer}>{report.disclaimer}</Text>
+
+        {signatures(report)}
+
         <View wrap={false}>
-          {heading("RECORD", "Audit trail")}
+          {heading("APPENDIX", "Audit trail")}
           <View style={[s.auditRow, { backgroundColor: C.forest, color: "#FFFFFF", fontFamily: "Helvetica-Bold" }]}>
             <Text style={s.auditTime}>Time</Text><Text style={s.auditBy}>By</Text><Text style={{ flex: 1 }}>Change</Text>
           </View>
           {report.audit[0] ? auditRow(report.audit[0], 0) : null}
         </View>
         {report.audit.slice(1).map((event, index) => auditRow(event, index + 1))}
-        <Text style={s.disclaimer}>{report.disclaimer}</Text>
 
       </Page>
     </Document>

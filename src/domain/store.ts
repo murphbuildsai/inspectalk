@@ -130,6 +130,11 @@ export class InspectionStore {
     return this.run<{ finding: Finding; photoId: string; caption: string; changed: boolean }>("captionPhoto", input, actor, channel);
   }
 
+  /** Report cover details and signers (D-079). Human-only (manual UI). No agent tool calls this. */
+  setReportDetails(input: unknown) {
+    return this.run<{ details: Inspection["details"]; changed: boolean; fields: string[] }>("setReportDetails", input, "inspector", "manual-ui");
+  }
+
   /** Human-only (manual UI). No agent tool calls this. */
   approveInspection(input: unknown) {
     return this.run<{ approvedBy: string; approvedAt: string }>("approveInspection", input, "inspector", "manual-ui");

@@ -116,6 +116,7 @@ export const AuditActionSchema = z.enum([
   "photo_added",
   "photo_removed",
   "photo_captioned",
+  "report_details_updated",
 ]);
 
 export const AuditEventSchema = z.object({
@@ -146,6 +147,25 @@ export const CustomItemSchema = z.object({
   addedAt: z.string().datetime(),
 });
 
+/** Cover details for the report (D-079): when, who inspected, and the parties who sign. Set by the inspector only. */
+const DetailText = (max: number) => z.string().trim().max(max).nullable();
+export const ReportDetailsSchema = z.object({
+  inspectedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  inspectorName: DetailText(80),
+  inspectorLicense: DetailText(40),
+  tenantNames: DetailText(160),
+  landlordName: DetailText(80),
+  clientName: DetailText(80),
+});
+export const EMPTY_REPORT_DETAILS = {
+  inspectedOn: null,
+  inspectorName: null,
+  inspectorLicense: null,
+  tenantNames: null,
+  landlordName: null,
+  clientName: null,
+} as const;
+
 export const InspectionSchema = z.object({
   id: z.string(),
   propertyId: z.string(),
@@ -169,6 +189,8 @@ export const InspectionSchema = z.object({
    */
   property: PropertySchema.optional(),
   templateId: z.string().max(80).nullable().default(null),
+  /** Report cover details and signers (D-079). Default keeps earlier inspections loadable. */
+  details: ReportDetailsSchema.default({ ...EMPTY_REPORT_DETAILS }),
   /** Monotonic counter used for deterministic IDs. */
   sequence: z.number().int().nonnegative(),
   /** Incremented on every successful mutation (optimistic-concurrency ready for Phase 2). */
@@ -267,6 +289,27 @@ export const ApproveInspectionInputSchema = z
   .object({
     approverName: z.string().trim().min(1).max(60).describe("Name of the human approving the report."),
     confirm: z.literal(true).describe("Must be true: approval is final."),
+  })
+  .strict();
+
+/** A real calendar date, at most one day in the future (time zones). */
+const InspectionDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.")
+  .refine((v) => {
+    const t = Date.parse(`${v}T00:00:00Z`);
+    return Number.isFinite(t) && new Date(t).toISOString().startsWith(v) && t <= Date.now() + 86_400_000;
+  }, "Not a valid inspection date.");
+const OptionalDetail = (max: number) => z.string().max(max).nullable().optional();
+
+export const SetReportDetailsInputSchema = z
+  .object({
+    inspectedOn: InspectionDateSchema.nullable().optional(),
+    inspectorName: OptionalDetail(80),
+    inspectorLicense: OptionalDetail(40),
+    tenantNames: OptionalDetail(160),
+    landlordName: OptionalDetail(80),
+    clientName: OptionalDetail(80),
   })
   .strict();
 

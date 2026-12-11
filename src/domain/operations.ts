@@ -10,6 +10,8 @@ import {
   SEVERITIES,
   SelectRoomInputSchema,
   ApproveInspectionInputSchema,
+  EMPTY_REPORT_DETAILS,
+  SetReportDetailsInputSchema,
   SetChecklistStatusInputSchema,
   SetInspectionStatusInputSchema,
   UpdateFindingInputSchema,
@@ -55,7 +57,7 @@ const TYPE_LABEL: Record<Inspection["type"], string> = {
 export function createInspection(
   property: Property,
   ctx: OperationContext,
-  options: { type?: Inspection["type"]; templateId?: string | null; embedProperty?: boolean } = {},
+  options: { type?: Inspection["type"]; templateId?: string | null; embedProperty?: boolean; details?: Partial<Inspection["details"]> } = {},
 ): Inspection {
   const type = options.type ?? "move_out";
   return {
@@ -64,6 +66,7 @@ export function createInspection(
     type,
     ...(options.embedProperty ? { property } : {}),
     templateId: options.templateId ?? null,
+    details: { ...EMPTY_REPORT_DETAILS, ...options.details },
     status: "not_started",
     activeRoomId: null,
     approval: null,
@@ -900,6 +903,53 @@ export function getInspectionSnapshot(inspection: Inspection, baseProperty: Prop
 }
 
 export type InspectionSnapshot = ReturnType<typeof getInspectionSnapshot>;
+
+// ---------------------------------------------------------------------------
+// Report details (D-079): cover details and signers. Inspector only; editable until approved.
+
+const DETAIL_LABELS: Record<keyof Inspection["details"], string> = {
+  inspectedOn: "inspection date",
+  inspectorName: "inspector",
+  inspectorLicense: "license number",
+  tenantNames: "tenants",
+  landlordName: "landlord / manager",
+  clientName: "client",
+};
+
+export function setReportDetails(
+  inspection: Inspection,
+  _property: Property,
+  rawInput: unknown,
+  ctx: OperationContext,
+): OperationResult<{ details: Inspection["details"]; changed: boolean; fields: string[] }> {
+  const parsed = SetReportDetailsInputSchema.safeParse(rawInput);
+  if (!parsed.success) return validationFailure(parsed.error);
+  if (ctx.actor !== "inspector") return fail("TRANSITION_NOT_ALLOWED", "Only the inspector can change the report details.");
+  if (inspection.status === "approved") return fail("INSPECTION_LOCKED", "This inspection is approved, so its report details can't change.");
+
+  const details = { ...inspection.details };
+  const fields: (keyof Inspection["details"])[] = [];
+  for (const key of Object.keys(DETAIL_LABELS) as (keyof Inspection["details"])[]) {
+    if (!(key in parsed.data)) continue;
+    const raw = parsed.data[key];
+    const value = raw == null ? null : normalizeWhitespace(raw) || null;
+    if (value !== details[key]) {
+      details[key] = value;
+      fields.push(key);
+    }
+  }
+  if (fields.length === 0) {
+    return { ok: true, inspection, value: { details, changed: false, fields: [] }, message: "The report details are unchanged." };
+  }
+  const next = bump(inspection);
+  next.details = details;
+  const names = fields.map((f) => DETAIL_LABELS[f]);
+  next.auditLog = [
+    ...inspection.auditLog,
+    audit(next, ctx, "report_details_updated", `Report details updated: ${names.join(", ")}`, null, null, { fields }),
+  ];
+  return { ok: true, inspection: next, value: { details, changed: true, fields }, message: `Saved the report details (${names.join(", ")}).` };
+}
 
 // ---------------------------------------------------------------------------
 // helpers

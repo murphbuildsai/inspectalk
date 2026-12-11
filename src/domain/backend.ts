@@ -11,6 +11,7 @@ import {
   selectRoom,
   setChecklistStatus,
   setInspectionStatus,
+  setReportDetails,
   updateFinding,
   voidFinding,
 } from "./operations";
@@ -38,6 +39,7 @@ export const OPERATION_NAMES = [
   "attachPhoto",
   "removePhoto",
   "captionPhoto",
+  "setReportDetails",
 ] as const;
 export type OperationName = (typeof OPERATION_NAMES)[number];
 
@@ -108,6 +110,8 @@ export function applyOperation(
       return removePhoto(inspection, property, request.input, ctx);
     case "captionPhoto":
       return captionPhoto(inspection, property, request.input, ctx);
+    case "setReportDetails":
+      return setReportDetails(inspection, property, request.input, ctx);
   }
 }
 

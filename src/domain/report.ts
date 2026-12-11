@@ -21,6 +21,17 @@ export type InspectionReport = {
   property: { name: string; addressLabel: string; isFictional: boolean };
   inspection: { id: string; type: string; status: Inspection["status"]; version: number };
   approval: Inspection["approval"];
+  /**
+   * Cover details and signers (D-079). `inspectedOn` falls back to the day the inspection started.
+   * `kind` picks the signature layout: rentals (landlord + tenant) or a client inspection (inspector + client).
+   */
+  details: {
+    inspectedOn: string;
+    inspectorName: string | null;
+    inspectorLicense: string | null;
+    kind: "rental" | "client";
+    parties: { role: string; name: string | null }[];
+  };
   isDraft: boolean;
   progress: { resolved: number; total: number };
   severityCounts: Record<Severity, number>;
@@ -94,6 +105,7 @@ export function buildReport(inspection: Inspection, baseProperty: Property): Ins
     property: { name: property.name, addressLabel: property.addressLabel, isFictional: property.isFictional },
     inspection: { id: inspection.id, type: TYPE_LABEL[inspection.type], status: inspection.status, version: inspection.version },
     approval: inspection.approval,
+    details: reportDetails(inspection),
     isDraft: inspection.status !== "approved",
     progress: { resolved: progress.resolved, total: progress.total },
     severityCounts,
@@ -108,6 +120,32 @@ export function buildReport(inspection: Inspection, baseProperty: Property): Ins
       "independently verified and are not a safety, code-compliance or habitability certification. This report " +
       "does not assign liability or cost responsibility.",
   };
+}
+
+const RENTAL_TYPES = new Set<Inspection["type"]>(["move_in", "move_out", "annual"]);
+
+function reportDetails(inspection: Inspection): InspectionReport["details"] {
+  const d = inspection.details;
+  const started = inspection.auditLog[0]?.at ?? new Date().toISOString();
+  const rental = RENTAL_TYPES.has(inspection.type);
+  return {
+    inspectedOn: d.inspectedOn ?? started.slice(0, 10),
+    inspectorName: d.inspectorName,
+    inspectorLicense: d.inspectorLicense,
+    kind: rental ? "rental" : "client",
+    parties: rental
+      ? [
+          { role: "Landlord / manager", name: d.landlordName },
+          { role: "Tenant(s)", name: d.tenantNames },
+        ]
+      : [{ role: "Client", name: d.clientName }],
+  };
+}
+
+/** "2026-12-11" → "December 11, 2026" (no time zone shift). */
+export function formatInspectionDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(y!, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 }
 
 function buildSummary(

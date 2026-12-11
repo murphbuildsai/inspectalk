@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { checklistLabel, INSPECTION_STATUS_LABEL, severityLabel } from "@/domain/labels";
-import { buildReport, type ReportFinding } from "@/domain/report";
+import { buildReport, formatInspectionDate, type ReportFinding } from "@/domain/report";
+import { ReportDetailsPanel } from "./ReportDetailsPanel";
 import { usePhotoUrls } from "./FindingPhotos";
 import type { Inspection, Property, Severity } from "@/domain/types";
 import { inspectionService } from "@/services/inspection-service";
@@ -75,6 +76,8 @@ export function ReportView({ property, inspection }: { property: Property; inspe
         </p>
       ) : null}
 
+      <ReportDetailsPanel inspection={inspection} />
+
       <article id="report-sheet" className="relative rounded-xl border border-draft bg-sheet p-6 shadow-panel sm:p-8" data-testid="report-sheet">
         {report.approval ? (
           <div
@@ -94,6 +97,12 @@ export function ReportView({ property, inspection }: { property: Property; inspe
         <header className="border-b-2 border-graphite pb-4 sm:max-w-[70%]">
           <h2 className="font-drafted text-2xl font-bold leading-tight">{report.title}</h2>
           <p className="mt-1 text-sm text-pencil">{report.property.addressLabel}</p>
+          <p className="mt-1 text-sm" data-testid="report-cover-details">
+            Inspected {formatInspectionDate(report.details.inspectedOn)}
+            {report.details.inspectorName ? ` by ${report.details.inspectorName}` : ""}
+            {report.details.inspectorLicense ? ` (license ${report.details.inspectorLicense})` : ""}
+            {report.details.parties.filter((p) => p.name).map((p) => ` · ${p.role}: ${p.name}`).join("")}
+          </p>
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-[11px] text-pencil">Status</dt>

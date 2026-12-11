@@ -38,7 +38,9 @@ function auditEvent(index: number, action: AuditEvent["action"], summary: string
 
 export function sampleMoveout(): { inspection: Inspection; property: Property } {
   const property = WESTBROOK_RESIDENCE;
-  const inspection = createInspection(property, ctx);
+  const inspection = createInspection(property, ctx, {
+    details: { inspectedOn: "2026-12-11", inspectorName: "Billy Murphy", tenantNames: "Jordan Lee, Sam Rivera", landlordName: "Westbrook Property Co." },
+  });
   inspection.customRooms = [{ id: "laundry-room", name: "Laundry room", addedBy: "inspector", addedAt: at(1) }];
   inspection.customItems = [
     { roomId: "laundry-room", id: "washer", label: "Washer connections", addedBy: "inspector", addedAt: at(1) },
@@ -95,7 +97,10 @@ export function sampleHomeApproved(): { inspection: Inspection; property: Proper
     id: "prop-fictional-maple", name: "Maple House (fictional)", addressLabel: "24 Example Lane, Sampletown - fictional review property",
     isFictional: true, rooms: template.rooms,
   });
-  const inspection = createInspection(property, ctx, { type: template.type, templateId: template.id, embedProperty: true });
+  const inspection = createInspection(property, ctx, {
+    type: template.type, templateId: template.id, embedProperty: true,
+    details: { inspectedOn: "2026-12-10", inspectorName: "Billy Murphy", inspectorLicense: "HI-00000 (sample)", clientName: "Taylor Morgan" },
+  });
   inspection.findings = findings([
     ["exterior-grounds", "grading-drainage", "Low area beside the rear wall collects water", "moderate"],
     ["exterior-grounds", "siding-trim", "Paint is flaking on the porch trim", "cosmetic"],
