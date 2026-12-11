@@ -3,7 +3,7 @@ import { DemoButton } from "./DemoButton";
 import { InstagramEmbed } from "./InstagramEmbed";
 import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
 import { StepCard } from "./StepCard";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 /**
  * Public landing page (D-066): what signed-out visitors see at the home address. Dark, Linear-inspired, built on the
@@ -107,26 +107,95 @@ const FAQ = [
   },
 ];
 
-/** Structured data so search engines know this is a software product named Inspectalk (helps brand searches). */
+/**
+ * Structured data (D-081) so search engines learn that "Inspectalk" is a real brand and app, not a typo for another
+ * word. One linked graph: the site, the homepage, the app, the Inspectalk brand and BuiltByMurph as its maker.
+ * Prices must match the pricing page (src/app/pricing/page.tsx); no ratings or reviews until real ones exist.
+ */
+const PLANS = [
+  { name: "Solo", price: 19, text: "150 voice minutes per month" },
+  { name: "Pro", price: 79, text: "600 voice minutes per month" },
+  { name: "Inspector", price: 179, text: "2,000 voice minutes per month" },
+];
+
 const JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: SITE_NAME },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      alternateName: "Inspectalk app",
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${SITE_URL}/#webpage`,
+      url: `${SITE_URL}/`,
+      name: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#app` },
+      primaryImageOfPage: `${SITE_URL}/landing/workspace-desktop.png`,
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: "Inspectalk makes a voice-first property inspection app with Avery, an AI inspection assistant.",
+      logo: { "@type": "ImageObject", "@id": `${SITE_URL}/#logo`, url: `${SITE_URL}/logo.png`, width: 512, height: 512, caption: SITE_NAME },
+      image: { "@id": `${SITE_URL}/#logo` },
+      sameAs: ["https://github.com/murphbuildsai/inspectalk"],
+      parentOrganization: { "@id": `${SITE_URL}/#builtbymurph` },
+    },
+    { "@type": "Organization", "@id": `${SITE_URL}/#builtbymurph`, name: "BuiltByMurph" },
     {
       "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#app`,
       name: SITE_NAME,
       url: `${SITE_URL}/`,
       description: SITE_DESCRIPTION,
       applicationCategory: "BusinessApplication",
-      operatingSystem: "Web browser (phone, tablet, desktop)",
+      applicationSubCategory: "Property inspection",
+      operatingSystem: "Web",
+      browserRequirements: "A modern web browser with a microphone, on a phone, tablet or computer",
       image: `${SITE_URL}/landing/workspace-desktop.png`,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free demo" },
-      creator: { "@id": `${SITE_URL}/#org` },
+      screenshot: [`${SITE_URL}/landing/workspace-desktop.png`, `${SITE_URL}/landing/workspace-phone.png`],
+      featureList: [
+        "Hands-free voice inspections with Avery, an AI inspection assistant",
+        "Findings recorded against the right room and checklist item",
+        "Up to three photos per finding",
+        "Move-in and move-out inspection checklists",
+        "Inspection report you review, approve and download as a PDF",
+      ],
+      audience: { "@type": "Audience", audienceType: "Property managers, landlords and home inspectors" },
+      offers: PLANS.map((plan) => ({
+        "@type": "Offer",
+        name: plan.name,
+        description: plan.text,
+        price: String(plan.price),
+        priceCurrency: "USD",
+        url: `${SITE_URL}/pricing`,
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: String(plan.price),
+          priceCurrency: "USD",
+          unitCode: "MON",
+          billingDuration: "P1M",
+        },
+      })),
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      creator: { "@id": `${SITE_URL}/#builtbymurph` },
       award: "Third place, Napster API Ignite Hackathon 2026",
     },
-    { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: "BuiltByMurph", url: `${SITE_URL}/` },
     {
       "@type": "FAQPage",
+      "@id": `${SITE_URL}/#faq`,
       mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
   ],
