@@ -655,3 +655,13 @@ or migration changes. Supabase RPC and webhook requests were mocked; no live dep
 Validation: first server test run passed; first TypeScript run found unchecked array accesses in the new code.
 Added an explicit report guard and test-call assertions. Final `node node_modules/vitest/vitest.mjs run tests/unit/server`
 passed (7 files, 76 tests); `node node_modules/typescript/bin/tsc --noEmit -p .` passed (exit 0).
+
+## Brand structured data (2026-12-11, D-081, branch `seo/brand-schema`)
+
+Google listed inspectalk.app for the query "inspectalk" but added "Including results for inspectall", and its AI Overview
+described another app. Rewrote the landing page JSON-LD as one linked graph (WebSite, WebPage, Organization Inspectalk
+with logo and sameAs, BuiltByMurph as parent, SoftwareApplication with the three plans, FAQPage) and added
+`public/logo.png`. Validation: the graph was extracted and serialised with Node, parsed as JSON, and every `@id`
+reference resolves inside the graph. Not run here: tsc, Vitest, build, Rich Results Test (no dependencies installed and
+the validators were unreachable from the build machine). Not deployed.
+
