@@ -270,12 +270,45 @@ Automated coverage uses Vitest, jsdom for components, and mocked Supabase respon
 | CT-13 | Apply `0008_custom_template_limit.sql` after 0007; test two member accounts | Live database, pending | RLS isolates templates; concurrent creates starting at 49 yield one success and one `TEMPLATE_LIMIT`; total stays 50 |
 | CT-14 | Start inspection from member template, then edit/delete template | Live app, pending | New inspections use saved ordering; existing inspection retains its original copy |
 
+## Upgrade 4: trial and billing (D-073)
+
+Upgrade 4C automated coverage uses Vitest, jsdom for components, mocked fetch, and mocked navigation.
+It does not create live Stripe checkout sessions, charge cards, or start Napster sessions.
+
+| # | Test | Type | Expected |
+|---|---|---|---|
+| B-1 | Signed-out, guest, demo and local-mode pricing | Unit (`pricing-plans.test.tsx`) | Three Start free trial links to `/login`; allowance GET includes `CLIENT_HEADER` |
+| B-2 | Trial/expired member chooses Solo, Pro or Inspector | Unit (`pricing-plans.test.tsx`) | Checkout POST sends selected `{ plan }`, JSON content type and `CLIENT_HEADER`; navigates to returned URL; repeat clicks blocked |
+| B-3 | Solo/Pro/Inspector member pricing | Unit (`pricing-plans.test.tsx`) | Current card says Your plan; both other cards show Manage billing and open the billing portal with guarded POST |
+| B-4 | Billing unavailable, already subscribed, member required, network/malformed response | Unit (`pricing-plans.test.tsx`) | Exact payments notice; existing subscriber uses portal; member-required returns to login; other failures allow retry without navigation |
+| B-5 | Cancelled checkout and allowance failure | Unit (`pricing-plans.test.tsx`) | Calm no-charge notice; no automatic billing POST; failed allowance lookup can retry |
+| B-6 | Open/reopen member account menu | Unit (`account-menu-plan.test.tsx`) | Fetch on open with `CLIENT_HEADER`; Free trial · 9 days left (singular at 1); expired shows Trial ended and See plans links to `/pricing` |
+| B-7 | Paid, guest and demo account menus | Unit (`account-menu-plan.test.tsx`) | Solo/Pro/Inspector plan label and portal POST; no Plan section or lookup for guests/demo; failures preserve other controls |
+| B-8 | Pricing content, FAQ JSON-LD and legal revision | Unit (`pricing-page.test.tsx`) | Solo $19/month, 150 minutes, 30-minute sessions; Pro $79/month, 600 minutes, 30-minute sessions; Inspector $179/month, 2,000 minutes, 4-hour sessions; shared features and team mailto; canonical `/pricing`; 7 visible FAQs match JSON-LD, including plan fit and Avery stepping out after quiet minutes; December 11, 2026 dates and billing disclosures |
+| B-9 | Public access and discovery | Unit (`pricing-public.test.ts`) | Signed-out pricing passes proxy while templates redirects; sitemap includes pricing and robots permits crawling |
+| B-10 | Phone, desktop and keyboard walkthrough | Manual, pending | Landing nav/footer Pricing links work; cards and FAQ fit at 320px and desktop; focus visible; controls usable with keyboard |
+| B-11 | Live billing in a configured Stripe test environment | Manual, pending | Checkout return/cancel and portal flows agree with subscription state; cancellation retains access through paid period |
+| B-12 | Existing template validation/save and deletion cancellation with allowance GET | Unit (`account-menu-plan.test.tsx`) | Empty template and cancelled deletion send no POST; valid template still saves; deletion confirmation clears |
+
+Verification on December 11, 2026:
+- `npm run typecheck` and `npm test` initially failed before running their scripts: the system npm launcher references a missing `AppData/Roaming/npm/node_modules/npm/bin/npm-cli.js`.
+- Ran the installed CLI directly: `node "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js" run typecheck` — exit 0, no TypeScript errors.
+- `node "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js" test` — exit 1; 33 test files passed, 1 failed; 332 tests passed, 2 failed (334 total), 14.15 seconds. All 34 new Upgrade 4C tests passed.
+- Both failures are in the existing `tests/unit/auth/account-menu.test.tsx`, lines 30 and 86: they assert that no fetch occurs after opening the menu. The required read-only `/api/napster/allowance` GET invalidates those assertions. This existing test file is outside Upgrade 4C's permitted edits and was left unchanged. B-12 covers the intended no-mutation behavior alongside the new GET.
+- Live Stripe billing, browser visual checks and Napster sessions were not run. No secrets were read.
+
+Upgrade 4D verification on December 11, 2026:
+- Requested `npx vitest run tests/unit/components` and `npx tsc --noEmit -p .` both exited 1 before execution because the system launcher references a missing `npx-cli.js`.
+- `node node_modules/vitest/vitest.mjs run tests/unit/components` passed: 5 files, 52 tests, exit 0.
+- `node node_modules/typescript/bin/tsc --noEmit -p .` passed: exit 0, no TypeScript errors.
+- Billing and navigation were mocked. Live billing, voice sessions and browser visual checks were not run.
+
 ## Upgrade 2: voice allowances (D-071)
 
 | # | Test | Type | Expected |
 |---|---|---|---|
 | V-1 | Session length comes from the database allowance, capped at the server maximum | Unit (session-service.test.ts) | 3-minute guest session; 99 returned → 8 |
 | V-2 | Used-up guest / trial refuse without calling Napster | Unit (session-service.test.ts) | 403 `GUEST_VOICE_USED` / `VOICE_TRIAL_USED`, no Napster request |
-| V-3 | Allowance line text and blocking | Unit (voice-allowance.test.ts) | Guest nudge to sign in; free shows minutes left; pro never blocked |
+| V-3 | Allowance line text and blocking | Unit (voice-allowance.test.ts) | Guest nudge to sign in; trial shows days/minutes left; Solo/Pro at zero block with upgrade; Inspector text starts Inspector: and includes of 2000, then blocks at zero without upgrade |
 | V-4 | Live: guest demo | Manual (owner, ~$0.17) | One 3-minute session; a second attempt is refused with the sign-in message |
 | V-5 | Live: free member | Manual (owner) | Panel shows 15 of 15; after a 2-minute session shows 13 of 15 |

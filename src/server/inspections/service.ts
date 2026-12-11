@@ -239,20 +239,6 @@ export async function listInspections(supabase: SupabaseClient, userId: string):
   });
 }
 
-/** Free members and guests may have one real inspection in progress at a time (demo inspections don't count). */
-export const FREE_OPEN_INSPECTIONS = 1;
-
-export async function openRealInspectionCount(supabase: SupabaseClient, userId: string): Promise<number> {
-  const { count, error } = await supabase
-    .from("inspections")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", userId)
-    .is("property_id", null)
-    .neq("status", "approved");
-  if (error) throw new Error("INSPECTION_LIST_FAILED");
-  return count ?? 0;
-}
-
 export async function openInspection(supabase: SupabaseClient, id: string): Promise<boolean> {
   const { data, error } = await supabase.rpc("open_inspection", { p_inspection_id: id });
   return !error && data === true;

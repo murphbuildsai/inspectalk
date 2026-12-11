@@ -5,7 +5,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { propertyOf } from "@/domain/property";
 import { getOrCreateCurrentInspection } from "@/server/inspections/service";
-import { endSession, startSession, type SessionPrincipal } from "@/server/session-service";
+import { endSession, heartbeatSession, startSession, type SessionPrincipal } from "@/server/session-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,4 +89,21 @@ export async function DELETE(request: Request) {
   const result = await endSession(parsed.data.sessionRef, principal);
   if (!result.ok) return errorResponse(result.error.status, result.error.code, result.error.message);
   return NextResponse.json({ ended: result.ended }, { headers: NO_STORE });
+}
+
+/** Heartbeat while Avery is live (D-073). { live: false } tells the app the session is already over. */
+export async function PATCH(request: Request) {
+  const check = checkRequest(request.headers, request.url);
+  if (!check.ok) return errorResponse(403, check.code, "Request rejected.");
+  const parsed = EndSessionSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return errorResponse(400, "INVALID_INPUT", "Expected { sessionRef }.");
+  let principal: SessionPrincipal = { kind: "local" };
+  if (isSupabaseConfigured()) {
+    const { supabase, user } = await getCurrentUser();
+    if (!supabase || !user) return errorResponse(401, "AUTH_REQUIRED", "Sign in to continue the session.");
+    principal = { kind: "cloud", supabase, userId: user.id, displayName: null };
+  }
+  const result = await heartbeatSession(parsed.data.sessionRef, principal);
+  if (!result.ok) return errorResponse(result.error.status, result.error.code, result.error.message);
+  return NextResponse.json({ live: result.live }, { headers: NO_STORE });
 }

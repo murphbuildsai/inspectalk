@@ -247,6 +247,12 @@ export function AveryPanel() {
               <a href="/login" className="underline hover:text-graphite">Sign in</a>
             </>
           ) : null}
+          {allowanceLine.upgrade ? (
+            <>
+              {" "}
+              <a href="/pricing" className="font-semibold underline hover:text-graphite" data-testid="see-plans">See plans</a>
+            </>
+          ) : null}
         </p>
       ) : null}
       {state.micPaused && state.phase === "live" ? (

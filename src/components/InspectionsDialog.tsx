@@ -95,8 +95,8 @@ function NewInspectionForm() {
     if (res?.ok && body?.inspection) return window.location.reload();
     setBusy(false);
     setError(
-      body?.error === "FREE_INSPECTION_LIMIT"
-        ? (body.message ?? "The free plan has one inspection in progress at a time.")
+      body?.error === "PLAN_REQUIRED"
+        ? (body.message ?? "Your trial has ended. Choose a plan on the Pricing page to start new inspections.")
         : "Couldn't start the inspection. Check the details and try again.",
     );
   }

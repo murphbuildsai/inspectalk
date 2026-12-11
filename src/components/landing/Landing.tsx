@@ -142,7 +142,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#081615]/80 backdrop-blur-md">
-        <nav className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 sm:px-8" aria-label="Main">
+        <nav className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-5 sm:gap-6 sm:px-8" aria-label="Main">
           <a href="/" className="flex items-center gap-2.5">
             <BrandMark className="h-7 w-7" />
             <span className="font-drafted text-[16px] font-bold text-white">Inspectalk</span>
@@ -152,11 +152,13 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <a href="#avery" className="hover:text-white">Avery</a>
             <a href="#trust" className="hover:text-white">Guardrails</a>
             <a href="#faq" className="hover:text-white">FAQ</a>
+            <a href="/pricing" className="hover:text-white">Pricing</a>
             <a href={GITHUB} className="hover:text-white">GitHub</a>
           </div>
+          <a href="/pricing" className="ml-auto inline-flex min-h-11 items-center text-sm text-[#9fb3ad] hover:text-white md:hidden">Pricing</a>
           <a
             href="/login"
-            className="ml-auto inline-flex h-9 items-center justify-center rounded-lg bg-mint px-4 text-sm font-semibold text-forest transition-colors hover:bg-[#8fe6d0] md:ml-0"
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-mint px-4 text-sm font-semibold text-forest transition-colors hover:bg-[#8fe6d0]"
           >
             Sign in
           </a>
@@ -364,6 +366,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             Inspectalk
           </span>
           <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
+          <a href="/pricing" className="hover:text-white">Pricing</a>
           <a href="/privacy" className="hover:text-white">Privacy</a>
           <a href="/terms" className="hover:text-white">Terms</a>
           <a href={GITHUB} className="hover:text-white sm:ml-auto">

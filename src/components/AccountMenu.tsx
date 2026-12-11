@@ -10,6 +10,8 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { CLIENT_HEADER } from "@/napster/avery-session";
 import type { LiveSyncStatus } from "./use-live-sync";
 import { InspectionsDialog, OPEN_NEW_INSPECTION_EVENT } from "./InspectionsDialog";
+import { daysLeft, type VoiceAllowance } from "./voice-allowance";
+import { openBilling } from "./PricingPlans";
 
 const NameSchema = z.string().trim().min(1).max(60);
 
@@ -54,6 +56,50 @@ export function AccountMenu({
   // D-072: members start inspections from a template and can reopen earlier ones.
   const [dialog, setDialog] = useState<"new" | "list" | null>(null);
   const member = Boolean(userId) && !isDemo && !isGuest;
+  const [allowance, setAllowance] = useState<VoiceAllowance | null>(null);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [planAttempt, setPlanAttempt] = useState(0);
+  const [billingBusy, setBillingBusy] = useState(false);
+  const billingBusyRef = useRef(false);
+  useEffect(() => {
+    if (!open || !member) return;
+    let active = true;
+    setAllowance(null);
+    setPlanLoading(true);
+    setPlanError(null);
+    async function loadPlan() {
+      try {
+        const res = await fetch("/api/napster/allowance", { cache: "no-store", headers: { ...CLIENT_HEADER } });
+        if (!res.ok) throw new Error("Plan unavailable");
+        const body = (await res.json()) as { allowance: VoiceAllowance | null };
+        if (!body.allowance) throw new Error("Plan unavailable");
+        if (active) setAllowance(body.allowance);
+      } catch {
+        if (active) setPlanError("Couldn't load your plan.");
+      } finally {
+        if (active) setPlanLoading(false);
+      }
+    }
+    void loadPlan();
+    return () => { active = false; };
+  }, [open, member, userId, planAttempt]);
+
+  async function manageBilling() {
+    if (billingBusyRef.current) return;
+    billingBusyRef.current = true;
+    setBillingBusy(true);
+    setPlanError(null);
+    try {
+      await openBilling();
+    } catch (error) {
+      setPlanError(error instanceof Error && error.message === "Payments aren't switched on yet. Check back soon."
+        ? error.message : "Couldn't open billing. Please try again.");
+    } finally {
+      billingBusyRef.current = false;
+      setBillingBusy(false);
+    }
+  }
   useEffect(() => {
     if (!member) return;
     const openNew = () => setDialog("new");
@@ -148,6 +194,12 @@ export function AccountMenu({
 
   const who = savedName ?? email ?? "Signed in";
   const resetLabel = isDemo ? "Reset demo" : "New inspection";
+  const trialDays = daysLeft(allowance?.trialEndsAt ?? null);
+  const planLabel = allowance?.tier === "trial" ? `Free trial · ${trialDays} ${trialDays === 1 ? "day" : "days"} left`
+    : allowance?.tier === "solo" ? "Solo plan"
+    : allowance?.tier === "pro" ? "Pro plan"
+    : allowance?.tier === "inspector" ? "Inspector plan"
+    : allowance?.tier === "expired" ? "Trial ended" : null;
 
   return (
     <div ref={rootRef} className="relative" data-testid="account-bar">
@@ -183,6 +235,20 @@ export function AccountMenu({
             <span className={`h-2 w-2 rounded-full ${SYNC[sync].dot}`} aria-hidden="true" />
             <span className={sync === "live" ? "text-stamp" : sync === "error" ? "text-redline" : "text-pencil"}>{SYNC[sync].label}</span>
           </p>
+
+          {member && allowance?.tier !== "guest" && allowance?.tier !== "demo" ? (
+            <section aria-label="Plan" className="mt-4 border-t border-draft-soft pt-3">
+              <h2 className="text-xs font-semibold">Plan</h2>
+              {planLoading ? <p role="status" className="mt-1 text-xs text-pencil">Loading plan…</p> : null}
+              {planLabel ? <p className="mt-1 text-sm">{planLabel}</p> : null}
+              {allowance?.tier === "solo" || allowance?.tier === "pro" || allowance?.tier === "inspector" ? (
+                <button type="button" disabled={billingBusy || deleting} onClick={() => void manageBilling()} className="tap mt-2 min-h-11 w-full rounded-md border border-draft px-3 py-2 text-left font-medium hover:bg-vellum disabled:opacity-50">{billingBusy ? "Opening billing…" : "Manage billing"}</button>
+              ) : allowance?.tier === "trial" || allowance?.tier === "expired" ? (
+                <Link href="/pricing" className="tap mt-2 flex min-h-11 items-center rounded-md border border-draft px-3 py-2 font-medium hover:bg-vellum">See plans</Link>
+              ) : null}
+              {planError ? <p role="alert" className="mt-2 text-xs text-pencil">{planError}{!allowance ? <button type="button" onClick={() => setPlanAttempt((v) => v + 1)} className="tap ml-1 min-h-11 underline">Try again</button> : null}</p> : null}
+            </section>
+          ) : null}
 
           <form onSubmit={(e) => void saveName(e)} className="mt-4">
             <label htmlFor="display-name" className="block text-xs font-medium">

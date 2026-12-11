@@ -70,7 +70,7 @@ describe("startSession", () => {
     vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
     const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ token: "tok", connection: { id: "sess_9" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchSpy);
-    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: 42, allowed_minutes: 8 }] : fn === "claim_overdue_sessions" ? [] : null, error: null }));
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v4" ? [{ usage_id: 42, allowed_minutes: 8 }] : fn === "claim_overdue_sessions" ? [] : null, error: null }));
     const { startSession } = await load();
     const result = await startSession({ kind: "cloud", supabase: { rpc } as never, userId: "user-abc", displayName: "Billy" });
     expect(result.ok).toBe(true);
@@ -78,14 +78,19 @@ describe("startSession", () => {
     expect(body.externalClientId).toMatch(/^u_[A-Za-z0-9_-]{30}$/);
     expect(body.externalClientId).not.toBe("sitescribe-test-inspector-01");
     expect(body.externalClientProfile).toMatchObject({ name: "Billy" });
-    expect(rpc).toHaveBeenCalledWith("reserve_session_slot_v3", {
+    expect(rpc).toHaveBeenCalledWith("reserve_session_slot_v4", {
       p_daily_limit: 20,
       p_min_interval_seconds: 5,
-      p_global_daily_limit: 40,
-      p_max_active: 3,
-      p_max_minutes: 8,
+      p_global_daily_limit: 1000,
+      p_max_active: 25,
+      p_member_daily_limit: 60,
       p_guest_minutes: 3,
-      p_trial_minutes: 15,
+      p_trial_minutes: 60,
+      p_solo_minutes: 150,
+      p_pro_minutes: 600,
+      p_member_session_minutes: 30,
+      p_inspector_minutes: 2000,
+      p_paid_session_minutes: 240,
     });
     expect(rpc).toHaveBeenCalledWith("attach_session_connection", { p_usage_id: 42, p_connection_id: "sess_9" });
     expect(result).toMatchObject({ sessionRef: "42", maxMinutes: 8 });
@@ -98,7 +103,7 @@ describe("startSession", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const { startSession } = await load();
     for (const [code, expected] of [[-3, "GLOBAL_DAILY_LIMIT"], [-4, "TOO_MANY_ACTIVE"], [-2, "RATE_LIMITED"]] as const) {
-      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: code, allowed_minutes: 0 }] : [], error: null }));
+      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v4" ? [{ usage_id: code, allowed_minutes: 0 }] : [], error: null }));
       await expect(startSession({ kind: "cloud", supabase: { rpc } as never, userId: "u", displayName: null })).resolves.toMatchObject({
         ok: false,
         error: { code: expected, status: 429 },
@@ -113,14 +118,17 @@ describe("startSession", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const { startSession } = await load();
     const principal = (rpc: unknown) => ({ kind: "cloud" as const, supabase: { rpc } as never, userId: "u", displayName: null });
-    const short = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: 50, allowed_minutes: 3 }] : [], error: null }));
+    const short = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v4" ? [{ usage_id: 50, allowed_minutes: 3 }] : [], error: null }));
     await expect(startSession(principal(short))).resolves.toMatchObject({ ok: true, maxMinutes: 3 });
-    const tooLong = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: 51, allowed_minutes: 99 }] : [], error: null }));
-    await expect(startSession(principal(tooLong))).resolves.toMatchObject({ ok: true, maxMinutes: 8 });
+    // Paid sessions run until the minutes run out, up to the 240-minute backstop (D-073).
+    const longPaid = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v4" ? [{ usage_id: 51, allowed_minutes: 180 }] : [], error: null }));
+    await expect(startSession(principal(longPaid))).resolves.toMatchObject({ ok: true, maxMinutes: 180 });
+    const tooLong = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v4" ? [{ usage_id: 52, allowed_minutes: 999 }] : [], error: null }));
+    await expect(startSession(principal(tooLong))).resolves.toMatchObject({ ok: true, maxMinutes: 240 });
     fetchSpy.mockClear();
-    for (const [code, expected] of [[-5, "GUEST_VOICE_USED"], [-6, "VOICE_TRIAL_USED"]] as const) {
-      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: code, allowed_minutes: 0 }] : [], error: null }));
-      await expect(startSession(principal(rpc))).resolves.toMatchObject({ ok: false, error: { code: expected, status: 403 } });
+    for (const [code, expected] of [[-5, "GUEST_VOICE_USED"], [-6, "VOICE_MINUTES_USED"], [-7, "PLAN_REQUIRED"], [-8, "ALREADY_LIVE"]] as const) {
+      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v4" ? [{ usage_id: code, allowed_minutes: 0 }] : [], error: null }));
+      await expect(startSession(principal(rpc))).resolves.toMatchObject({ ok: false, error: { code: expected } });
     }
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -134,7 +142,7 @@ describe("startSession", () => {
     });
     vi.stubGlobal("fetch", fetchSpy);
     const rpc = vi.fn(async (fn: string) => ({
-      data: fn === "claim_overdue_sessions" ? [{ usage_id: 7, connection_id: "sess_old" }] : fn === "reserve_session_slot_v3" ? [{ usage_id: 43, allowed_minutes: 8 }] : fn === "end_session_usage" ? "sess_new" : null,
+      data: fn === "claim_overdue_sessions" ? [{ usage_id: 7, connection_id: "sess_old" }] : fn === "reserve_session_slot_v4" ? [{ usage_id: 43, allowed_minutes: 8 }] : fn === "end_session_usage" ? "sess_new" : null,
       error: null,
     }));
     const { startSession, endSession } = await load();
@@ -178,5 +186,32 @@ describe("startSession", () => {
     const { startSession } = await load();
     expect((await startSession()).ok).toBe(true);
     await expect(startSession()).resolves.toMatchObject({ ok: false, error: { code: expect.stringMatching(/RATE_LIMITED|TOO_MANY_ACTIVE/) } });
+  });
+});
+
+describe("heartbeatSession (D-073)", () => {
+  it("records the beat, sweeps dead sessions, and reports whether the session is still live", async () => {
+    const { heartbeatSession } = await load();
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === "session_heartbeat" ? true : [], error: null }));
+    const principal = { kind: "cloud" as const, supabase: { rpc } as never, userId: "u", displayName: null };
+    await expect(heartbeatSession("42", principal)).resolves.toEqual({ ok: true, live: true });
+    expect(rpc).toHaveBeenCalledWith("session_heartbeat", { p_usage_id: 42 });
+    expect(rpc).toHaveBeenCalledWith("claim_overdue_sessions", expect.anything());
+    const over = vi.fn(async (fn: string) => ({ data: fn === "session_heartbeat" ? false : [], error: null }));
+    await expect(heartbeatSession("42", { ...principal, supabase: { rpc: over } as never })).resolves.toEqual({ ok: true, live: false });
+  });
+
+  it("rejects bad refs without touching the database, and is a no-op locally", async () => {
+    const { heartbeatSession } = await load();
+    const rpc = vi.fn();
+    await expect(heartbeatSession("not-a-number", { kind: "cloud", supabase: { rpc } as never, userId: "u", displayName: null })).resolves.toEqual({ ok: true, live: false });
+    expect(rpc).not.toHaveBeenCalled();
+    await expect(heartbeatSession("8e0b9d0a-1d3c-4a52-9a37-1e1b2f7f0c11")).resolves.toEqual({ ok: true, live: true });
+  });
+
+  it("fails closed with a clear code when the database is unavailable", async () => {
+    const { heartbeatSession } = await load();
+    const rpc = vi.fn(async () => ({ data: null, error: { message: "down" } }));
+    await expect(heartbeatSession("42", { kind: "cloud", supabase: { rpc } as never, userId: "u", displayName: null })).resolves.toMatchObject({ ok: false, error: { code: "USAGE_CHECK_FAILED" } });
   });
 });

@@ -31,6 +31,10 @@ export default function PrivacyPage() {
         <p>We do not sell your personal data. Inspectalk does not run ads.</p>
       </section>
       <section>
+        <h2>Payments</h2>
+        <p>Payments are handled by Stripe. Inspectalk stores your Stripe customer id, plan, subscription status and billing period. Inspectalk never stores card numbers.</p>
+      </section>
+      <section>
         <h2>Deleting your account</h2>
         <p>Signed-in members can choose Delete account in the account menu and type DELETE to confirm. This removes your account and its inspections, findings, checklists and photos from Supabase. This action cannot be undone.</p>
         <p>In-app deletion does not delete session transcripts held by Napster. Contact us with questions about those records.</p>
