@@ -32,7 +32,8 @@ describe("PDF limitations", () => {
     const report = reportWithNote(note);
     const document = ReportPdf({ report, generatedAt: "10/12/2026" });
     const text = textContent(document);
-    expect(text).toContain(`Not inspected — ${note}`);
+    // The reason is on its own line beneath the readable checklist status.
+    expect(text).toContain(`Not inspected${note}`);
     expect(text).toContain(`Limitations• Attic & insulation — Insulation: ${note}`);
     expect(text).toContain("Example test house");
     expect(text).toContain("123 Example Lane, Test City");
