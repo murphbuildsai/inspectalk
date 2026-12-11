@@ -18,13 +18,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("LoginForm", () => {
-  it("orders demo, Google and the smaller email form without starting sign-in on render", () => {
+  it("offers only the demo and Google (no email link, D-076) without starting sign-in on render", () => {
     render(<LoginForm demoEnabled linkError={null} />);
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Try the demo", "Continue with Google", "Send link",
+      "Try the demo", "Continue with Google",
     ]);
     expect(screen.getByRole("button", { name: "Continue with Google" }).querySelector("svg")).not.toBeNull();
-    expect(screen.getByLabelText("Or get a one-time email link")).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(auth.signInWithOAuth).not.toHaveBeenCalled();
   });
 
@@ -64,14 +64,10 @@ describe("LoginForm", () => {
     expect(auth.signInWithOAuth).not.toHaveBeenCalled();
   });
 
-  it("keeps email-link sign-in working", async () => {
-    render(<LoginForm demoEnabled={false} linkError={null} />);
-    fireEvent.change(screen.getByLabelText("Or get a one-time email link"), { target: { value: "jordan@example.test" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send link" }));
-    await waitFor(() => expect(auth.signInWithOtp).toHaveBeenCalledWith({
-      email: "jordan@example.test", options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    }));
-    expect(screen.getByRole("status").textContent).toContain("Check jordan@example.test");
+  it("never offers an email sign-in link", () => {
+    render(<LoginForm demoEnabled linkError={null} />);
+    expect(screen.queryByRole("button", { name: "Send link" })).toBeNull();
+    expect(auth.signInWithOtp).not.toHaveBeenCalled();
   });
 
   it("explains an OAuth callback error", () => {

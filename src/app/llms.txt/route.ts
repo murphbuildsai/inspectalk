@@ -13,12 +13,12 @@ const BODY = `# Inspectalk
 - Avery acts through 11 allowlisted, validated tools that call the same engine as the app's buttons.
 - Findings are always recorded as reported by the inspector. Avery cannot see the property and cannot approve a report; approval is always done by a person.
 - Up to three private photos per finding (location data removed); report review, approval, print and PDF download; full audit trail of changes.
-- Free demo with no email address; voice sessions last up to 8 minutes.
+- Free demo with no account: one 3-minute voice session with Avery. Members get a 14-day free trial (60 voice minutes, no card); plans: Solo $19/month, Pro $79/month, Inspector $179/month.
 - Built by BuiltByMurph. Third place, Napster API Ignite Hackathon 2026.
 
 ## Links
 - [Home and demo](${SITE_URL}/)
-- [Source code](https://github.com/murphbuildsai/inspectalk)
+- [Pricing](${SITE_URL}/pricing)
 `;
 
 export function GET() {

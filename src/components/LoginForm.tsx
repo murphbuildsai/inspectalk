@@ -1,47 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { describeAuthError } from "@/lib/auth-errors";
 import { CLIENT_HEADER } from "@/napster/avery-session";
 
-const EmailSchema = z.string().trim().email().max(254);
-
 export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; linkError: string | null }) {
-  const [email, setEmail] = useState("");
   const [busyAction, setBusyAction] = useState<"google" | "demo" | null>(null);
-  const [status, setStatus] = useState<{ kind: "idle" | "sent" | "error" | "busy"; message?: string }>(
+  const [status, setStatus] = useState<{ kind: "idle" | "error" | "busy"; message?: string }>(
     linkError ? { kind: "error", message: describeAuthError(linkError) } : { kind: "idle" },
   );
 
-  // Supabase may also report link errors in the URL fragment, which never reaches the server.
+  // Supabase may also report sign-in errors in the URL fragment, which never reaches the server.
   useEffect(() => {
     const hashCode = new URLSearchParams(window.location.hash.slice(1)).get("error_code");
     if (hashCode && !linkError) setStatus({ kind: "error", message: describeAuthError(hashCode) });
   }, [linkError]);
-
-  async function sendLink(event: React.FormEvent) {
-    event.preventDefault();
-    const parsed = EmailSchema.safeParse(email);
-    if (!parsed.success) return setStatus({ kind: "error", message: "Enter a valid email address." });
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return setStatus({ kind: "error", message: "Sign-in isn't configured." });
-    setBusyAction(null);
-    setStatus({ kind: "busy" });
-    const { error } = await supabase.auth.signInWithOtp({
-      email: parsed.data,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    });
-    setStatus(
-      error
-        ? { kind: "error", message: describeAuthError(error.code ?? (error.status === 429 ? "over_email_send_rate_limit" : null)) }
-        : {
-            kind: "sent",
-            message: `Check ${parsed.data} for your sign-in link. Open only the newest email; each link works once.`,
-          },
-    );
-  }
 
   async function useDemo() {
     setBusyAction("demo");
@@ -66,34 +40,6 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
       setStatus({ kind: "error", message: describeAuthError("oauth_failed") });
     }
   }
-
-  const emailForm = (
-    <form onSubmit={sendLink} className="space-y-2">
-      <label htmlFor="email" className="block text-sm font-medium">
-        Or get a one-time email link
-      </label>
-      <div className="flex gap-2">
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="inspector@yourcompany.com"
-          className="tap min-w-0 flex-1 rounded-md border border-draft bg-sheet px-3 py-2 text-sm"
-          data-testid="login-email"
-        />
-        <button
-          type="submit"
-          disabled={status.kind === "busy"}
-          className="tap shrink-0 rounded-md border border-graphite bg-sheet px-3 py-2 text-sm font-medium hover:bg-vellum disabled:opacity-50"
-        >
-          Send link
-        </button>
-      </div>
-      <p className="text-xs text-pencil">We&apos;ll email you a one-time sign-in link.</p>
-    </form>
-  );
 
   return (
     <div className="space-y-6">
@@ -126,8 +72,6 @@ export function LoginForm({ demoEnabled, linkError }: { demoEnabled: boolean; li
         </svg>
         {status.kind === "busy" && busyAction === "google" ? "Continuing to Google…" : "Continue with Google"}
       </button>
-
-      {emailForm}
 
       {status.message ? (
         <p role="status" className={`text-sm ${status.kind === "error" ? "text-redline" : "text-stamp"}`}>

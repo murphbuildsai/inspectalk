@@ -14,7 +14,7 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy">
       <section>
         <h2>Accounts and inspection records</h2>
-        <p>Inspectalk uses Supabase Auth to sign you in through Google or a one-time email link. Supabase stores your account details, including your email and name, along with your inspections, findings, checklists and photos. Trying the demo creates a guest workspace. When you continue with Google, Google shares your name, email address and profile picture with Inspectalk so we can create your account; we don&apos;t receive your Google password.</p>
+        <p>Inspectalk uses Supabase Auth to sign you in with Google. Supabase stores your account details, including your email and name, along with your inspections, findings, checklists and photos. Trying the demo creates a guest workspace. When you continue with Google, Google shares your name, email address and profile picture with Inspectalk so we can create your account; we don&apos;t receive your Google password.</p>
       </section>
       <section>
         <h2>Your photos</h2>

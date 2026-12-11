@@ -10,7 +10,6 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
  * are real captures of the app with fictional data, and the session excerpt is quoted from a real live test.
  */
 
-const GITHUB = "https://github.com/murphbuildsai/inspectalk";
 
 /** Sign in, as a button the same size and shape as Try the demo, outlined so the demo stays the first choice. */
 const SIGN_IN_BUTTON =
@@ -121,7 +120,6 @@ const JSON_LD = {
       operatingSystem: "Web browser (phone, tablet, desktop)",
       image: `${SITE_URL}/landing/workspace-desktop.png`,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free demo" },
-      sameAs: [GITHUB],
       creator: { "@id": `${SITE_URL}/#org` },
       award: "Third place, Napster API Ignite Hackathon 2026",
     },
@@ -153,7 +151,6 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <a href="#trust" className="hover:text-white">Guardrails</a>
             <a href="#faq" className="hover:text-white">FAQ</a>
             <a href="/pricing" className="hover:text-white">Pricing</a>
-            <a href={GITHUB} className="hover:text-white">GitHub</a>
           </div>
           <a href="/pricing" className="ml-auto inline-flex min-h-11 items-center text-sm text-[#9fb3ad] hover:text-white md:hidden">Pricing</a>
           <a
@@ -369,9 +366,6 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
           <a href="/pricing" className="hover:text-white">Pricing</a>
           <a href="/privacy" className="hover:text-white">Privacy</a>
           <a href="/terms" className="hover:text-white">Terms</a>
-          <a href={GITHUB} className="hover:text-white sm:ml-auto">
-            Source on GitHub
-          </a>
         </div>
       </footer>
     </div>
