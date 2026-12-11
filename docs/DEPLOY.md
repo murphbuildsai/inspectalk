@@ -97,3 +97,9 @@ a tab left open is also stopped by the browser timer and the Napster player's in
 3. **Supabase → Authentication → Sign In / Providers → Google**: enable, paste the client ID; **you** paste the client secret (Claude never handles it). Save.
 4. **Supabase → SQL editor**: run `supabase/migrations/0005_member_profiles.sql` once (safe to re-run).
 5. Check: on inspectalk.app, Sign in → Continue with Google → you land in your inspection; your name shows in the account menu.
+
+## Voice allowances (D-071)
+
+1. Supabase → SQL editor: run `supabase/migrations/0006_voice_allowances.sql` once (after 0005). Until it runs, Start session shows "Couldn't check your session allowance".
+2. Optional Vercel variables (defaults in brackets): `SITESCRIBE_GUEST_SESSION_MINUTES` [3], `SITESCRIBE_FREE_TRIAL_MINUTES` [15]. Pro sessions use `SITESCRIBE_MAX_SESSION_MINUTES` [8].
+3. Giving someone Pro by hand (until billing exists): SQL editor → `update public.profiles set plan = 'pro' where id = '<user id>';` (the SQL editor runs as the database owner, so the guard trigger lets it through).

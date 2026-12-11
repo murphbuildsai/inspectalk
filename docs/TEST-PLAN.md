@@ -248,3 +248,13 @@ Use a splitter, a combo jack, or a USB/Bluetooth headset.
 | A-5 | Live: Continue with Google on inspectalk.app | Manual (owner) | Signed in, profile name filled from Google |
 | A-6 | Live: delete a throwaway member account with a photo | Manual (owner) | Photo gone from the bucket, user gone from Authentication, back at the home page |
 | A-7 | A member can't change their own plan | Manual SQL check | `update profiles set plan='pro'` as the user leaves plan = free |
+
+## Upgrade 2: voice allowances (D-071)
+
+| # | Test | Type | Expected |
+|---|---|---|---|
+| V-1 | Session length comes from the database allowance, capped at the server maximum | Unit (session-service.test.ts) | 3-minute guest session; 99 returned → 8 |
+| V-2 | Used-up guest / trial refuse without calling Napster | Unit (session-service.test.ts) | 403 `GUEST_VOICE_USED` / `VOICE_TRIAL_USED`, no Napster request |
+| V-3 | Allowance line text and blocking | Unit (voice-allowance.test.ts) | Guest nudge to sign in; free shows minutes left; pro never blocked |
+| V-4 | Live: guest demo | Manual (owner, ~$0.17) | One 3-minute session; a second attempt is refused with the sign-in message |
+| V-5 | Live: free member | Manual (owner) | Panel shows 15 of 15; after a 2-minute session shows 13 of 15 |

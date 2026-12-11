@@ -5,6 +5,7 @@ import { AVERY_COMPANION } from "@/agent/avery";
 import { getAveryController } from "@/napster/avery-client";
 import type { SessionState } from "@/napster/avery-session";
 import { runMicCheck, type MicCheckResult } from "@/napster/mic-check";
+import { describeAllowance, type VoiceAllowance } from "./voice-allowance";
 
 type Readiness = {
   liveSessionsEnabled: boolean;
@@ -29,6 +30,7 @@ export function AveryPanel() {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [mic, setMic] = useState<MicCheckResult | null>(null);
   const [micChecking, setMicChecking] = useState(false);
+  const [allowance, setAllowance] = useState<VoiceAllowance | null>(null);
 
   async function testMicrophone() {
     setMicChecking(true);
@@ -53,6 +55,16 @@ export function AveryPanel() {
       .catch(() => setReadiness(null));
   }, [state.phase]);
 
+  // The user's voice allowance (D-071). Free database read; refreshed when a session starts or ends.
+  useEffect(() => {
+    if (state.phase === "starting" || state.phase === "ending") return;
+    fetch("/api/napster/allowance", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ allowance: VoiceAllowance | null }>) : null))
+      .then((body) => setAllowance(body?.allowance ?? null))
+      .catch(() => setAllowance(null));
+  }, [state.phase]);
+  const allowanceLine = allowance ? describeAllowance(allowance) : null;
+
   // Release mic/WebRTC if the panel unmounts or the tab is closed.
   useEffect(() => {
     const onPageHide = () => void controller.end();
@@ -65,7 +77,9 @@ export function AveryPanel() {
 
   const busy = state.phase === "starting" || state.phase === "live" || state.phase === "ending";
   const canStart =
-    !busy && Boolean(readiness?.liveSessionsEnabled && readiness.apiKeyConfigured && readiness.agentConfigured);
+    !busy &&
+    !allowanceLine?.blocked &&
+    Boolean(readiness?.liveSessionsEnabled && readiness.apiKeyConfigured && readiness.agentConfigured);
 
   // Phones: dock the stage into a bottom bar once the panel scrolls out of view during a session (D-046).
   const slotRef = useRef<HTMLDivElement>(null);
@@ -224,6 +238,17 @@ export function AveryPanel() {
           </button>
         </div>
       ) : null}
+      {allowanceLine && !busy ? (
+        <p className={`mt-2 text-xs ${allowanceLine.blocked ? "text-redline" : "text-pencil"}`} role="status" data-testid="voice-allowance">
+          {allowanceLine.text}
+          {allowance?.tier === "guest" ? (
+            <>
+              {" "}
+              <a href="/login" className="underline hover:text-graphite">Sign in</a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {state.micPaused && state.phase === "live" ? (
         <p className="mt-1.5 text-xs text-redline" role="status">
           Avery can&apos;t hear you. Resume listening when you&apos;re ready.
@@ -268,7 +293,7 @@ export function AveryPanel() {
         </p>
       ) : null}
 
-      {readiness && !busy && !canStart ? (
+      {readiness && !busy && !canStart && !allowanceLine?.blocked ? (
         <p className="mt-2 text-xs text-redline" role="status" data-testid="not-ready">
           Live sessions aren&apos;t available on this server right now. Connection details shows why.
         </p>
@@ -283,8 +308,8 @@ export function AveryPanel() {
           <dd>{readiness ? (readiness.apiKeyConfigured ? "configured" : "missing") : "…"}</dd>
           <dt>Omniagent</dt>
           <dd>{readiness ? (readiness.agentConfigured ? "configured" : "not created") : "…"}</dd>
-          <dt>Sessions (this server)</dt>
-          <dd>{readiness ? `${readiness.sessionsCreatedThisProcess} / ${readiness.sessionCap}` : "…"}</dd>
+          <dt>Voice minutes used</dt>
+          <dd>{allowance ? allowance.usedMinutes : "…"}</dd>
         </dl>
         {state.events.length ? (
           <>

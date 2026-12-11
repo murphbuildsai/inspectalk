@@ -58,6 +58,8 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   DAILY_LIMIT: "You've reached today's session allowance (spend guard).",
   IDENTITY_NOT_CONFIGURED: "The server's memory-identity secret isn't configured. See README setup.",
   GLOBAL_DAILY_LIMIT: "Today's demo sessions are used up. Please try again tomorrow.",
+  GUEST_VOICE_USED: "You've used the demo's voice session. Sign in with Google for a free voice trial.",
+  VOICE_TRIAL_USED: "You've used your free voice minutes. You can keep inspecting by hand.",
   HOST_NOT_ALLOWED: "This address isn't allowed to start sessions.",
   SIGN_IN_NOT_CONFIGURED: "Sign-in isn't configured on this deployment.",
   USAGE_CHECK_FAILED: "Couldn't check your session allowance. Is the database migration applied?",

@@ -70,7 +70,7 @@ describe("startSession", () => {
     vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
     const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ token: "tok", connection: { id: "sess_9" } }), { status: 200 }));
     vi.stubGlobal("fetch", fetchSpy);
-    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v2" ? 42 : fn === "claim_overdue_sessions" ? [] : null, error: null }));
+    const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: 42, allowed_minutes: 8 }] : fn === "claim_overdue_sessions" ? [] : null, error: null }));
     const { startSession } = await load();
     const result = await startSession({ kind: "cloud", supabase: { rpc } as never, userId: "user-abc", displayName: "Billy" });
     expect(result.ok).toBe(true);
@@ -78,12 +78,14 @@ describe("startSession", () => {
     expect(body.externalClientId).toMatch(/^u_[A-Za-z0-9_-]{30}$/);
     expect(body.externalClientId).not.toBe("sitescribe-test-inspector-01");
     expect(body.externalClientProfile).toMatchObject({ name: "Billy" });
-    expect(rpc).toHaveBeenCalledWith("reserve_session_slot_v2", {
+    expect(rpc).toHaveBeenCalledWith("reserve_session_slot_v3", {
       p_daily_limit: 20,
       p_min_interval_seconds: 5,
       p_global_daily_limit: 40,
       p_max_active: 3,
       p_max_minutes: 8,
+      p_guest_minutes: 3,
+      p_trial_minutes: 15,
     });
     expect(rpc).toHaveBeenCalledWith("attach_session_connection", { p_usage_id: 42, p_connection_id: "sess_9" });
     expect(result).toMatchObject({ sessionRef: "42", maxMinutes: 8 });
@@ -96,11 +98,29 @@ describe("startSession", () => {
     vi.stubGlobal("fetch", fetchSpy);
     const { startSession } = await load();
     for (const [code, expected] of [[-3, "GLOBAL_DAILY_LIMIT"], [-4, "TOO_MANY_ACTIVE"], [-2, "RATE_LIMITED"]] as const) {
-      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v2" ? code : [], error: null }));
+      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: code, allowed_minutes: 0 }] : [], error: null }));
       await expect(startSession({ kind: "cloud", supabase: { rpc } as never, userId: "u", displayName: null })).resolves.toMatchObject({
         ok: false,
         error: { code: expected, status: 429 },
       });
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("cloud mode: plan allowances set the session length and refuse used-up guests and trials (D-071)", async () => {
+    vi.stubEnv("SITESCRIBE_IDENTITY_SECRET", "x".repeat(40));
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ token: "tok", connection: { id: "sess_g" } }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const { startSession } = await load();
+    const principal = (rpc: unknown) => ({ kind: "cloud" as const, supabase: { rpc } as never, userId: "u", displayName: null });
+    const short = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: 50, allowed_minutes: 3 }] : [], error: null }));
+    await expect(startSession(principal(short))).resolves.toMatchObject({ ok: true, maxMinutes: 3 });
+    const tooLong = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: 51, allowed_minutes: 99 }] : [], error: null }));
+    await expect(startSession(principal(tooLong))).resolves.toMatchObject({ ok: true, maxMinutes: 8 });
+    fetchSpy.mockClear();
+    for (const [code, expected] of [[-5, "GUEST_VOICE_USED"], [-6, "VOICE_TRIAL_USED"]] as const) {
+      const rpc = vi.fn(async (fn: string) => ({ data: fn === "reserve_session_slot_v3" ? [{ usage_id: code, allowed_minutes: 0 }] : [], error: null }));
+      await expect(startSession(principal(rpc))).resolves.toMatchObject({ ok: false, error: { code: expected, status: 403 } });
     }
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -114,7 +134,7 @@ describe("startSession", () => {
     });
     vi.stubGlobal("fetch", fetchSpy);
     const rpc = vi.fn(async (fn: string) => ({
-      data: fn === "claim_overdue_sessions" ? [{ usage_id: 7, connection_id: "sess_old" }] : fn === "reserve_session_slot_v2" ? 43 : fn === "end_session_usage" ? "sess_new" : null,
+      data: fn === "claim_overdue_sessions" ? [{ usage_id: 7, connection_id: "sess_old" }] : fn === "reserve_session_slot_v3" ? [{ usage_id: 43, allowed_minutes: 8 }] : fn === "end_session_usage" ? "sess_new" : null,
       error: null,
     }));
     const { startSession, endSession } = await load();

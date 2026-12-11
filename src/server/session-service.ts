@@ -60,6 +60,9 @@ export function spendLimits() {
     globalDaily: intFromEnv("SITESCRIBE_GLOBAL_DAILY_SESSIONS", 40, 1, 500),
     maxActive: intFromEnv("SITESCRIBE_MAX_ACTIVE_SESSIONS", 3, 1, 5),
     maxMinutes: intFromEnv("SITESCRIBE_MAX_SESSION_MINUTES", 8, 1, 30),
+    // Per-plan voice allowances (D-071), enforced in Postgres by reserve_session_slot_v3.
+    guestMinutes: intFromEnv("SITESCRIBE_GUEST_SESSION_MINUTES", 3, 1, 30),
+    trialMinutes: intFromEnv("SITESCRIBE_FREE_TRIAL_MINUTES", 15, 0, 600),
   };
 }
 
@@ -68,6 +71,8 @@ const SLOT_ERRORS: Record<number, SessionServiceError> = {
   [-2]: { status: 429, code: "RATE_LIMITED", message: "Please wait a few seconds.", retryAfterSeconds: 5 },
   [-3]: { status: 429, code: "GLOBAL_DAILY_LIMIT", message: "Today's demo sessions are used up." },
   [-4]: { status: 429, code: "TOO_MANY_ACTIVE", message: "Too many sessions are running right now.", retryAfterSeconds: 30 },
+  [-5]: { status: 403, code: "GUEST_VOICE_USED", message: "The demo's voice session is used." },
+  [-6]: { status: 403, code: "VOICE_TRIAL_USED", message: "Your free voice minutes are used." },
 };
 
 /**
@@ -93,7 +98,7 @@ export async function sweepOverdueSessions(supabase: SupabaseClient): Promise<nu
 }
 
 async function resolveIdentity(principal: SessionPrincipal): Promise<
-  | { ok: true; externalClientId: string; profile: Record<string, unknown>; usageId: number | null }
+  | { ok: true; externalClientId: string; profile: Record<string, unknown>; usageId: number | null; allowedMinutes: number | null }
   | { ok: false; error: SessionServiceError }
 > {
   if (principal.kind === "local") {
@@ -102,6 +107,7 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
       externalClientId: resolvePhase1ExternalClientId(),
       profile: { role: "property inspector (test identity)", app: "Inspectalk" },
       usageId: null,
+      allowedMinutes: null,
     };
   }
   const secret = process.env.SITESCRIBE_IDENTITY_SECRET ?? "";
@@ -110,15 +116,19 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
   }
   const limits = spendLimits();
   await sweepOverdueSessions(principal.supabase);
-  const { data, error } = await principal.supabase.rpc("reserve_session_slot_v2", {
+  const { data, error } = await principal.supabase.rpc("reserve_session_slot_v3", {
     p_daily_limit: limits.dailyPerUser,
     p_min_interval_seconds: 5,
     p_global_daily_limit: limits.globalDaily,
     p_max_active: limits.maxActive,
     p_max_minutes: limits.maxMinutes,
+    p_guest_minutes: limits.guestMinutes,
+    p_trial_minutes: limits.trialMinutes,
   });
   if (error) return { ok: false, error: { status: 503, code: "USAGE_CHECK_FAILED", message: "Couldn't check your session allowance." } };
-  const slot = Number(data);
+  const row = (Array.isArray(data) ? data[0] : data) as { usage_id?: unknown; allowed_minutes?: unknown } | null;
+  const slot = Number(row?.usage_id);
+  const allowed = Number(row?.allowed_minutes);
   if (!Number.isFinite(slot) || slot <= 0) {
     return { ok: false, error: SLOT_ERRORS[slot] ?? SLOT_ERRORS[-1]! };
   }
@@ -131,6 +141,7 @@ async function resolveIdentity(principal: SessionPrincipal): Promise<
       ...(principal.displayName ? { name: principal.displayName } : {}),
     },
     usageId: slot,
+    allowedMinutes: Number.isFinite(allowed) && allowed > 0 ? Math.min(allowed, limits.maxMinutes) : limits.maxMinutes,
   };
 }
 
@@ -181,7 +192,8 @@ export async function startSession(principal: SessionPrincipal = { kind: "local"
 
   const identity = await resolveIdentity(principal);
   if (!identity.ok) return identity;
-  const { maxMinutes } = spendLimits();
+  // Cloud sessions run for the plan's allowance (D-071); local dev keeps the server-wide limit.
+  const maxMinutes = identity.allowedMinutes ?? spendLimits().maxMinutes;
 
   try {
     const connection = await createAgentConnection(agentId, {
