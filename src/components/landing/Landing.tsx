@@ -1,5 +1,6 @@
 import { BrandMark } from "@/components/TitleBlock";
 import { DemoButton } from "./DemoButton";
+import { InstagramEmbed } from "./InstagramEmbed";
 import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
 import { StepCard } from "./StepCard";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -320,6 +321,23 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        {/* Hackathon result (D-077): Napster's own Instagram post announcing the top three. */}
+        <section id="award" className="border-t border-white/[0.06]">
+          <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-24 sm:px-8 sm:py-28 lg:grid-cols-[minmax(0,1fr)_540px]">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-mint">Napster API Ignite Hackathon 2026</p>
+              <h2 className="font-drafted mt-4 max-w-[20ch] text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">
+                Third place, announced by Napster.
+              </h2>
+              <p className="mt-5 max-w-[48ch] text-[17px] leading-relaxed text-[#a9bcb6]">
+                Inspectalk was built for Napster&apos;s API Ignite Hackathon by Billy Murphy of BuiltByMurph, and took third
+                place. Napster shared the top three on Instagram.
+              </p>
+            </div>
+            <InstagramEmbed permalink="https://www.instagram.com/p/Dgvp29xF4vt/" label="See Napster's post on Instagram" />
           </div>
         </section>
 
