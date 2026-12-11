@@ -35,8 +35,9 @@ describe("Pricing page and legal copy", () => {
     expect(json.mainEntity).toHaveLength(7);
     expect(screen.getByText("Which plan is right for me?")).toBeTruthy();
     expect(screen.getByText(/roughly 8-13 apartment move-outs/).textContent).toContain("about 13 full home inspections");
-    expect(screen.getByText("What happens when Avery goes quiet?")).toBeTruthy();
-    expect(screen.getByText(/After a few quiet minutes/).textContent).toContain("Tap to bring her back");
+    expect(screen.getByText("How long can a voice session last?")).toBeTruthy();
+    expect(screen.getByText(/up to 4 hours per session/).textContent).toContain("Free trial sessions last up to 30 minutes");
+    expect(container.textContent).not.toContain("goes quiet");
     for (const entry of json.mainEntity) {
       expect(screen.getByText(entry.name).tagName).toBe("DT");
       expect(screen.getByText(entry.acceptedAnswer.text).tagName).toBe("DD");
