@@ -17,6 +17,17 @@ const CTA =
 export function PlanBadge({ isGuest, isDemo }: { isGuest: boolean; isDemo: boolean }) {
   const [tier, setTier] = useState<Tier | null>(null);
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+
+  async function startTrial() {
+    setLeaving(true);
+    try {
+      await fetch("/api/auth/signout", { method: "POST", headers: { ...CLIENT_HEADER } });
+    } catch {
+      // Even if sign-out fails, the login page offers the way in.
+    }
+    window.location.assign("/login");
+  }
 
   useEffect(() => {
     if (isGuest || isDemo) return;
@@ -35,10 +46,18 @@ export function PlanBadge({ isGuest, isDemo }: { isGuest: boolean; isDemo: boole
   }, [isGuest, isDemo]);
 
   if (isGuest || isDemo) {
+    // A demo visitor is signed in (anonymously or as the shared demo), and /login sends signed-in people back to the
+    // app, so leave the demo first. Signing up with Google then starts the 14-day trial automatically.
     return (
-      <Link href="/login" className={CTA} data-testid="plan-badge">
-        Start free trial
-      </Link>
+      <button
+        type="button"
+        disabled={leaving}
+        onClick={() => void startTrial()}
+        className={`${CTA} disabled:opacity-60`}
+        data-testid="plan-badge"
+      >
+        {leaving ? "Opening sign-up…" : "Start free trial"}
+      </button>
     );
   }
   if (tier === "trial") {

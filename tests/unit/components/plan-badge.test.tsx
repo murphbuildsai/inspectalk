@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { CLIENT_HEADER } from "@/napster/avery-session";
 import { PlanBadge } from "@/components/PlanBadge";
 
 const now = Date.parse("2026-12-11T12:00:00Z");
@@ -49,10 +50,24 @@ describe("PlanBadge (D-074)", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it.each([[{ isGuest: true, isDemo: false }], [{ isGuest: false, isDemo: true }]])("offers guests and the demo a free trial without calling the server: %j", (p) => {
+  it.each([[{ isGuest: true, isDemo: false }], [{ isGuest: false, isDemo: true }]])("Start free trial leaves the demo, then opens sign-up: %j", async (p) => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    fetchMock.mockResolvedValue(Response.json({ ok: true }));
     render(<PlanBadge {...p} />);
-    expect(screen.getByRole("link", { name: "Start free trial" }).getAttribute("href")).toBe("/login");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled(); // no plan lookup for demo visitors
+    fireEvent.click(screen.getByRole("button", { name: "Start free trial" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/login"));
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/signout", { method: "POST", headers: { ...CLIENT_HEADER } });
+  });
+
+  it("still opens sign-up if leaving the demo fails", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    fetchMock.mockRejectedValue(new Error("offline"));
+    render(<PlanBadge isGuest isDemo={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start free trial" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/login"));
   });
 
   it("shows nothing if the plan can't be loaded", async () => {
