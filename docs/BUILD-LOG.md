@@ -665,3 +665,11 @@ with logo and sameAs, BuiltByMurph as parent, SoftwareApplication with the three
 reference resolves inside the graph. Not run here: tsc, Vitest, build, Rich Results Test (no dependencies installed and
 the validators were unreachable from the build machine). Not deployed.
 
+
+## Session-length copy (2026-12-11, D-082, branch `copy/session-limits`)
+
+The homepage said voice sessions end after 8 minutes and the pricing FAQ promised a quiet-time pause that doesn't
+exist. Checked against `spendLimits()` defaults and `my_access` (migration 0009): demo 3 min, trial sessions 30 min,
+paid sessions up to 240 min. Updated the landing guardrail and "free to try" FAQ, replaced the pricing FAQ, and
+updated the pricing-page test. Copy only; no logic changed. Not run here: tsc, Vitest, build (dependencies not
+installed); relying on the Vercel preview build. Vercel environment overrides of these limits were not checked.

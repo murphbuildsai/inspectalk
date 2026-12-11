@@ -56,7 +56,7 @@ const GUARDRAILS = [
   { title: "Never invents a finding", text: "Everything is recorded as reported by you. Avery can't see the property and never says she did." },
   { title: "Can't approve her own work", text: "Approval is always a person. There is no tool that lets Avery do it." },
   { title: "Asks before anything final", text: "Removing a finding or locking the inspection needs a clear yes from you first." },
-  { title: "Your key stays on the server", text: "Sessions need a sign-in, are capped per day and end after 8 minutes. Photos are private." },
+  { title: "Your key stays on the server", text: "Sessions need a sign-in and are capped per day and by your plan's voice minutes. Photos are private." },
 ];
 
 const NAPSTER = [
@@ -99,7 +99,7 @@ const FAQ = [
   },
   {
     q: "Is Inspectalk free to try?",
-    a: "Yes. Choose Try the demo on inspectalk.app to get a private demo workspace without an email address. Voice sessions with Avery last up to 8 minutes.",
+    a: "Yes. Choose Try the demo on inspectalk.app to get a private demo workspace without an email address, including one 3-minute voice session with Avery. Signing in with Google starts a 14-day free trial of Pro with 60 voice minutes. No card needed.",
   },
   {
     q: "Who built Inspectalk?",
