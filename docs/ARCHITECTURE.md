@@ -158,3 +158,11 @@ Conversational memory (Napster `externalClientId`) is **not** the inspection rec
 6. ◐ HTTPS only (Vercel). Not done: a CSP header tuned for the Web SDK's WebRTC/media origins.
 7. ◐ Kill switch: `SITESCRIBE_LIVE_SESSIONS_ENABLED=false` and redeploy. Not done: abuse monitoring.
 8. Privacy notice and recording/transcript retention policy before any real tenant data.
+
+## Daily trial monitoring (D-075)
+
+The daily Vercel cron GET `/api/cron/trial-usage` authenticates a bearer `CRON_SECRET` with an equal-length,
+timing-safe comparison before accessing Supabase. It reuses `billingAdminClient()` for the service-role-only
+`trial_usage_report()` RPC (separate migration 0010), validates exactly one row with Zod, and checks new-member,
+trial-minute and blocked-trial thresholds. Alerts use a five-second webhook request and numeric-only logs.
+All responses are uncached. This adds daily trial abuse monitoring; live deployment verification remains pending.

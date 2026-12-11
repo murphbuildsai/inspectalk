@@ -303,6 +303,20 @@ Upgrade 4D verification on December 11, 2026:
 - `node node_modules/typescript/bin/tsc --noEmit -p .` passed: exit 0, no TypeScript errors.
 - Billing and navigation were mocked. Live billing, voice sessions and browser visual checks were not run.
 
+## Daily trial alert (D-075)
+
+- `tests/unit/server/alerts.test.ts`: default/custom thresholds, invalid values and clamping; below/at/above
+  each threshold and combined reasons; paid/guest usage ignored; webhook absent, successful Discord/Slack
+  JSON body, rejected fetch, non-2xx, five-second abort and timer cleanup.
+- `tests/unit/server/cron-trial-usage.test.ts`: missing/empty secret and missing/wrong authorization (including
+  equal-length and multibyte values); missing admin configuration; RPC errors/rejections and invalid rows;
+  uncached 200 with no alert; triggered alert with webhook body and numbers-only logging; configured
+  thresholds; missing/failed delivery still returns the evaluated report.
+- Verification commands: `node node_modules/vitest/vitest.mjs run tests/unit/server` and
+  `node node_modules/typescript/bin/tsc --noEmit -p .`.
+- Supabase and webhook calls are mocked. Live migration, Vercel scheduling and Discord/Slack delivery
+  remain manual deployment checks; no billable voice sessions are started.
+
 ## Upgrade 2: voice allowances (D-071)
 
 | # | Test | Type | Expected |
@@ -312,3 +326,7 @@ Upgrade 4D verification on December 11, 2026:
 | V-3 | Allowance line text and blocking | Unit (voice-allowance.test.ts) | Guest nudge to sign in; trial shows days/minutes left; Solo/Pro at zero block with upgrade; Inspector text starts Inspector: and includes of 2000, then blocks at zero without upgrade |
 | V-4 | Live: guest demo | Manual (owner, ~$0.17) | One 3-minute session; a second attempt is refused with the sign-in message |
 | V-5 | Live: free member | Manual (owner) | Panel shows 15 of 15; after a 2-minute session shows 13 of 15 |
+
+Upgrade 4E verification on December 11, 2026: final server suite passed (7 files, 76 tests, exit 0);
+TypeScript passed (exit 0). Initial TypeScript unchecked-array errors in the new route/tests were corrected
+before rerunning both checks. All new network coverage was mocked; live cron/webhook delivery remains pending.

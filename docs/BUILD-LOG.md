@@ -644,3 +644,14 @@ the full photo scope and 24-hour deletion for demo photos.
 - Open known limitations: inspection state is per tab (Phase 2); no checklist status tool (Phase 3, D-019); dev-only
   spend guards (must be replaced before deployment); memory is not available immediately after a session closes.
 - Spend: **$0.7579 billed** for 7 closed sessions, plus 1 open session (≤ 8 min by the server auto-end, ≈ ≤ $0.47).
+
+## Upgrade 4E: daily trial alert (2026-12-11, D-075)
+
+Implemented the owner's `.codex-tasks/upgrade-4e.md`: server-only threshold/evaluation/webhook helpers,
+authenticated cron route, daily Vercel schedule, deployment docs and mocked helper/route tests. Confirmed
+`src/proxy.ts` already makes `/api/` public and left it unchanged. No git commands, environment-file changes,
+or migration changes. Supabase RPC and webhook requests were mocked; no live deployment or voice session ran.
+
+Validation: first server test run passed; first TypeScript run found unchecked array accesses in the new code.
+Added an explicit report guard and test-call assertions. Final `node node_modules/vitest/vitest.mjs run tests/unit/server`
+passed (7 files, 76 tests); `node node_modules/typescript/bin/tsc --noEmit -p .` passed (exit 0).

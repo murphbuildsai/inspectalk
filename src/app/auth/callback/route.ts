@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { registerTrialNetwork } from "@/server/trial-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +30,16 @@ export async function GET(request: Request) {
 
   if (tokenHash && type && ALLOWED_TYPES.has(type)) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    return error ? toLogin(error.code ?? "otp_expired") : NextResponse.redirect(new URL("/", url.origin));
+    if (error) return toLogin(error.code ?? "otp_expired");
+    await registerTrialNetwork(supabase, request.headers); // D-075: max 3 new trials per network per day
+    return NextResponse.redirect(new URL("/", url.origin));
   }
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL("/", url.origin));
+    if (!error) {
+      await registerTrialNetwork(supabase, request.headers); // D-075: max 3 new trials per network per day
+      return NextResponse.redirect(new URL("/", url.origin));
+    }
     const missingVerifier = /code verifier|code_verifier/i.test(error.message);
     return toLogin(missingVerifier ? "pkce_verifier_missing" : (error.code ?? "otp_expired"));
   }

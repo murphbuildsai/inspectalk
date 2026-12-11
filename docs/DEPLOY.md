@@ -118,3 +118,20 @@ a tab left open is also stopped by the browser timer and the Napster player's in
 4. **Stripe (test mode first):** products Inspectalk Solo ($19), Pro ($79), Inspector ($179), monthly; webhook `https://inspectalk.app/api/billing/webhook` with `checkout.session.completed` and `customer.subscription.created/updated/deleted`; billing portal with plan switching between the three, cancellation and downgrades at period end.
 5. Test with card 4242 4242 4242 4242, then repeat products, webhook, portal and keys in live mode.
 
+## Daily trial alert (D-075)
+
+Apply the separately supplied migration 0010 before deploying; `public.trial_usage_report()` requires the
+service-role client configured by `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
+In Vercel Production, the owner pastes a random 32+ character `CRON_SECRET` as a Secret. When it exists,
+Vercel automatically generates the cron Authorization header and sends `Bearer <CRON_SECRET>`.
+`vercel.json` calls `/api/cron/trial-usage` daily at 13:17 UTC (`17 13 * * *`), compatible with the Hobby daily schedule.
+
+Optionally set `ALERT_WEBHOOK_URL` as a Secret. For Discord: Server Settings -> Integrations -> Webhooks ->
+New Webhook -> Copy URL. Slack incoming webhooks also work. Redeploy after configuring variables.
+Optional integer thresholds: `ALERT_NEW_TRIALS_PER_DAY` (25), `ALERT_TRIAL_MINUTES_PER_DAY` (300), and
+`ALERT_BLOCKED_TRIALS_PER_DAY` (5). Values clamp to 1..100000; invalid values use defaults. Reaching any
+threshold sends an alert and logs only the five numeric aggregates (new members, blocked trials, trial/paid/guest
+voice minutes). Paid and guest minutes do not trigger alerts. Webhook delivery times out after five seconds.
+The uncached response includes `alert`, `reasons`, `report`, and `delivery` (`not_needed` below thresholds;
+otherwise `sent`, `not_configured`, or `failed`). No live webhook or cron execution has been verified locally.
+
