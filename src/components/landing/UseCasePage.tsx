@@ -88,7 +88,13 @@ export function UseCasePage({ slug, demoEnabled }: { slug: string; demoEnabled: 
               <p className="mt-6 max-w-[58ch] text-[17px] leading-relaxed text-[#a9bcb6] sm:text-lg">{u.intro}</p>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <DemoButton demoEnabled={demoEnabled} />
-                <a href="/pricing" className={SECONDARY_BUTTON}>See pricing</a>
+                {u.download ? (
+                  <a href={u.download.href} download className={SECONDARY_BUTTON} data-testid="checklist-download-hero">
+                    {u.download.label}
+                  </a>
+                ) : (
+                  <a href="/pricing" className={SECONDARY_BUTTON}>See pricing</a>
+                )}
               </div>
               <p className="mt-4 text-sm text-[#6f8780]">
                 The demo is a fictional apartment move-out with one 3-minute voice session. No email needed.
@@ -140,6 +146,19 @@ export function UseCasePage({ slug, demoEnabled }: { slug: string; demoEnabled: 
             <p className="mt-10 text-sm text-[#8aa19a]">
               Each item is marked Satisfactory, Needs attention or Not inspected (with your reason). Findings carry a severity: cosmetic, minor, moderate or major.
             </p>
+            {u.download && (
+              <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl border border-mint/25 bg-mint/[0.06] p-6 sm:p-7">
+                <p className="max-w-[60ch] flex-1 text-[15px] leading-relaxed text-[#cfdcd7]">{u.download.note}</p>
+                <a
+                  href={u.download.href}
+                  download
+                  className="inline-flex h-12 items-center justify-center rounded-lg bg-mint px-6 text-[15px] font-semibold text-forest transition-colors hover:bg-[#8fe6d0]"
+                  data-testid="checklist-download"
+                >
+                  {u.download.label}
+                </a>
+              </div>
+            )}
           </div>
         </section>
 

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { SITE_URL } from "./src/lib/site";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -20,7 +21,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The printable checklist (D-086) points search engines at the page it belongs to, so the page ranks, not the bare PDF.
+      {
+        source: "/downloads/move-in-move-out-inspection-checklist.pdf",
+        headers: [{ key: "Link", value: `<${SITE_URL}/move-out-inspection-checklist>; rel="canonical"` }],
+      },
+    ];
   },
 };
 

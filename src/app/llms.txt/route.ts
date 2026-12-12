@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/site";
-import { USE_CASES } from "@/lib/use-cases";
+import { MOVE_CHECKLIST_PDF, USE_CASES } from "@/lib/use-cases";
 
 // llms.txt (D-069): a short plain-text summary for AI assistants and answer engines. Keep it true to the product.
 export const dynamic = "force-static";
@@ -25,6 +25,9 @@ const BODY = `# Inspectalk
 
 ## Use cases
 ${USE_CASES.map((u) => `- [${u.title}](${SITE_URL}/${u.slug}): ${u.description}`).join("\n")}
+
+## Free downloads
+- [Move-in & move-out inspection checklist (PDF)](${SITE_URL}${MOVE_CHECKLIST_PDF.href}): a printable room-by-room checklist with move-in and move-out columns side by side, condition and photo boxes, notes and a signature page. Free, no email needed.
 `;
 
 export function GET() {

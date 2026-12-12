@@ -330,3 +330,13 @@ Upgrade 4D verification on December 11, 2026:
 Upgrade 4E verification on December 11, 2026: final server suite passed (7 files, 76 tests, exit 0);
 TypeScript passed (exit 0). Initial TypeScript unchecked-array errors in the new route/tests were corrected
 before rerunning both checks. All new network coverage was mocked; live cron/webhook delivery remains pending.
+
+## Printable checklist download (D-086)
+
+| # | Test | Type | Expected |
+|---|---|---|---|
+| CL-1 | The PDF lists every room and item of the built-in move-out template | Unit (checklist-download.test.ts) | Each room and item label appears in the PDF text |
+| CL-2 | The download is public and listed | Unit (checklist-download.test.ts) | Signed-out request to /downloads/… isn't sent to /login; llms.txt links it; only the move-out and move-in pages offer it |
+| CL-3 | Buttons and file on the move-out page | E2E (landing.spec.ts) | Hero and panel buttons link the PDF; the file returns 200 as application/pdf |
+| CL-4 | Print it | Manual (owner) | Prints legibly on US Letter, landscape, 4 pages |
+
