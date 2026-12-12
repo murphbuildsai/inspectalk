@@ -91,6 +91,28 @@ describe("PricingPlans", () => {
     expect(fetchMock).toHaveBeenLastCalledWith("/api/billing/portal", { method: "POST", headers: { ...CLIENT_HEADER } });
   });
 
+  it("goes to checkout for the chosen plan when the saved billing account is missing", async () => {
+    fetchMock.mockResolvedValueOnce(allowance("solo"))
+      .mockResolvedValueOnce(Response.json({ error: "BILLING_ACCOUNT_MISSING" }, { status: 409 }))
+      .mockResolvedValueOnce(Response.json({ url: "https://checkout.stripe.com/fresh" }));
+    renderPlans();
+    const [button] = await screen.findAllByRole("button", { name: "Manage billing" });
+    fireEvent.click(button!);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/fresh"));
+    expect(fetchMock.mock.calls[1]![0]).toBe("/api/billing/portal");
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/billing/checkout", {
+      method: "POST", headers: { ...CLIENT_HEADER, "Content-Type": "application/json" }, body: JSON.stringify({ plan: "pro" }),
+    });
+  });
+
+  it("explains a missing billing account after a redirect from the account menu", async () => {
+    location.search = "?billing=reselect";
+    fetchMock.mockResolvedValueOnce(allowance("solo"));
+    renderPlans();
+    await screen.findAllByRole("button", { name: "Manage billing" });
+    expect(screen.getByRole("status").textContent).toBe("We couldn't find your billing account. Choose a plan to set it up again.");
+  });
+
   it("returns to sign-in when checkout requires a member account", async () => {
     fetchMock.mockResolvedValueOnce(allowance("trial")).mockResolvedValueOnce(Response.json({ error: "MEMBER_ACCOUNT_REQUIRED" }, { status: 403 }));
     renderPlans();

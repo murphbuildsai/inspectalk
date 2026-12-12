@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BrandMark } from "@/components/TitleBlock";
+import { PricingAccountLink } from "@/components/PricingAccountLink";
 import { PricingPlans } from "@/components/PricingPlans";
 import { SITE_URL } from "@/lib/site";
 
@@ -51,7 +52,7 @@ export default function PricingPage() {
       <header className="border-b border-white/[0.06]">
         <nav aria-label="Main" className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-6 sm:px-8">
           <a href="/" className="flex items-center gap-2.5 font-drafted text-xl font-bold text-white"><BrandMark className="h-7 w-7" /> Inspectalk</a>
-          <a href="/login" className="inline-flex min-h-11 items-center text-sm text-mint hover:underline">Sign in</a>
+          <PricingAccountLink />
         </nav>
       </header>
       <main id="main" className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-24">

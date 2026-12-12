@@ -673,3 +673,14 @@ exist. Checked against `spendLimits()` defaults and `my_access` (migration 0009)
 paid sessions up to 240 min. Updated the landing guardrail and "free to try" FAQ, replaced the pricing FAQ, and
 updated the pricing-page test. Copy only; no logic changed. Not run here: tsc, Vitest, build (dependencies not
 installed); relying on the Vercel preview build. Vercel environment overrides of these limits were not checked.
+
+## Missing Stripe customer and pricing header (2026-12-12, branch `fix/billing-missing-customer-and-pricing-header`)
+
+After switching Stripe to live keys, the owner's account still held a test-mode customer and an active test plan, so
+Manage billing failed and checkout answered ALREADY_SUBSCRIBED. The owner approved two changes. Billing: a new
+`customerExists()` asks Stripe for the saved customer; checkout replaces a missing or deleted one with a new customer
+(also when a stale paid plan from test mode is on the profile), and the portal answers `BILLING_ACCOUNT_MISSING` (409)
+without changing data. `openBilling()` then goes to checkout for the chosen plan, or to `/pricing?billing=reselect`
+from the account menu. Pricing header: `PricingAccountLink` shows "Back to app" for a signed-in member (local session
+read, no request); `/pricing` stays static. Validation: `tsc --noEmit` passed; `vitest run` passed (42 files, 442 tests);
+`next build` passed; `check:secrets` passed. Stripe and Supabase were mocked; no live checkout ran.
