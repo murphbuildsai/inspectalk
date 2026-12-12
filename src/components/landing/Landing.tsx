@@ -4,6 +4,7 @@ import { InstagramEmbed } from "./InstagramEmbed";
 import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
 import { StepCard } from "./StepCard";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { USE_CASES } from "@/lib/use-cases";
 
 /**
  * Public landing page (D-066): what signed-out visitors see at the home address. Dark, Linear-inspired, built on the
@@ -529,6 +530,12 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
           <a href="/privacy" className="hover:text-white">Privacy</a>
           <a href="/terms" className="hover:text-white">Terms</a>
         </div>
+        {/* Use-case pages (D-084), linked so visitors and crawlers find them. */}
+        <nav aria-label="Use cases" className="mx-auto flex max-w-[1200px] flex-wrap gap-x-8 gap-y-2 px-5 pb-8 text-sm text-[#6f8780] sm:px-8">
+          {USE_CASES.map((u) => (
+            <a key={u.slug} href={`/${u.slug}`} className="hover:text-white">{u.title}</a>
+          ))}
+        </nav>
       </footer>
     </div>
   );

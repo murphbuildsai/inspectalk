@@ -692,3 +692,13 @@ first: the comparison is offered on move-out and annual inspections for signed-i
 printed signature page in the PDF, not in-app e-signing. Added a report-features section with two cards and a Reports
 nav link, two FAQs (visible and in the FAQPage JSON-LD), three featureList entries and two llms.txt facts, and extended
 the landing e2e test. Copy and layout only; no logic changed (D-083).
+
+## Use-case landing pages (2026-12-12, branch `seo/use-case-pages`)
+
+The owner asked for landing pages aimed at searches like "move-out inspection app" (D-084). Four pages: move-out,
+move-in, rental (annual) and voice home inspection. Each starts its address, title, H1 and first sentence with the
+phrase, shows the built-in template's rooms and items, three spoken examples, report features, the plan that fits and
+its own FAQ (with FAQPage JSON-LD). The proxy lets signed-out visitors and crawlers in; sitemap, llms.txt and the
+landing footer list them. Copy and routing only; no app logic changed. New unit test `use-case-pages.test.ts` and an
+e2e case in `landing.spec.ts`. Not run here: tsc, Vitest, build, Playwright (dependencies not installed); relying on
+the Vercel preview build.

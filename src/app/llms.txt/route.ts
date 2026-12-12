@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { USE_CASES } from "@/lib/use-cases";
 
 // llms.txt (D-069): a short plain-text summary for AI assistants and answer engines. Keep it true to the product.
 export const dynamic = "force-static";
@@ -21,6 +22,9 @@ const BODY = `# Inspectalk
 ## Links
 - [Home and demo](${SITE_URL}/)
 - [Pricing](${SITE_URL}/pricing)
+
+## Use cases
+${USE_CASES.map((u) => `- [${u.title}](${SITE_URL}/${u.slug}): ${u.description}`).join("\n")}
 `;
 
 export function GET() {
