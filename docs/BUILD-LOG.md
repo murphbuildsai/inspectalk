@@ -684,3 +684,11 @@ without changing data. `openBilling()` then goes to checkout for the chosen plan
 from the account menu. Pricing header: `PricingAccountLink` shows "Back to app" for a signed-in member (local session
 read, no request); `/pricing` stays static. Validation: `tsc --noEmit` passed; `vitest run` passed (42 files, 442 tests);
 `next build` passed; `check:secrets` passed. Stripe and Supabase were mocked; no live checkout ran.
+
+## Report features on the landing page (2026-12-12, branch `copy/report-features`)
+
+The owner asked to add the move-in comparison (D-080) and signatures (D-079) to the homepage. Checked both on main
+first: the comparison is offered on move-out and annual inspections for signed-in workspaces, and signatures are a
+printed signature page in the PDF, not in-app e-signing. Added a report-features section with two cards and a Reports
+nav link, two FAQs (visible and in the FAQPage JSON-LD), three featureList entries and two llms.txt facts, and extended
+the landing e2e test. Copy and layout only; no logic changed (D-083).

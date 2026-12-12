@@ -52,6 +52,30 @@ const STEPS = [
   },
 ];
 
+/**
+ * Report features (D-083), worded from what the code does: the move-in comparison (D-080) and the report details and
+ * signature page (D-079). Signing happens on paper or in the member's own e-signature tool; Inspectalk doesn't e-sign.
+ */
+const COMPARISON_CHIPS = [
+  { label: "New since move-in", tone: "bg-[#c23a2b]/25 text-[#ffb4a9]" },
+  { label: "Noted at move-in", tone: "bg-[#c23a2b]/10 text-[#f2a297]" },
+  { label: "Improved", tone: "bg-mint/15 text-mint" },
+  { label: "No change", tone: "bg-white/[0.06] text-[#9fb3ad]" },
+];
+
+const REPORT_FEATURES = [
+  {
+    title: "Move-in vs move-out comparison",
+    text: "On a move-out or annual inspection, pick the move-in inspection you did for that unit. The report and the PDF show each item's move-in condition beside today's, and label what changed.",
+    note: "The move-in is copied when you link it, so a later edit to the move-in can't change the move-out report.",
+  },
+  {
+    title: "A signature page in every PDF",
+    text: "Rentals get landlord and tenant blocks, with a box for the tenant to agree or write why not. Home inspections get the inspector, with license number, and a client acknowledgement.",
+    note: "Page one lists the inspection date, inspector, license and the people involved. Sign by hand on a printed copy or with your e-signature tool.",
+  },
+];
+
 const GUARDRAILS = [
   { title: "Never invents a finding", text: "Everything is recorded as reported by you. Avery can't see the property and never says she did." },
   { title: "Can't approve her own work", text: "Approval is always a person. There is no tool that lets Avery do it." },
@@ -96,6 +120,14 @@ const FAQ = [
   {
     q: "How do I get the inspection report?",
     a: "When every checklist item is done, the inspection is marked ready for review. You review the report, approve it yourself, and print it or download it as a PDF. Every change is kept in an audit trail.",
+  },
+  {
+    q: "Can I compare a move-out inspection with the move-in?",
+    a: "Yes. On a move-out or annual inspection, choose one of your move-in inspections on the Report tab. The report and PDF then show each item's move-in condition beside today's and label it New since move-in, Noted at move-in, Improved or No change. The move-in results are copied when you link them, so later edits to the move-in don't change the move-out report.",
+  },
+  {
+    q: "Can the inspection report be signed?",
+    a: "Yes. Every PDF ends with a signature page. Rental inspections have landlord or manager and tenant blocks with printed name, signature and date lines, plus a box for the tenant to agree with the report or give reasons. Home inspections have the inspector, with license number, and a client acknowledgement. Sign by hand on a printed copy or with your own e-signature tool.",
   },
   {
     q: "Is Inspectalk free to try?",
@@ -171,6 +203,9 @@ const JSON_LD = {
         "Findings recorded against the right room and checklist item",
         "Up to three photos per finding",
         "Move-in and move-out inspection checklists",
+        "Move-in vs move-out comparison that labels what changed since move-in",
+        "Signature page on the PDF for landlord and tenant, or inspector and client",
+        "Report details: inspection date, inspector name and license number, and the people involved",
         "Inspection report you review, approve and download as a PDF",
       ],
       audience: { "@type": "Audience", audienceType: "Property managers, landlords and home inspectors" },
@@ -217,6 +252,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
           </a>
           <div className="ml-auto hidden items-center gap-7 text-sm text-[#9fb3ad] md:flex">
             <a href="#how" className="hover:text-white">How it works</a>
+            <a href="#reports" className="hover:text-white">Reports</a>
             <a href="#avery" className="hover:text-white">Avery</a>
             <a href="#trust" className="hover:text-white">Guardrails</a>
             <a href="#faq" className="hover:text-white">FAQ</a>
@@ -307,6 +343,45 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
                 </StepCard>
               ))}
             </ol>
+          </div>
+        </section>
+
+        {/* Report features (D-083): the move-in comparison and the signature page. */}
+        <section id="reports" className="border-t border-white/[0.06]">
+          <div className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 sm:py-32">
+            <h2 className="font-drafted max-w-[20ch] text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl">
+              Ready for the move-out conversation.
+            </h2>
+            <p className="mt-5 max-w-[56ch] text-[17px] leading-relaxed text-[#a9bcb6]">
+              Deposit questions come down to what the unit looked like at move-in. Inspectalk puts that record beside
+              today&apos;s and gives everyone a page to sign.
+            </p>
+            <ul className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.07] md:grid-cols-2">
+              {REPORT_FEATURES.map((f, i) => (
+                <li key={f.title} className="flex flex-col bg-[#081615] p-7 sm:p-8" data-testid="report-feature">
+                  <h3 className="font-drafted text-xl font-bold text-white">{f.title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#a9bcb6]">{f.text}</p>
+                  {i === 0 ? (
+                    <ul className="mb-6 mt-5 flex flex-wrap gap-2" aria-label="Change labels">
+                      {COMPARISON_CHIPS.map((c) => (
+                        <li key={c.label} className={`rounded-md px-2.5 py-1 text-[13px] font-semibold ${c.tone}`}>{c.label}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="mb-6 mt-5 grid grid-cols-2 gap-3 text-[13px]" aria-hidden="true">
+                      {["Landlord / manager", "Tenant(s)"].map((role) => (
+                        <div key={role} className="rounded-md border border-white/[0.09] p-3">
+                          <p className="font-semibold text-[#e8efec]">{role}</p>
+                          <p className="mt-4 border-t border-white/25 pt-1 text-[#6f8780]">Signature</p>
+                          <p className="mt-3 border-t border-white/25 pt-1 text-[#6f8780]">Date</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-auto border-t border-white/[0.07] pt-4 text-sm leading-relaxed text-[#8aa19a]">{f.note}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
