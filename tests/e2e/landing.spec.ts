@@ -68,3 +68,13 @@ test("use-case pages (D-084, D-085): phrase-first heading, examples, checklist, 
   await page.goto("/welcome");
   await expect(page.getByRole("navigation", { name: "Use cases" }).getByRole("link")).toHaveCount(4);
 });
+
+test("move-out checklist page offers the printable checklist PDF (D-086)", async ({ page, request }) => {
+  await page.goto("/move-out-inspection-checklist");
+  const href = "/downloads/move-in-move-out-inspection-checklist.pdf";
+  await expect(page.getByTestId("checklist-download")).toHaveAttribute("href", href);
+  await expect(page.getByTestId("checklist-download-hero")).toHaveAttribute("href", href);
+  const res = await request.get(href);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/pdf");
+});

@@ -713,3 +713,19 @@ the Vercel preview build.
   landing footer and the auth proxy read the paths from `src/lib/use-cases.ts`, so they follow automatically.
 - Not run locally (dependencies not installed in this session): tsc, Vitest, `next build`, Playwright. The Vercel
   preview build on the pull request is the build check. A node script checked phrase placement and lengths.
+
+## Printable move-out checklist download (2026-12-12, branch `seo/move-out-checklist-download`, D-086)
+
+- The owner asked for the free move-out checklist. `scripts/checklists/make-move-checklist.py` writes
+  `public/downloads/move-in-move-out-inspection-checklist.pdf` from the move-out use case's rooms (the template the app
+  uses): 4 landscape Letter pages, move-in and move-out columns side by side, three blank rooms, notes and hand
+  signatures, and a closing panel on doing it by voice. Pages rendered to PNG and checked by eye.
+- Move-out and move-in checklist pages get a download button in the hero (in place of See pricing, which stays in the
+  nav and plan section) and a download panel under the room list. Direct download, no email.
+- Proxy lets `/downloads/` through for signed-out visitors; `/llms.txt` lists the PDF; the PDF carries a canonical
+  Link header to the move-out page.
+- New unit test `checklist-download.test.ts` (PDF lists every room and item of the built-in move-out template, pages
+  offer it, proxy and llms.txt) and an e2e case in `landing.spec.ts`. Not run here (dependencies not installed in this
+  session): tsc, Vitest, `next build`, Playwright. The Vercel preview build on the pull request is the build check; the
+  PDF was checked for the labels with grep.
+

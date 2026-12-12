@@ -35,6 +35,28 @@ export type UseCase = {
   plan: { name: string; price: number; text: string };
   /** Questions people ask about this use case; mirrored as FAQPage JSON-LD. */
   faq: { q: string; a: string }[];
+  /** A free printable file to download (D-086), served from public/. */
+  download?: Download;
+};
+
+export type Download = {
+  /** Path of the file in public/, with the leading slash. */
+  href: string;
+  /** Button text. */
+  label: string;
+  /** One line under the checklist: what the file holds. */
+  note: string;
+};
+
+/**
+ * Printable move-in & move-out checklist (D-086). Built from the rooms below by scripts/checklists/make-move-checklist.py;
+ * a unit test checks the PDF lists every room and item of the built-in template.
+ */
+export const MOVE_CHECKLIST_PDF: Download = {
+  href: "/downloads/move-in-move-out-inspection-checklist.pdf",
+  label: "Download the free checklist (PDF)",
+  note:
+    "Free printable PDF, no email needed: every room and item above, move-in and move-out columns side by side, condition and photo boxes, room for notes, three blank rooms and a signature page for landlord and tenant.",
 };
 
 const UNIT_ROOMS = [
@@ -123,6 +145,7 @@ export const USE_CASES: readonly UseCase[] = [
         a: "Yes. Try the demo opens a four-room apartment move-out at a fictional property, with one 3-minute voice session and no email needed. Signing in with Google starts a 14-day free trial with 60 voice minutes.",
       },
     ],
+    download: MOVE_CHECKLIST_PDF,
   },
   {
     slug: "move-in-inspection-checklist",
@@ -168,6 +191,7 @@ export const USE_CASES: readonly UseCase[] = [
         a: "Yes. Members can build their own templates with up to 30 rooms and reuse them, or add rooms and checklist items during an inspection by voice or by tapping.",
       },
     ],
+    download: MOVE_CHECKLIST_PDF,
   },
   {
     slug: "property-inspection-app",
