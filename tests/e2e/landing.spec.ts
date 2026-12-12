@@ -58,7 +58,7 @@ test("use-case pages (D-084): phrase-first heading, examples, checklist, and lin
     ["/move-in-inspection-app", "Move-in inspection app that sets up the move-out."],
     ["/rental-inspection-app", "Rental inspection app for every walkthrough."],
     ["/voice-home-inspection-app", "Voice home inspection app for the whole house."],
-  ]) {
+  ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await expect(page.getByTestId("use-case-example")).toHaveCount(3);
