@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/site";
 import { requireUser } from "@/server/auth";
-import { billingAdminClient, billingConfig, stripeRequest } from "@/server/billing/stripe";
+import { billingAdminClient, billingConfig, customerExists, stripeRequest } from "@/server/billing/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +18,11 @@ export async function POST(request: Request) {
   const { data } = await admin.from("profiles").select("stripe_customer_id").eq("id", auth.user.id).maybeSingle<{ stripe_customer_id: string | null }>();
   if (!data?.stripe_customer_id) return NextResponse.json({ error: "NO_BILLING_ACCOUNT" }, { status: 404, headers: NO_STORE });
   try {
+    // A customer saved under another Stripe mode or account (e.g. a test-mode purchase made before going live)
+    // can't open the portal. Say so plainly; choosing a plan again replaces it (see the checkout route).
+    if (!(await customerExists(config, data.stripe_customer_id))) {
+      return NextResponse.json({ error: "BILLING_ACCOUNT_MISSING" }, { status: 409, headers: NO_STORE });
+    }
     const session = await stripeRequest<{ url: string }>(config, "POST", "/billing_portal/sessions", {
       customer: data.stripe_customer_id,
       return_url: `${SITE_URL}/`,

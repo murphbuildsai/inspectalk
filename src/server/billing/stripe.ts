@@ -68,6 +68,21 @@ export async function stripeRequest<T>(config: BillingConfig, method: "GET" | "P
 }
 
 /**
+ * Whether a saved Stripe customer can be used with the current key. A customer saved under another Stripe
+ * account or mode (for example a test-mode id after switching to live keys) comes back as resource_missing;
+ * a customer deleted in Stripe comes back with deleted: true. Other failures are thrown, not guessed at.
+ */
+export async function customerExists(config: BillingConfig, customerId: string): Promise<boolean> {
+  try {
+    const customer = await stripeRequest<{ id: string; deleted?: boolean }>(config, "GET", `/customers/${encodeURIComponent(customerId)}`);
+    return customer.deleted !== true;
+  } catch (error) {
+    if (error instanceof StripeError && error.code === "resource_missing") return false;
+    throw error;
+  }
+}
+
+/**
  * Verifies a Stripe-Signature header ("t=…,v1=…[,v1=…]") against the raw body. Rejects anything older than
  * `toleranceSeconds` (replays) and compares in constant time.
  */

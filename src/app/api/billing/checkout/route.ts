@@ -3,7 +3,7 @@ import { z } from "zod";
 import { SITE_URL } from "@/lib/site";
 import { requireUser } from "@/server/auth";
 import { getMyAccess } from "@/server/access";
-import { billingAdminClient, billingConfig, stripeRequest } from "@/server/billing/stripe";
+import { billingAdminClient, billingConfig, customerExists, stripeRequest } from "@/server/billing/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,14 +30,19 @@ export async function POST(request: Request) {
   if (!access || access.tier === "guest" || access.tier === "demo" || !user.email) {
     return NextResponse.json({ error: "MEMBER_ACCOUNT_REQUIRED" }, { status: 403, headers: NO_STORE });
   }
-  if (access.tier === "solo" || access.tier === "pro" || access.tier === "inspector") {
-    // Already subscribed: plan changes and cancellations happen in the billing portal.
-    return NextResponse.json({ error: "ALREADY_SUBSCRIBED" }, { status: 409, headers: NO_STORE });
-  }
+  const subscribed = access.tier === "solo" || access.tier === "pro" || access.tier === "inspector";
 
   try {
     const { data: profile } = await admin.from("profiles").select("stripe_customer_id").eq("id", user.id).maybeSingle<{ stripe_customer_id: string | null }>();
-    let customer = profile?.stripe_customer_id ?? null;
+    const saved = profile?.stripe_customer_id ?? null;
+    // A saved customer from another Stripe mode or account (e.g. a test-mode purchase made before going live)
+    // doesn't exist for this key, so it can't be billed or managed. Replace it instead of failing forever.
+    const savedUsable = saved ? await customerExists(config, saved) : false;
+    if (subscribed && (savedUsable || !saved)) {
+      // Already subscribed: plan changes and cancellations happen in the billing portal.
+      return NextResponse.json({ error: "ALREADY_SUBSCRIBED" }, { status: 409, headers: NO_STORE });
+    }
+    let customer = savedUsable ? saved : null;
     if (!customer) {
       const created = await stripeRequest<{ id: string }>(config, "POST", "/customers", { email: user.email, metadata: { user_id: user.id } });
       customer = created.id;

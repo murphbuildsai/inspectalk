@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { billingConfig, formEncode, planForPrice, profileUpdateFor, verifyStripeSignature } = await import("@/server/billing/stripe");
+const { billingConfig, customerExists, formEncode, planForPrice, profileUpdateFor, verifyStripeSignature } = await import("@/server/billing/stripe");
 
 const env = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_test", STRIPE_PRICE_SOLO: "price_solo", STRIPE_PRICE_PRO: "price_pro", STRIPE_PRICE_INSPECTOR: "price_inspector" };
 const config = billingConfig(env)!;
@@ -49,5 +49,23 @@ describe("Stripe billing helpers (D-073)", () => {
     expect(formEncode({ mode: "subscription", line_items: [{ price: "price_pro", quantity: 1 }], subscription_data: { metadata: { user_id: "u1" } } })).toBe(
       "mode=subscription&line_items%5B0%5D%5Bprice%5D=price_pro&line_items%5B0%5D%5Bquantity%5D=1&subscription_data%5Bmetadata%5D%5Buser_id%5D=u1",
     );
+  });
+
+  it("tells a usable saved customer from one missing for this key or deleted", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      fetchMock.mockResolvedValueOnce(Response.json({ id: "cus_1" }));
+      expect(await customerExists(config, "cus_1")).toBe(true);
+      fetchMock.mockResolvedValueOnce(Response.json({ id: "cus_1", deleted: true }));
+      expect(await customerExists(config, "cus_1")).toBe(false);
+      fetchMock.mockResolvedValueOnce(Response.json({ error: { code: "resource_missing" } }, { status: 404 }));
+      expect(await customerExists(config, "cus_test")).toBe(false);
+      fetchMock.mockResolvedValueOnce(Response.json({ error: { type: "api_error" } }, { status: 500 }));
+      await expect(customerExists(config, "cus_1")).rejects.toThrow("Stripe request failed");
+      expect(fetchMock.mock.calls[0]![0]).toBe("https://api.stripe.com/v1/customers/cus_1");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
