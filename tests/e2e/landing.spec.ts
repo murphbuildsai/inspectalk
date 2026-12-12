@@ -51,3 +51,20 @@ test("landing on a phone: no sideways scroll, the phone shot is shown, the deskt
   await expect(page.getByAltText(/The Inspectalk workspace/)).toBeHidden();
   await ctx.close();
 });
+
+test("use-case pages (D-084, D-085): phrase-first heading, examples, checklist, and links to each other", async ({ page }) => {
+  for (const [path, heading] of [
+    ["/move-out-inspection-checklist", "Move-out inspection checklist, room by room, by voice."],
+    ["/move-in-inspection-checklist", "Move-in inspection checklist that sets up the move-out."],
+    ["/property-inspection-app", "Property inspection app for every rental walkthrough."],
+    ["/home-inspection-app", "Home inspection app you run by voice, roof to garage."],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.getByTestId("use-case-example")).toHaveCount(3);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${path}$`));
+    await expect(page.getByRole("navigation", { name: "Other uses" }).getByRole("link")).toHaveCount(3);
+  }
+  await page.goto("/welcome");
+  await expect(page.getByRole("navigation", { name: "Use cases" }).getByRole("link")).toHaveCount(4);
+});

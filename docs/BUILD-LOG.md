@@ -692,3 +692,24 @@ first: the comparison is offered on move-out and annual inspections for signed-i
 printed signature page in the PDF, not in-app e-signing. Added a report-features section with two cards and a Reports
 nav link, two FAQs (visible and in the FAQPage JSON-LD), three featureList entries and two llms.txt facts, and extended
 the landing e2e test. Copy and layout only; no logic changed (D-083).
+
+## Use-case landing pages (2026-12-12, branch `seo/use-case-pages`)
+
+The owner asked for landing pages aimed at searches like "move-out inspection app" (D-084). Four pages: move-out,
+move-in, rental (annual) and voice home inspection. Each starts its address, title, H1 and first sentence with the
+phrase, shows the built-in template's rooms and items, three spoken examples, report features, the plan that fits and
+its own FAQ (with FAQPage JSON-LD). The proxy lets signed-out visitors and crawlers in; sitemap, llms.txt and the
+landing footer list them. Copy and routing only; no app logic changed. New unit test `use-case-pages.test.ts` and an
+e2e case in `landing.spec.ts`. Not run here: tsc, Vitest, build, Playwright (dependencies not installed); relying on
+the Vercel preview build.
+
+### Use-case pages retargeted to bigger search phrases (2026-12-12, branch seo/use-case-pages, D-085)
+
+- Owner asked for search volume, then for the best phrases and a switch. US monthly volume (searchvolume.io free tool,
+  estimates): move-in inspection checklist 590, move-out inspection checklist 480, rental inspection checklist 480,
+  home inspection app 210, property inspection app 170, home inspection software 1,300; the D-084 phrases got 0 to 20.
+- Pages renamed: /move-out-inspection-checklist, /move-in-inspection-checklist, /property-inspection-app,
+  /home-inspection-app. Titles, descriptions, H1s and first sentences lead with the new phrase; sitemap, llms.txt,
+  landing footer and the auth proxy read the paths from `src/lib/use-cases.ts`, so they follow automatically.
+- Not run locally (dependencies not installed in this session): tsc, Vitest, `next build`, Playwright. The Vercel
+  preview build on the pull request is the build check. A node script checked phrase placement and lengths.
