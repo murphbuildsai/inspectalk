@@ -1,11 +1,11 @@
 /**
  * Use-case landing pages (D-084): one public page per search phrase a buyer types before they know the brand, such
- * as "move-out inspection app". The phrase opens each page's title, address, heading and first sentence.
+ * as "move-out inspection checklist". The phrase opens each page's title, address, heading and first sentence.
  *
  * Every claim must be true to the code: rooms and items come from the built-in templates (src/domain/templates.ts),
  * statuses and severities from src/domain/labels.ts and schemas.ts, the comparison from D-080, the signature page
  * from D-079 (signed by hand or in the member's own e-signature tool; Inspectalk does not e-sign), and prices and
- * minutes from the pricing page. Pure data: the auth proxy, sitemap and llms.txt read the paths from here.
+ * minutes from the pricing page. Phrases were picked by US search volume and who ranks for them (D-085). Pure data: the auth proxy, sitemap and llms.txt read the paths from here.
  */
 
 export type UseCase = {
@@ -76,16 +76,16 @@ const RENTAL_SIGNATURES = {
 
 export const USE_CASES: readonly UseCase[] = [
   {
-    slug: "move-out-inspection-app",
-    phrase: "move-out inspection app",
-    linkLabel: "Move-out inspections",
-    title: "Move-out inspection app with voice and photos",
+    slug: "move-out-inspection-checklist",
+    phrase: "move-out inspection checklist",
+    linkLabel: "Move-out inspection checklist",
+    title: "Move-out inspection checklist you fill by voice",
     description:
-      "Move-out inspection app for landlords and property managers. Say what you see in each room and get a report that compares move-out with move-in, with photos.",
+      "Move-out inspection checklist for landlords, room by room. Use it on paper, or say what you see and get a report that compares move-out with move-in.",
     audience: "For landlords and property managers",
-    heading: "Move-out inspection app you run by talking.",
+    heading: "Move-out inspection checklist, room by room, by voice.",
     intro:
-      "A move-out inspection app should leave you with a record you can stand behind when the deposit comes up. With Inspectalk you walk the unit and say what you see; Avery, the AI inspection assistant, files each finding on the right room and checklist item, and the report puts the move-in condition beside today's.",
+      "A move-out inspection checklist should leave you with a record you can stand behind when the deposit comes up. The full list is below, room by room. With Inspectalk you walk the unit and say what you see; Avery, the AI inspection assistant, files each finding on the right room and checklist item, and the report puts the move-in condition beside today's.",
     examples: [
       { say: "“Kitchen. The countertop has a burn mark by the stove, I'd call that moderate.”", recorded: "Moderate finding on Kitchen › Countertops" },
       { say: "“Bedroom carpet has a stain about the size of a plate. Walls and closet are fine.”", recorded: "Finding on Bedroom › Flooring; Walls & paint and Closet & doors marked Satisfactory" },
@@ -93,7 +93,7 @@ export const USE_CASES: readonly UseCase[] = [
     ],
     template: {
       name: "Move-out inspection",
-      note: "The built-in move-out template covers an apartment or rental unit at the end of a tenancy. Add rooms by voice (“add a second bedroom with the same checklist”) or build your own template once and reuse it.",
+      note: "The built-in move-out template covers an apartment or rental unit at the end of a tenancy. Use the list on paper if you like, or start it in Inspectalk. Add rooms by voice (“add a second bedroom with the same checklist”) or build your own template once and reuse it.",
       rooms: UNIT_ROOMS,
     },
     report: [
@@ -125,16 +125,16 @@ export const USE_CASES: readonly UseCase[] = [
     ],
   },
   {
-    slug: "move-in-inspection-app",
-    phrase: "move-in inspection app",
-    linkLabel: "Move-in inspections",
-    title: "Move-in inspection app with a room-by-room record",
+    slug: "move-in-inspection-checklist",
+    phrase: "move-in inspection checklist",
+    linkLabel: "Move-in inspection checklist",
+    title: "Move-in inspection checklist you fill by voice",
     description:
-      "Move-in inspection app for landlords: record the unit room by room by voice, with photos and a signature page, then compare it with the move-out.",
+      "Move-in inspection checklist for landlords: record the unit room by room by voice, with photos and a signature page, then compare it with the move-out.",
     audience: "For landlords and property managers",
-    heading: "Move-in inspection app that sets up the move-out.",
+    heading: "Move-in inspection checklist that sets up the move-out.",
     intro:
-      "A move-in inspection app is only as useful as the move-out it protects. Inspectalk records the unit's condition room by room while you talk, and keeps that move-in on file so the move-out report can show, item by item, what changed.",
+      "A move-in inspection checklist is only as useful as the move-out it protects. The full list is below, room by room, and Inspectalk records the unit's condition room by room while you talk, and keeps that move-in on file so the move-out report can show, item by item, what changed.",
     examples: [
       { say: "“Living room. Two small nail holes above the couch, cosmetic.”", recorded: "Cosmetic finding on Living room › Walls & paint" },
       { say: "“Bathroom fan is noisy but works. Toilet, tub and vanity are good.”", recorded: "Finding on Bathroom › Ventilation fan; three items marked Satisfactory" },
@@ -142,7 +142,7 @@ export const USE_CASES: readonly UseCase[] = [
     ],
     template: {
       name: "Move-in inspection",
-      note: "The built-in move-in template uses the same rooms and items as the move-out template, so the two line up item by item when you compare them.",
+      note: "The built-in move-in template uses the same rooms and items as the move-out template, on paper or in Inspectalk, so the two line up item by item when you compare them.",
       rooms: UNIT_ROOMS,
     },
     report: [
@@ -170,16 +170,16 @@ export const USE_CASES: readonly UseCase[] = [
     ],
   },
   {
-    slug: "rental-inspection-app",
-    phrase: "rental inspection app",
-    linkLabel: "Rental inspections",
-    title: "Rental inspection app for landlords and managers",
+    slug: "property-inspection-app",
+    phrase: "property inspection app",
+    linkLabel: "Property inspection app",
+    title: "Property inspection app for rental units",
     description:
-      "Rental inspection app for move-in, move-out and annual unit inspections. Talk through each room, check smoke and CO detectors, and approve a PDF report.",
+      "Property inspection app for rentals: a move-in, move-out and annual rental inspection checklist you fill by voice, then approve as a PDF report.",
     audience: "For landlords and property managers",
-    heading: "Rental inspection app for every walkthrough.",
+    heading: "Property inspection app for every rental walkthrough.",
     intro:
-      "A rental inspection app has to handle more than move-out day. Inspectalk has built-in move-in, move-out and annual unit inspections, and the annual one adds the safety and maintenance items landlords check once a year, from smoke and carbon monoxide detectors to the HVAC filter and signs of leaks or pests.",
+      "A property inspection app for rentals has to handle more than move-out day. Inspectalk has built-in move-in, move-out and annual unit inspections, and the annual one adds the safety and maintenance items landlords check once a year, from smoke and carbon monoxide detectors to the HVAC filter and signs of leaks or pests.",
     examples: [
       { say: "“Safety and systems. Smoke and CO detectors both test fine.”", recorded: "Smoke detectors and Carbon monoxide detectors marked Satisfactory" },
       { say: "“HVAC filter is filthy, that's minor.”", recorded: "Minor finding on Safety & systems › HVAC filter" },
@@ -218,16 +218,16 @@ export const USE_CASES: readonly UseCase[] = [
     ],
   },
   {
-    slug: "voice-home-inspection-app",
-    phrase: "voice home inspection app",
-    linkLabel: "Home inspections by voice",
-    title: "Voice home inspection app for home inspectors",
+    slug: "home-inspection-app",
+    phrase: "home inspection app",
+    linkLabel: "Home inspection app",
+    title: "Home inspection app you run by voice",
     description:
-      "Voice home inspection app for home inspectors: talk through 11 systems from roof to garage, add photos, and approve a PDF with your license number.",
+      "Home inspection app for home inspectors: talk through 11 systems from roof to garage by voice, add photos, and approve a PDF with your license number.",
     audience: "For home inspectors",
-    heading: "Voice home inspection app for the whole house.",
+    heading: "Home inspection app you run by voice, roof to garage.",
     intro:
-      "A voice home inspection app lets you keep both hands for the flashlight and the ladder. Inspectalk's full home inspection template is organized by system, and Avery records each finding as you say it, against the right system and item, so the notes are already in order when you get back to the truck.",
+      "A home inspection app you talk to lets you keep both hands for the flashlight and the ladder. Inspectalk's full home inspection template is organized by system, and Avery records each finding as you say it, against the right system and item, so the notes are already in order when you get back to the truck.",
     examples: [
       { say: "“Roof. Flashing at the chimney is pulling away, that's major.”", recorded: "Major finding on Roof › Flashing" },
       { say: "“Kitchen. No GFCI on the counter outlets, moderate.”", recorded: "Moderate finding on Kitchen › Outlets & GFCI" },

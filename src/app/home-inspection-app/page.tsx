@@ -2,7 +2,7 @@ import { UseCasePage } from "@/components/landing/UseCasePage";
 import { metadataForUseCase } from "@/lib/use-case-metadata";
 
 // Use-case landing page (D-084). Content lives in src/lib/use-cases.ts.
-const SLUG = "move-in-inspection-app";
+const SLUG = "home-inspection-app";
 
 export const metadata = metadataForUseCase(SLUG);
 

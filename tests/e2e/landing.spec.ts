@@ -52,12 +52,12 @@ test("landing on a phone: no sideways scroll, the phone shot is shown, the deskt
   await ctx.close();
 });
 
-test("use-case pages (D-084): phrase-first heading, examples, checklist, and links to each other", async ({ page }) => {
+test("use-case pages (D-084, D-085): phrase-first heading, examples, checklist, and links to each other", async ({ page }) => {
   for (const [path, heading] of [
-    ["/move-out-inspection-app", "Move-out inspection app you run by talking."],
-    ["/move-in-inspection-app", "Move-in inspection app that sets up the move-out."],
-    ["/rental-inspection-app", "Rental inspection app for every walkthrough."],
-    ["/voice-home-inspection-app", "Voice home inspection app for the whole house."],
+    ["/move-out-inspection-checklist", "Move-out inspection checklist, room by room, by voice."],
+    ["/move-in-inspection-checklist", "Move-in inspection checklist that sets up the move-out."],
+    ["/property-inspection-app", "Property inspection app for every rental walkthrough."],
+    ["/home-inspection-app", "Home inspection app you run by voice, roof to garage."],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
