@@ -13,6 +13,8 @@ const BODY = `# Inspectalk
 - Avery acts through 11 allowlisted, validated tools that call the same engine as the app's buttons.
 - Findings are always recorded as reported by the inspector. Avery cannot see the property and cannot approve a report; approval is always done by a person.
 - Up to three private photos per finding (location data removed); report review, approval, print and PDF download; full audit trail of changes.
+- Move-in vs move-out comparison: on a move-out or annual inspection, link one of your move-in inspections and the report and PDF label each item New since move-in, Noted at move-in, Improved or No change. The move-in results are copied when linked.
+- Every PDF has report details (inspection date, inspector name and license number, people involved) and a signature page: landlord/manager and tenant with an agree / do-not-agree box for rentals, inspector and client acknowledgement for home inspections. Signed by hand or with the user's own e-signature tool; Inspectalk does not collect e-signatures.
 - Free demo with no account: one 3-minute voice session with Avery. Members get a 14-day free trial (60 voice minutes, no card); plans: Solo $19/month, Pro $79/month, Inspector $179/month.
 - Built by BuiltByMurph. Third place, Napster API Ignite Hackathon 2026.
 

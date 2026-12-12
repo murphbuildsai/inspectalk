@@ -10,7 +10,11 @@ test("landing: headline, one action, real product shots, honest session label, w
   for (const link of await page.getByRole("link", { name: "Sign in", exact: true }).all()) await expect(link).toHaveAttribute("href", "/login");
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(3);
   await expect(page.getByText("From two live test sessions, November 27, trimmed")).toBeVisible();
-  for (const id of ["how", "avery", "trust"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  for (const id of ["how", "reports", "avery", "trust"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
+  // Report features (D-083): the move-in comparison and the signature page.
+  await expect(page.getByTestId("report-feature")).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "Move-in vs move-out comparison" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A signature page in every PDF" })).toBeVisible();
   for (const img of await page.locator("img").all()) {
     expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   }
