@@ -763,3 +763,10 @@ the webhook keeps the plan; refunds (`charge.refunded`) were ignored, and `acces
 payment cancels the subscription in Stripe and sets the profile to free; migration 0011 ends paid access 3 days
 after the period end. Typecheck, full Vitest run and `next build` passed locally; Stripe and Supabase were mocked.
 Migration 0011 and the webhook event still need the owner (DEPLOY.md). No live refund ran.
+
+## Footer and homepage trim (2026-12-13, branch `copy/footer-and-faq-block`, D-088 follow-up)
+
+- Owner asked: the footer's "Third place, Napster API Ignite Hackathon 2026" line removed from the landing, use-case,
+  FAQ and contact footers ("Built by BuiltByMurph" stays); the homepage keeps its own award section. The homepage
+  "Questions, answered." link block removed; FAQ stays in the header nav and every footer, Contact in every footer.
+  Schema `award` and llms.txt unchanged. Tests updated, not run here; the Vercel preview build is the build check.

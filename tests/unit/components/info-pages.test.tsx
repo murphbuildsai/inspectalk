@@ -36,6 +36,7 @@ describe("FAQ page", () => {
     expect(landing).not.toContain('"FAQPage"');
     for (const f of FAQ_ITEMS) expect(landing).not.toContain(f.q);
     expect(landing).toContain('href="/faq"');
+    expect(landing).not.toContain("Questions, answered.");
   });
 });
 

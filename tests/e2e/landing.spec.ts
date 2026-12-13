@@ -93,5 +93,6 @@ test("FAQ and Contact pages (D-088): public, own canonical, linked from the foot
   for (const path of ["/faq", "/contact"]) await expect(page.locator(`footer a[href="${path}"]`)).toHaveCount(1);
   const graphs = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(graphs.join("")).not.toContain("FAQPage");
-  await expect(page.getByRole("link", { name: "Read the FAQ" })).toHaveAttribute("href", "/faq");
+  await expect(page.getByText("Questions, answered.")).toHaveCount(0);
+  await expect(page.locator("footer")).not.toContainText("Third place");
 });

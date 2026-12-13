@@ -59,7 +59,7 @@ export function InfoPage({ crumb, eyebrow, title, intro, jsonLd, children, testI
             <BrandMark className="h-5 w-5" />
             Inspectalk
           </a>
-          <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
+          <span>Built by BuiltByMurph</span>
           <SiteFooterLinks />
         </div>
       </footer>
