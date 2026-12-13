@@ -52,8 +52,8 @@ export class StripeError extends Error {
   }
 }
 
-export async function stripeRequest<T>(config: BillingConfig, method: "GET" | "POST", path: string, params: Record<string, unknown> = {}): Promise<T> {
-  const query = method === "GET" ? formEncode(params) : "";
+export async function stripeRequest<T>(config: BillingConfig, method: "GET" | "POST" | "DELETE", path: string, params: Record<string, unknown> = {}): Promise<T> {
+  const query = method === "POST" ? "" : formEncode(params);
   const res = await fetch(`https://api.stripe.com/v1${path}${query ? `?${query}` : ""}`, {
     method,
     headers: {
@@ -118,6 +118,7 @@ export function billingAdminClient(env: Record<string, string | undefined> = pro
 type StripeSubscription = {
   id: string;
   status: string;
+  latest_invoice?: string | { id?: string } | null;
   customer: string;
   metadata?: Record<string, string>;
   current_period_start?: number;
@@ -154,4 +155,64 @@ export async function applySubscription(admin: SupabaseClient, config: BillingCo
   const { data, error } = await (userId ? query.eq("id", userId) : query.eq("stripe_customer_id", sub.customer)).select("id");
   if (error) throw new Error("BILLING_UPDATE_FAILED");
   return data && data.length > 0 ? "updated" : "no_profile";
+}
+
+type StripeCharge = {
+  id: string;
+  refunded?: boolean;
+  invoice?: string | { id?: string } | null;
+  payment_intent?: string | { id?: string } | null;
+};
+
+type StripeInvoice = {
+  id: string;
+  subscription?: string | { id?: string } | null;
+  parent?: { type?: string; subscription_details?: { subscription?: string | { id?: string } | null } | null } | null;
+};
+
+function idOf(value: string | { id?: string } | null | undefined): string | null {
+  if (!value) return null;
+  return typeof value === "string" ? value : (value.id ?? null);
+}
+
+/**
+ * The invoice a charge paid. Older Stripe API versions put it on the charge; since 2025-03-31.basil it is
+ * found through the Invoice Payments list by payment intent. A charge with no invoice (a one-off payment)
+ * returns null.
+ */
+async function invoiceForCharge(config: BillingConfig, charge: StripeCharge): Promise<string | null> {
+  const direct = idOf(charge.invoice);
+  if (direct) return direct;
+  const paymentIntent = idOf(charge.payment_intent);
+  if (!paymentIntent) return null;
+  try {
+    const list = await stripeRequest<{ data?: { invoice?: string | { id?: string } | null }[] }>(config, "GET", "/invoice_payments", {
+      payment: { type: "payment_intent", payment_intent: paymentIntent },
+      limit: 1,
+    });
+    return idOf(list.data?.[0]?.invoice);
+  } catch (error) {
+    // An account on an API version without Invoice Payments answers 400/404: nothing to find, don't retry forever.
+    if (error instanceof StripeError && (error.status === 400 || error.status === 404)) return null;
+    throw error;
+  }
+}
+
+/**
+ * D-089: a FULL refund of the payment for a subscription's current period ends that subscription now.
+ * Partial refunds, one-off charges and refunds of older periods change nothing. Returns the cancelled
+ * subscription (status canceled) for the profile update, or null when nothing should change.
+ */
+export async function endSubscriptionForRefund(config: BillingConfig, charge: StripeCharge): Promise<StripeSubscription | null> {
+  if (charge.refunded !== true) return null; // Stripe sets refunded only when the whole amount is refunded.
+  const invoiceId = await invoiceForCharge(config, charge);
+  if (!invoiceId) return null;
+  const invoice = await stripeRequest<StripeInvoice>(config, "GET", `/invoices/${encodeURIComponent(invoiceId)}`);
+  // Since basil the subscription is under parent.subscription_details; older versions have invoice.subscription.
+  const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription) ?? idOf(invoice.subscription);
+  if (!subscriptionId) return null;
+  const sub = await stripeRequest<StripeSubscription>(config, "GET", `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+  if (idOf(sub.latest_invoice) !== invoiceId) return null; // An older period's payment: leave the current one alone.
+  if (sub.status === "canceled" || sub.status === "incomplete_expired") return sub;
+  return stripeRequest<StripeSubscription>(config, "DELETE", `/subscriptions/${encodeURIComponent(subscriptionId)}`);
 }
