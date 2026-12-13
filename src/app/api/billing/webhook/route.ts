@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { applySubscription, billingAdminClient, billingConfig, stripeRequest, verifyStripeSignature } from "@/server/billing/stripe";
+import { applySubscription, billingAdminClient, billingConfig, endSubscriptionForRefund, stripeRequest, verifyStripeSignature } from "@/server/billing/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,7 +7,8 @@ export const dynamic = "force-dynamic";
 type StripeEvent = { id: string; type: string; data: { object: Record<string, unknown> } };
 
 /**
- * Stripe → Inspectalk (D-073). The ONLY place a member's plan changes. The raw body must match Stripe's
+ * Stripe → Inspectalk (D-073, D-088). The ONLY place a member's plan changes. A full refund of the current
+ * period's payment (charge.refunded) cancels the subscription in Stripe and ends the plan straight away. The raw body must match Stripe's
  * signature; anything unsigned, stale or unknown changes nothing. Stripe retries on non-2xx, so a failed
  * database write returns 500 and is retried later.
  */
@@ -45,6 +46,11 @@ export async function POST(request: Request) {
       case "customer.subscription.deleted":
         await applySubscription(admin, config, event.data.object as Parameters<typeof applySubscription>[2], event.type === "customer.subscription.deleted");
         break;
+      case "charge.refunded": {
+        const ended = await endSubscriptionForRefund(config, event.data.object as Parameters<typeof endSubscriptionForRefund>[1]);
+        if (ended) await applySubscription(admin, config, ended, true);
+        break;
+      }
       default:
         break; // Other events are acknowledged and ignored.
     }

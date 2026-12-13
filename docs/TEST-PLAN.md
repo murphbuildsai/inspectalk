@@ -289,6 +289,8 @@ It does not create live Stripe checkout sessions, charge cards, or start Napster
 | B-10 | Phone, desktop and keyboard walkthrough | Manual, pending | Landing nav/footer Pricing links work; cards and FAQ fit at 320px and desktop; focus visible; controls usable with keyboard |
 | B-11 | Live billing in a configured Stripe test environment | Manual, pending | Checkout return/cancel and portal flows agree with subscription state; cancellation retains access through paid period |
 | B-12 | Existing template validation/save and deletion cancellation with allowance GET | Unit (`account-menu-plan.test.tsx`) | Empty template and cancelled deletion send no POST; valid template still saves; deletion confirmation clears |
+| B-13 | Full refund of the current period's payment (D-088) | Unit (`billing-refund.test.ts`) | Subscription cancelled in Stripe now; profile set to free/canceled; partial refund, one-off charge, older period's refund and already-cancelled subscription change nothing; Stripe outage returns 500 for retry |
+| B-14 | Paid access stops 3 days after `current_period_end` (migration 0011) | Live database, pending | A profile with plan solo, status active and a period end 4 days ago reads tier trial or expired; 2 days ago still solo |
 
 Verification on December 11, 2026:
 - `npm run typecheck` and `npm test` initially failed before running their scripts: the system npm launcher references a missing `AppData/Roaming/npm/node_modules/npm/bin/npm-cli.js`.

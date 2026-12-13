@@ -115,8 +115,14 @@ a tab left open is also stopped by the browser timer and the Napster player's in
 2. **Vercel (Production):** `STRIPE_PRICE_SOLO`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_INSPECTOR` (Config), and the owner pastes the secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `SUPABASE_SECRET_KEY` (Secret). Billing stays off (`BILLING_NOT_CONFIGURED`) until all six are set.
    This replaces the earlier rule "do not add SUPABASE_SECRET_KEY": the billing webhook needs it to update a member's plan. It is never `NEXT_PUBLIC_` and is only read in `src/server/billing/`.
 3. Raise or delete the demo-era overrides `SITESCRIBE_GLOBAL_DAILY_SESSIONS` and `SITESCRIBE_MAX_ACTIVE_SESSIONS` in Vercel (code defaults: 1,000 and 25).
-4. **Stripe (test mode first):** products Inspectalk Solo ($19), Pro ($79), Inspector ($179), monthly; webhook `https://inspectalk.app/api/billing/webhook` with `checkout.session.completed` and `customer.subscription.created/updated/deleted`; billing portal with plan switching between the three, cancellation and downgrades at period end.
+4. **Stripe (test mode first):** products Inspectalk Solo ($19), Pro ($79), Inspector ($179), monthly; webhook `https://inspectalk.app/api/billing/webhook` with `checkout.session.completed`, `customer.subscription.created/updated/deleted` and (D-088) `charge.refunded`; billing portal with plan switching between the three, cancellation and downgrades at period end.
 5. Test with card 4242 4242 4242 4242, then repeat products, webhook, portal and keys in live mode.
+
+## Refunds end the plan (D-088)
+
+1. **Supabase:** run `supabase/migrations/0011_paid_access_period_end.sql` in the SQL editor (after 0010). Safe before or after the deploy.
+2. **Stripe (live and test):** Developers → Webhooks → the `https://inspectalk.app/api/billing/webhook` endpoint → add the event `charge.refunded`. Without it a refund still changes nothing in the app.
+3. A full refund of the latest payment now cancels the subscription at once. To refund someone and let them keep access to the end of the month, give a partial refund or cancel at period end without refunding.
 
 ## Daily trial alert (D-075)
 

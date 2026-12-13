@@ -742,3 +742,13 @@ the Vercel preview build.
 - New unit test `tests/unit/server/analytics.test.ts`. Not run here (dependencies not installed in this session):
   tsc, Vitest, `next build`, Playwright. The path helper was checked with Node; the Vercel preview build on the pull
   request is the build check. Data shows in the dashboard only after the production deploy and real visits.
+
+## Refunds end the paid plan (2026-12-13, branch `fix/refund-ends-paid-plan`, D-088)
+
+The owner cancelled and refunded a live Solo purchase and kept Solo. Cause from the code: the billing portal
+cancels at the end of the period, so Stripe keeps the subscription `active` (with `cancel_at_period_end`) and
+the webhook keeps the plan; refunds (`charge.refunded`) were ignored, and `access_tier` never looked at
+`current_period_end`. Change: the webhook handles `charge.refunded`, and a full refund of the current period's
+payment cancels the subscription in Stripe and sets the profile to free; migration 0011 ends paid access 3 days
+after the period end. Typecheck, full Vitest run and `next build` passed locally; Stripe and Supabase were mocked.
+Migration 0011 and the webhook event still need the owner (DEPLOY.md). No live refund ran.
