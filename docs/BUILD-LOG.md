@@ -729,3 +729,16 @@ the Vercel preview build.
   session): tsc, Vitest, `next build`, Playwright. The Vercel preview build on the pull request is the build check; the
   PDF was checked for the labels with grep.
 
+
+## Vercel Web Analytics (2026-12-13, branch `feat/vercel-analytics`, D-087)
+
+- The owner enabled Web Analytics for the project in the Vercel dashboard and asked for it to be added to the site.
+  `@vercel/analytics` 2.0.1 added to package.json and the lockfile (lockfile edited for that one package only);
+  `<Analytics />` from `@vercel/analytics/next` in `src/app/layout.tsx`, per Vercel's Next.js App Router quickstart.
+- Auth proxy: analytics requests (`/_vercel/*` and the random intake path Vercel picks at build time) pass straight
+  through before any Supabase call, and `/_vercel/` is excluded in the matcher. No CSP exists, so nothing else blocks
+  the script.
+- Privacy page: new Site analytics section, worded from Vercel's privacy documentation (draft, still for legal review).
+- New unit test `tests/unit/server/analytics.test.ts`. Not run here (dependencies not installed in this session):
+  tsc, Vitest, `next build`, Playwright. The path helper was checked with Node; the Vercel preview build on the pull
+  request is the build check. Data shows in the dashboard only after the production deploy and real visits.
