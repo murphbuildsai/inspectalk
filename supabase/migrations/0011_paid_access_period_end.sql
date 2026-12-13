@@ -1,4 +1,4 @@
--- 0011: paid access ends with the paid period (D-088). Run after 0010. Safe to re-run.
+-- 0011: paid access ends with the paid period (D-089). Run after 0010. Safe to re-run.
 --
 -- Until now access_tier gave paid access for as long as the profile said plan solo/pro/inspector with status
 -- active/trialing/past_due, with no look at current_period_end. If Stripe's "subscription ended" webhook never

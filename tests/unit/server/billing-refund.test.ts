@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-describe("a refund ends the plan it paid for (D-088)", () => {
+describe("a refund ends the plan it paid for (D-089)", () => {
   it("cancels the subscription now when the current period's payment is fully refunded (basil shapes)", async () => {
     fetchMock
       .mockResolvedValueOnce(json({ data: [{ invoice: "in_1" }] }))

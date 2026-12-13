@@ -743,7 +743,7 @@ the Vercel preview build.
   tsc, Vitest, `next build`, Playwright. The path helper was checked with Node; the Vercel preview build on the pull
   request is the build check. Data shows in the dashboard only after the production deploy and real visits.
 
-## Refunds end the paid plan (2026-12-13, branch `fix/refund-ends-paid-plan`, D-088)
+## Refunds end the paid plan (2026-12-13, branch `fix/refund-ends-paid-plan`, D-089)
 
 The owner cancelled and refunded a live Solo purchase and kept Solo. Cause from the code: the billing portal
 cancels at the end of the period, so Stripe keeps the subscription `active` (with `cancel_at_period_end`) and

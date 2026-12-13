@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 type StripeEvent = { id: string; type: string; data: { object: Record<string, unknown> } };
 
 /**
- * Stripe → Inspectalk (D-073, D-088). The ONLY place a member's plan changes. A full refund of the current
+ * Stripe → Inspectalk (D-073, D-089). The ONLY place a member's plan changes. A full refund of the current
  * period's payment (charge.refunded) cancels the subscription in Stripe and ends the plan straight away. The raw body must match Stripe's
  * signature; anything unsigned, stale or unknown changes nothing. Stripe retries on non-2xx, so a failed
  * database write returns 500 and is retried later.

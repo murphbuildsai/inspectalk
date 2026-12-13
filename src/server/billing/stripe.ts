@@ -199,7 +199,7 @@ async function invoiceForCharge(config: BillingConfig, charge: StripeCharge): Pr
 }
 
 /**
- * D-088: a FULL refund of the payment for a subscription's current period ends that subscription now.
+ * D-089: a FULL refund of the payment for a subscription's current period ends that subscription now.
  * Partial refunds, one-off charges and refunds of older periods change nothing. Returns the cancelled
  * subscription (status canceled) for the profile update, or null when nothing should change.
  */
