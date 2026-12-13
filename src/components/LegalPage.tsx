@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/TitleBlock";
+import { SiteFooterLinks } from "@/components/landing/SiteFooterLinks";
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -22,8 +23,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       <footer className="border-t border-white/[0.06]">
         <nav aria-label="Legal" className="mx-auto flex max-w-3xl flex-wrap gap-6 px-5 py-8 text-sm text-[#a9bcb6] sm:px-8">
           <a href="/" className="hover:text-white">Inspectalk</a>
-          <a href="/privacy" className="hover:text-white">Privacy</a>
-          <a href="/terms" className="hover:text-white">Terms</a>
+          <SiteFooterLinks />
         </nav>
       </footer>
     </div>

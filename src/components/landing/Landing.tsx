@@ -2,8 +2,10 @@ import { BrandMark } from "@/components/TitleBlock";
 import { DemoButton } from "./DemoButton";
 import { InstagramEmbed } from "./InstagramEmbed";
 import { ReportArt, SpeakArt, StructureArt } from "./LineArt";
+import { SiteFooterLinks } from "./SiteFooterLinks";
 import { StepCard } from "./StepCard";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { FOUNDER_ID, SUPPORT_CONTACT_POINT, SUPPORT_EMAIL } from "@/lib/site-pages";
 import { USE_CASES } from "@/lib/use-cases";
 
 /**
@@ -94,53 +96,6 @@ const NAPSTER = [
 ];
 
 /**
- * Plain-language questions and answers (D-069). Each answer stands on its own, so search and AI answer engines can
- * quote it without the rest of the page. Keep every claim true to the product; the same list feeds the FAQPage JSON-LD.
- */
-const FAQ = [
-  {
-    q: "What is Inspectalk?",
-    a: "Inspectalk (inspectalk.app) is a voice-first property inspection app. You walk each room and say what you see; Avery, an AI inspection assistant built on Napster, records each finding against the right room and checklist item and drafts a report that you review and approve.",
-  },
-  {
-    q: "Who is Inspectalk for?",
-    a: "Property managers, landlords and inspectors who do unit walkthroughs such as move-in and move-out inspections. The demo is a four-room apartment move-out inspection.",
-  },
-  {
-    q: "Does the AI make up findings?",
-    a: "No. Every finding is recorded as reported by the inspector. Avery can't see the property and never claims she did, and she has no way to approve a report: approval is always done by a person.",
-  },
-  {
-    q: "What do I need to use Inspectalk?",
-    a: "A phone, tablet or laptop with a modern web browser and a microphone. There is nothing to install. It works best on a phone or tablet while you walk the unit.",
-  },
-  {
-    q: "Can I add photos to findings?",
-    a: "Yes. You can attach up to three photos to each finding. Photos are stored privately, location data is removed, and they appear in the report and the PDF.",
-  },
-  {
-    q: "How do I get the inspection report?",
-    a: "When every checklist item is done, the inspection is marked ready for review. You review the report, approve it yourself, and print it or download it as a PDF. Every change is kept in an audit trail.",
-  },
-  {
-    q: "Can I compare a move-out inspection with the move-in?",
-    a: "Yes. On a move-out or annual inspection, choose one of your move-in inspections on the Report tab. The report and PDF then show each item's move-in condition beside today's and label it New since move-in, Noted at move-in, Improved or No change. The move-in results are copied when you link them, so later edits to the move-in don't change the move-out report.",
-  },
-  {
-    q: "Can the inspection report be signed?",
-    a: "Yes. Every PDF ends with a signature page. Rental inspections have landlord or manager and tenant blocks with printed name, signature and date lines, plus a box for the tenant to agree with the report or give reasons. Home inspections have the inspector, with license number, and a client acknowledgement. Sign by hand on a printed copy or with your own e-signature tool.",
-  },
-  {
-    q: "Is Inspectalk free to try?",
-    a: "Yes. Choose Try the demo on inspectalk.app to get a private demo workspace without an email address, including one 3-minute voice session with Avery. Signing in with Google starts a 14-day free trial of Pro with 60 voice minutes. No card needed.",
-  },
-  {
-    q: "Who built Inspectalk?",
-    a: "Inspectalk was built by BuiltByMurph for the Napster API Ignite Hackathon 2026, where it placed third.",
-  },
-];
-
-/**
  * Structured data (D-081) so search engines learn that "Inspectalk" is a real brand and app, not a typo for another
  * word. One linked graph: the site, the homepage, the app, the Inspectalk brand and BuiltByMurph as its maker.
  * Prices must match the pricing page (src/app/pricing/page.tsx); no ratings or reviews until real ones exist.
@@ -185,8 +140,13 @@ const JSON_LD = {
       image: { "@id": `${SITE_URL}/#logo` },
       sameAs: ["https://github.com/murphbuildsai/inspectalk"],
       parentOrganization: { "@id": `${SITE_URL}/#builtbymurph` },
+      // D-088: the founder and the support contact (on /contact).
+      founder: { "@id": FOUNDER_ID },
+      email: SUPPORT_EMAIL,
+      contactPoint: SUPPORT_CONTACT_POINT,
     },
-    { "@type": "Organization", "@id": `${SITE_URL}/#builtbymurph`, name: "BuiltByMurph" },
+    { "@type": "Organization", "@id": `${SITE_URL}/#builtbymurph`, name: "BuiltByMurph", founder: { "@id": FOUNDER_ID } },
+    { "@type": "Person", "@id": FOUNDER_ID, name: "Billy Murphy", jobTitle: "Founder", worksFor: { "@id": `${SITE_URL}/#builtbymurph` } },
     {
       "@type": "SoftwareApplication",
       "@id": `${SITE_URL}/#app`,
@@ -229,11 +189,6 @@ const JSON_LD = {
       creator: { "@id": `${SITE_URL}/#builtbymurph` },
       award: "Third place, Napster API Ignite Hackathon 2026",
     },
-    {
-      "@type": "FAQPage",
-      "@id": `${SITE_URL}/#faq`,
-      mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-    },
   ],
 };
 
@@ -256,7 +211,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <a href="#reports" className="hover:text-white">Reports</a>
             <a href="#avery" className="hover:text-white">Avery</a>
             <a href="#trust" className="hover:text-white">Guardrails</a>
-            <a href="#faq" className="hover:text-white">FAQ</a>
+            <a href="/faq" className="hover:text-white">FAQ</a>
             <a href="/pricing" className="hover:text-white">Pricing</a>
           </div>
           <a href="/pricing" className="ml-auto inline-flex min-h-11 items-center text-sm text-[#9fb3ad] hover:text-white md:hidden">Pricing</a>
@@ -486,20 +441,22 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
           </div>
         </section>
 
-        {/* Questions and answers (D-069): visible text that matches the FAQPage JSON-LD. */}
+        {/* Questions (D-088): the full FAQ and its FAQPage JSON-LD moved to /faq, so no question is on two pages. */}
         <section id="faq" className="border-t border-white/[0.06]">
-          <div className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 sm:py-28">
-            <h2 className="font-drafted max-w-[22ch] text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">
-              Questions, answered.
-            </h2>
-            <dl className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
-              {FAQ.map((f) => (
-                <div key={f.q} className="border-t border-white/[0.09] pt-6">
-                  <dt className="font-drafted text-lg font-bold text-white">{f.q}</dt>
-                  <dd className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-[#a9bcb6]">{f.a}</dd>
-                </div>
-              ))}
-            </dl>
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-end justify-between gap-8 px-5 py-20 sm:px-8 sm:py-24">
+            <div className="max-w-[56ch]">
+              <h2 className="font-drafted text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">
+                Questions, answered.
+              </h2>
+              <p className="mt-5 text-[17px] leading-relaxed text-[#a9bcb6]">
+                The FAQ covers the free demo and trial, which inspections Inspectalk does, photos, reports, signatures and your
+                data. Something else? Contact support.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <a href="/faq" className={SIGN_IN_BUTTON}>Read the FAQ</a>
+              <a href="/contact" className="inline-flex min-h-11 items-center text-[15px] text-mint hover:underline">Contact support</a>
+            </div>
           </div>
         </section>
 
@@ -526,9 +483,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             Inspectalk
           </span>
           <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
-          <a href="/pricing" className="hover:text-white">Pricing</a>
-          <a href="/privacy" className="hover:text-white">Privacy</a>
-          <a href="/terms" className="hover:text-white">Terms</a>
+          <SiteFooterLinks />
         </div>
         {/* Use-case pages (D-084), linked so visitors and crawlers find them. */}
         <nav aria-label="Use cases" className="mx-auto flex max-w-[1200px] flex-wrap gap-x-8 gap-y-2 px-5 pb-8 text-sm text-[#6f8780] sm:px-8">

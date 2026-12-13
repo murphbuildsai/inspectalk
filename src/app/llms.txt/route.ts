@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { SUPPORT_EMAIL } from "@/lib/site-pages";
 import { MOVE_CHECKLIST_PDF, USE_CASES } from "@/lib/use-cases";
 
 // llms.txt (D-069): a short plain-text summary for AI assistants and answer engines. Keep it true to the product.
@@ -17,11 +18,13 @@ const BODY = `# Inspectalk
 - Move-in vs move-out comparison: on a move-out or annual inspection, link one of your move-in inspections and the report and PDF label each item New since move-in, Noted at move-in, Improved or No change. The move-in results are copied when linked.
 - Every PDF has report details (inspection date, inspector name and license number, people involved) and a signature page: landlord/manager and tenant with an agree / do-not-agree box for rentals, inspector and client acknowledgement for home inspections. Signed by hand or with the user's own e-signature tool; Inspectalk does not collect e-signatures.
 - Free demo with no account: one 3-minute voice session with Avery. Members get a 14-day free trial (60 voice minutes, no card); plans: Solo $19/month, Pro $79/month, Inspector $179/month.
-- Built by BuiltByMurph. Third place, Napster API Ignite Hackathon 2026.
+- Built by Billy Murphy of BuiltByMurph. Third place, Napster API Ignite Hackathon 2026.
 
 ## Links
 - [Home and demo](${SITE_URL}/)
 - [Pricing](${SITE_URL}/pricing)
+- [FAQ](${SITE_URL}/faq): the demo and trial, which inspections it does, photos, reports, signatures, privacy and help.
+- [Contact and support](${SITE_URL}/contact): ${SUPPORT_EMAIL} for help, bug reports, billing questions and feedback.
 
 ## Use cases
 ${USE_CASES.map((u) => `- [${u.title}](${SITE_URL}/${u.slug}): ${u.description}`).join("\n")}
