@@ -3,6 +3,7 @@ import { PricingAccountLink } from "@/components/PricingAccountLink";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { USE_CASES, findUseCase, type UseCase } from "@/lib/use-cases";
 import { DemoButton } from "./DemoButton";
+import { SiteFooterLinks } from "./SiteFooterLinks";
 
 /**
  * Use-case landing page (D-084), shared by every page in src/lib/use-cases.ts. Same palette and type as the landing
@@ -245,9 +246,7 @@ export function UseCasePage({ slug, demoEnabled }: { slug: string; demoEnabled: 
             Inspectalk
           </a>
           <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
-          <a href="/pricing" className="hover:text-white">Pricing</a>
-          <a href="/privacy" className="hover:text-white">Privacy</a>
-          <a href="/terms" className="hover:text-white">Terms</a>
+          <SiteFooterLinks />
         </div>
       </footer>
     </div>

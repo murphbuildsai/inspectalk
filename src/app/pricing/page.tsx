@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BrandMark } from "@/components/TitleBlock";
 import { PricingAccountLink } from "@/components/PricingAccountLink";
 import { PricingPlans } from "@/components/PricingPlans";
+import { SiteFooterLinks } from "@/components/landing/SiteFooterLinks";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -79,7 +80,7 @@ export default function PricingPage() {
       </main>
       <footer className="border-t border-white/[0.06]">
         <nav aria-label="Legal" className="mx-auto flex max-w-5xl flex-wrap gap-6 px-5 py-8 text-sm text-[#a9bcb6] sm:px-8">
-          <a href="/" className="hover:text-white">Inspectalk</a><a href="/privacy" className="hover:text-white">Privacy</a><a href="/terms" className="hover:text-white">Terms</a>
+          <a href="/" className="hover:text-white">Inspectalk</a><SiteFooterLinks />
         </nav>
       </footer>
     </div>
