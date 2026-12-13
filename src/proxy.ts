@@ -1,13 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { USE_CASE_PATHS } from "@/lib/use-cases";
+import { isAnalyticsPath } from "@/lib/analytics-paths";
 
 /**
  * Next 16 proxy (formerly middleware): refreshes the Supabase auth session cookie on
  * every page request and sends signed-out visitors to /login, except the public landing page ("/" and /welcome), the use-case pages (D-084), the free downloads in public/downloads (D-086) and the other public pages. API routes do their own
  * auth checks and return JSON errors. No-op in local mode (Supabase not configured).
+ * Vercel Web Analytics requests (D-087) pass straight through, before any Supabase call.
  */
 export async function proxy(request: NextRequest) {
+  if (isAnalyticsPath(request.nextUrl.pathname)) return NextResponse.next();
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return NextResponse.next({ request });
@@ -42,5 +46,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|_vercel/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

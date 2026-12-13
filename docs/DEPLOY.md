@@ -135,3 +135,10 @@ voice minutes). Paid and guest minutes do not trigger alerts. Webhook delivery t
 The uncached response includes `alert`, `reasons`, `report`, and `delivery` (`not_needed` below thresholds;
 otherwise `sent`, `not_configured`, or `failed`). No live webhook or cron execution has been verified locally.
 
+
+## Web Analytics (D-087)
+
+Vercel dashboard → project → **Analytics** → **Enable** (done by the owner on 2026-12-13). The app already renders
+`<Analytics />`; the next deploy after enabling adds Vercel's analytics routes. If the dashboard stays empty or
+`script.js` returns 404, redeploy (Vercel's troubleshooting guide: the tracking code was deployed before enabling).
+Check it works: open the site, and the browser's Network tab shows a request ending in `/view` on each page.

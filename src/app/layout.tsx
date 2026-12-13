@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { IBM_Plex_Mono, Inter, Manrope } from "next/font/google";
 import "@touchcastllc/napster-companion-api/styles";
 import "./globals.css";
@@ -44,7 +45,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${manrope.variable} ${plexMono.variable}`}>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        {children}
+        {/* D-087: Vercel Web Analytics, cookieless page-view counts on the deployed site. */}
+        <Analytics />
+      </body>
     </html>
   );
 }

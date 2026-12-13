@@ -31,6 +31,10 @@ export default function PrivacyPage() {
         <p>We do not sell your personal data. Inspectalk does not run ads.</p>
       </section>
       <section>
+        <h2>Site analytics</h2>
+        <p>We use Vercel Web Analytics to see how many people visit, which pages they open and which sites sent them. It does not set cookies. For each page view Vercel records the page address, the referring site, an approximate location (country, region and city), and the browser, operating system and device type. Vercel tells visits apart with a hash made from the request and discards it after 24 hours, and we only see totals, not individual visitors.</p>
+      </section>
+      <section>
         <h2>Payments</h2>
         <p>Payments are handled by Stripe. Inspectalk stores your Stripe customer id, plan, subscription status and billing period. Inspectalk never stores card numbers.</p>
       </section>
