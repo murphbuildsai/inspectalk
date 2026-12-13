@@ -24,7 +24,6 @@ const BODY = `# Inspectalk
 - [Home and demo](${SITE_URL}/)
 - [Pricing](${SITE_URL}/pricing)
 - [FAQ](${SITE_URL}/faq): the demo and trial, which inspections it does, photos, reports, signatures, privacy and help.
-- [About](${SITE_URL}/about): who built Inspectalk (Billy Murphy, BuiltByMurph) and why.
 - [Contact and support](${SITE_URL}/contact): ${SUPPORT_EMAIL} for help, bug reports, billing questions and feedback.
 
 ## Use cases

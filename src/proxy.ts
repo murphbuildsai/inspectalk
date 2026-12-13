@@ -6,7 +6,7 @@ import { INFO_PAGE_PATHS } from "@/lib/site-pages";
 
 /**
  * Next 16 proxy (formerly middleware): refreshes the Supabase auth session cookie on
- * every page request and sends signed-out visitors to /login, except the public landing page ("/" and /welcome), the use-case pages (D-084), the free downloads in public/downloads (D-086), the FAQ, About and Contact pages (D-088) and the other public pages. API routes do their own
+ * every page request and sends signed-out visitors to /login, except the public landing page ("/" and /welcome), the use-case pages (D-084), the free downloads in public/downloads (D-086), the FAQ and Contact pages (D-088) and the other public pages. API routes do their own
  * auth checks and return JSON errors. No-op in local mode (Supabase not configured).
  * Vercel Web Analytics requests (D-087) pass straight through, before any Supabase call.
  */

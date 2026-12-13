@@ -2,24 +2,23 @@ import type { Metadata } from "next";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 /**
- * The FAQ, About and Contact pages (D-088): their addresses, the support address and the footer links every public
+ * The FAQ and Contact pages (D-088): their addresses, the support address and the footer links every public
  * page shares, so a new page is linked everywhere at once.
  */
 export const SUPPORT_EMAIL = "support@inspectalk.app";
 
-export const INFO_PAGE_PATHS = ["/faq", "/about", "/contact"];
+export const INFO_PAGE_PATHS = ["/faq", "/contact"];
 
 export const FOOTER_LINKS = [
   { href: "/pricing", label: "Pricing" },
   { href: "/faq", label: "FAQ" },
-  { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ];
 
-/** Linked by @id from the homepage's Organization and from the About page. */
-export const FOUNDER_ID = `${SITE_URL}/about#billy-murphy`;
+/** The founder, linked by @id from the homepage's organizations. */
+export const FOUNDER_ID = `${SITE_URL}/#billy-murphy`;
 
 export const SUPPORT_CONTACT_POINT = {
   "@type": "ContactPoint",

@@ -140,13 +140,13 @@ const JSON_LD = {
       image: { "@id": `${SITE_URL}/#logo` },
       sameAs: ["https://github.com/murphbuildsai/inspectalk"],
       parentOrganization: { "@id": `${SITE_URL}/#builtbymurph` },
-      // D-088: the founder (described on /about) and the support contact (on /contact).
+      // D-088: the founder and the support contact (on /contact).
       founder: { "@id": FOUNDER_ID },
       email: SUPPORT_EMAIL,
       contactPoint: SUPPORT_CONTACT_POINT,
     },
     { "@type": "Organization", "@id": `${SITE_URL}/#builtbymurph`, name: "BuiltByMurph", founder: { "@id": FOUNDER_ID } },
-    { "@type": "Person", "@id": FOUNDER_ID, name: "Billy Murphy", jobTitle: "Founder", worksFor: { "@id": `${SITE_URL}/#builtbymurph` }, url: `${SITE_URL}/about` },
+    { "@type": "Person", "@id": FOUNDER_ID, name: "Billy Murphy", jobTitle: "Founder", worksFor: { "@id": `${SITE_URL}/#builtbymurph` } },
     {
       "@type": "SoftwareApplication",
       "@id": `${SITE_URL}/#app`,

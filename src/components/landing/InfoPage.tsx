@@ -4,7 +4,7 @@ import { PricingAccountLink } from "@/components/PricingAccountLink";
 import { SiteFooterLinks } from "./SiteFooterLinks";
 
 /**
- * Shell for the FAQ, About and Contact pages (D-088): same palette and type as the landing and use-case pages, a
+ * Shell for the FAQ and Contact pages (D-088): same palette and type as the landing and use-case pages, a
  * breadcrumb, one H1 and the shared footer links. `jsonLd` is the page's own structured data.
  */
 export function InfoPage({ crumb, eyebrow, title, intro, jsonLd, children, testId }: {

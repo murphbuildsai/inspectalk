@@ -1,18 +1,16 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import FaqPage, { metadata as faqMetadata } from "@/app/faq/page";
-import AboutPage, { metadata as aboutMetadata } from "@/app/about/page";
 import ContactPage, { metadata as contactMetadata } from "@/app/contact/page";
 import sitemap from "@/app/sitemap";
 import { FAQ_ITEMS } from "@/lib/faq";
 import { SITE_URL } from "@/lib/site";
 import { FOOTER_LINKS, INFO_PAGE_PATHS, SUPPORT_EMAIL } from "@/lib/site-pages";
 
-/** FAQ, About and Contact pages (D-088). */
-vi.mock("@/components/landing/InstagramEmbed", () => ({ InstagramEmbed: () => <a href="https://www.instagram.com/p/Dgvp29xF4vt/">Napster post</a> }));
+/** FAQ and Contact pages (D-088). The About page was dropped before launch. */
 afterEach(cleanup);
 
 function jsonLd(container: HTMLElement) {
@@ -54,18 +52,6 @@ describe("Contact page", () => {
   });
 });
 
-describe("About page", () => {
-  it("names the founder and the hackathon result, with AboutPage and Person data", () => {
-    const { container } = render(<AboutPage />);
-    expect(aboutMetadata.alternates?.canonical).toBe(`${SITE_URL}/about`);
-    expect(container.textContent).toContain("Billy Murphy");
-    expect(screen.getByRole("heading", { name: "Third place, announced by Napster." })).toBeTruthy();
-    const graph = jsonLd(container)["@graph"];
-    expect(graph.some((n: { "@type": string }) => n["@type"] === "AboutPage")).toBe(true);
-    expect(graph.find((n: { "@type": string }) => n["@type"] === "Person").name).toBe("Billy Murphy");
-  });
-});
-
 describe("Linked everywhere", () => {
   it("is in the sitemap and the shared footer links", () => {
     const urls = sitemap().map((e) => e.url);
@@ -73,5 +59,6 @@ describe("Linked everywhere", () => {
       expect(urls).toContain(`${SITE_URL}${path}`);
       expect(FOOTER_LINKS.map((l) => l.href)).toContain(path);
     }
+    expect(FOOTER_LINKS.map((l) => l.href)).not.toContain("/about");
   });
 });

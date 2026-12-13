@@ -743,10 +743,11 @@ the Vercel preview build.
   tsc, Vitest, `next build`, Playwright. The path helper was checked with Node; the Vercel preview build on the pull
   request is the build check. Data shows in the dashboard only after the production deploy and real visits.
 
-## FAQ, About and Contact pages (2026-12-13, branch `seo/faq-about-contact`, D-088)
+## FAQ and Contact pages (2026-12-13, branch `seo/faq-about-contact`, D-088)
 
 - The owner asked for contact/support, about and FAQ pages, and for the homepage FAQ to move to the FAQ page so the
-  answers aren't duplicated. New routes `/faq`, `/about`, `/contact`; homepage FAQ and its FAQPage JSON-LD removed in
+  answers aren't duplicated. New routes `/faq` and `/contact` (an `/about` page was built, then dropped on the owner's review because it repeated the
+  homepage); homepage FAQ and its FAQPage JSON-LD removed in
   favour of a link block; nav "FAQ" now goes to `/faq`.
 - Voice-session wording checked against code first: no "8 minutes" text remains (fixed by D-082); FAQ answers use the
   3-minute demo, 14-day / 60-minute trial wording from `/pricing`.

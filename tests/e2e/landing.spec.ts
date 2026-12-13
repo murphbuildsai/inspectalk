@@ -79,10 +79,9 @@ test("move-out checklist page offers the printable checklist PDF (D-086)", async
   expect(res.headers()["content-type"]).toContain("application/pdf");
 });
 
-test("FAQ, About and Contact pages (D-088): public, own canonical, linked from the footer; homepage FAQ moved", async ({ page }) => {
+test("FAQ and Contact pages (D-088): public, own canonical, linked from the footer; homepage FAQ moved", async ({ page }) => {
   for (const [path, heading] of [
     ["/faq", "Inspectalk FAQ"],
-    ["/about", "About Inspectalk"],
     ["/contact", "Contact Inspectalk support"],
   ] as const) {
     await page.goto(path);
@@ -91,7 +90,7 @@ test("FAQ, About and Contact pages (D-088): public, own canonical, linked from t
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${path}$`));
   }
   await page.goto("/welcome");
-  for (const path of ["/faq", "/about", "/contact"]) await expect(page.locator(`footer a[href="${path}"]`)).toHaveCount(1);
+  for (const path of ["/faq", "/contact"]) await expect(page.locator(`footer a[href="${path}"]`)).toHaveCount(1);
   const graphs = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(graphs.join("")).not.toContain("FAQPage");
   await expect(page.getByRole("link", { name: "Read the FAQ" })).toHaveAttribute("href", "/faq");
