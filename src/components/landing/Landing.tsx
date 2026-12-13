@@ -441,25 +441,6 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
           </div>
         </section>
 
-        {/* Questions (D-088): the full FAQ and its FAQPage JSON-LD moved to /faq, so no question is on two pages. */}
-        <section id="faq" className="border-t border-white/[0.06]">
-          <div className="mx-auto flex max-w-[1200px] flex-wrap items-end justify-between gap-8 px-5 py-20 sm:px-8 sm:py-24">
-            <div className="max-w-[56ch]">
-              <h2 className="font-drafted text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl">
-                Questions, answered.
-              </h2>
-              <p className="mt-5 text-[17px] leading-relaxed text-[#a9bcb6]">
-                The FAQ covers the free demo and trial, which inspections Inspectalk does, photos, reports, signatures and your
-                data. Something else? Contact support.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <a href="/faq" className={SIGN_IN_BUTTON}>Read the FAQ</a>
-              <a href="/contact" className="inline-flex min-h-11 items-center text-[15px] text-mint hover:underline">Contact support</a>
-            </div>
-          </div>
-        </section>
-
         {/* Closing action. */}
         <section className="border-t border-white/[0.06]">
           <div className="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 sm:py-32">
@@ -482,7 +463,7 @@ export function Landing({ demoEnabled }: { demoEnabled: boolean }) {
             <BrandMark className="h-5 w-5" />
             Inspectalk
           </span>
-          <span>Third place, Napster API Ignite Hackathon 2026 · Built by BuiltByMurph</span>
+          <span>Built by BuiltByMurph</span>
           <SiteFooterLinks />
         </div>
         {/* Use-case pages (D-084), linked so visitors and crawlers find them. */}
