@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     "hands-free inspection report",
   ],
   alternates: { canonical: "/" },
-  // Public pages are indexable; the login page and the app itself opt out on their own (see login/page.tsx).
+  // Public pages are indexable; the login page opts out on its own (see login/page.tsx), and signed-out visits to app-only addresses are sent there.
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",

@@ -770,3 +770,10 @@ Migration 0011 and the webhook event still need the owner (DEPLOY.md). No live r
   FAQ and contact footers ("Built by BuiltByMurph" stays); the homepage keeps its own award section. The homepage
   "Questions, answered." link block removed; FAQ stays in the header nav and every footer, Contact in every footer.
   Schema `award` and llms.txt unchanged. Tests updated, not run here; the Vercel preview build is the build check.
+
+## Indexing check and login canonical (2026-12-14, branch `seo/login-canonical`, D-090)
+
+- Checked the live site after a "noindex" notice: all ten sitemap pages read `index, follow` with their own canonical;
+  /login (and app-only or unknown addresses, which redirect to it) read `noindex, follow`. No code sets `X-Robots-Tag`.
+- /login now has its own canonical instead of the homepage's. The site was `noindex, nofollow` until D-068 (2026-12-10),
+  so older Search Console entries clear after a recrawl. The Vercel preview build is the build check.

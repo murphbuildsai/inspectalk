@@ -8,7 +8,9 @@ import { LoginForm } from "@/components/LoginForm";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
+// Kept out of search (D-090). Its own canonical: a noindex page must not point search engines at the homepage,
+// or the two signals can mix and the homepage's listing suffers. Signed-out visits to app-only addresses land here too.
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true }, alternates: { canonical: "/login" } };
 
 /**
  * Landing + sign-in (D-051). One memorable element: Avery's idle loop with a sample exchange that
