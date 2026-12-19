@@ -7,6 +7,9 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
  */
 export const SUPPORT_EMAIL = "support@inspectalk.app";
 
+/** Topics on the Contact page form (D-091). */
+export const CONTACT_TOPICS = ["Support", "Bug report", "Billing", "Feedback", "Business inquiry"] as const;
+
 export const INFO_PAGE_PATHS = ["/faq", "/contact"];
 
 export const FOOTER_LINKS = [

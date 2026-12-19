@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Services we use</h2>
-        <p>Inspectalk is hosted on Vercel. Supabase provides authentication and stores the app&apos;s records and photos. Napster provides the live conversation with Avery.</p>
+        <p>Inspectalk is hosted on Vercel. Supabase provides authentication and stores the app&apos;s records and photos. Napster provides the live conversation with Avery. Messages sent with the contact form are delivered by email through Resend.</p>
         <p>We do not sell your personal data. Inspectalk does not run ads.</p>
       </section>
       <section>
