@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { SITE_URL } from "@/lib/site";
+import { SUPPORT_EMAIL } from "@/lib/site-pages";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -39,7 +40,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>Contact</h2>
-        <p>For questions about these terms, email <a href="mailto:murphbuildsai@gmail.com">murphbuildsai@gmail.com</a>. See our <a href="/privacy">Privacy page</a> for how the app handles data.</p>
+        <p>For questions about these terms, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. See our <a href="/privacy">Privacy page</a> for how the app handles data.</p>
       </section>
     </LegalPage>
   );

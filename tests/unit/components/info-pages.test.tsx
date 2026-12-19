@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import FaqPage, { metadata as faqMetadata } from "@/app/faq/page";
 import ContactPage, { metadata as contactMetadata } from "@/app/contact/page";
@@ -50,6 +50,41 @@ describe("Contact page", () => {
     const graph = jsonLd(container)["@graph"];
     expect(graph.some((n: { "@type": string }) => n["@type"] === "ContactPage")).toBe(true);
     expect(graph.find((n: { "@type": string }) => n["@type"] === "Organization").contactPoint.email).toBe(SUPPORT_EMAIL);
+  });
+});
+
+describe("Contact form", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("shows the form, with the address under it, once email delivery is set up", () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_placeholder");
+    vi.stubEnv("CONTACT_FROM_EMAIL", "Inspectalk <contact@inspectalk.app>");
+    const { container } = render(<ContactPage />);
+    const form = screen.getByTestId("contact-form");
+    expect(form.querySelector('input[name="email"]')).toBeTruthy();
+    expect(form.querySelector('textarea[name="message"]')).toBeTruthy();
+    const trap = form.querySelector('input[name="website"]');
+    expect(trap?.getAttribute("tabindex")).toBe("-1");
+    expect(trap?.closest('[aria-hidden="true"]')).toBeTruthy();
+    expect(screen.getByTestId("contact-email").getAttribute("href")).toBe(`mailto:${SUPPORT_EMAIL}?subject=Inspectalk%20support`);
+    expect(container.textContent).not.toMatch(/within \d|business day|24 hours/i);
+  });
+
+  it("falls back to the email button when delivery isn't set up", () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    render(<ContactPage />);
+    expect(screen.queryByTestId("contact-form")).toBeNull();
+    expect(screen.getByText("Email support")).toBeTruthy();
+  });
+});
+
+describe("Support address", () => {
+  it("shows the inspectalk.app support address, never the old Gmail, on every page that gives an email", () => {
+    for (const file of ["src/app/pricing/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/components/AccountMenu.tsx", "src/app/contact/page.tsx"]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      expect(source, file).not.toMatch(/gmail\.com/i);
+      expect(source, file).toContain("SUPPORT_EMAIL");
+    }
+    expect(SUPPORT_EMAIL).toBe("support@inspectalk.app");
   });
 });
 

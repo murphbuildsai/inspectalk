@@ -148,3 +148,18 @@ Vercel dashboard → project → **Analytics** → **Enable** (done by the owner
 `<Analytics />`; the next deploy after enabling adds Vercel's analytics routes. If the dashboard stays empty or
 `script.js` returns 404, redeploy (Vercel's troubleshooting guide: the tracking code was deployed before enabling).
 Check it works: open the site, and the browser's Network tab shows a request ending in `/view` on each page.
+
+## Contact form (D-091) (You, about 10 minutes)
+
+The Contact page shows a form once these are set; until then it shows the email button. Each message is emailed to
+support@inspectalk.app (forwarded by ImprovMX) with the visitor's address as Reply-To.
+
+1. Create a free account at resend.com (the free plan covers 3,000 emails a month, 100 a day).
+2. Resend -> **Domains** -> **Add domain** -> `inspectalk.app`. Add the DNS records Resend shows at your domain
+   registrar. They sit beside the ImprovMX MX records and don't replace them; wait until Resend shows Verified.
+3. Resend -> **API Keys** -> **Create** with "Sending access" only. Copy it.
+4. Vercel -> Settings -> Environment Variables (Production and Preview):
+   - `RESEND_API_KEY` = the key (mark as Sensitive)
+   - `CONTACT_FROM_EMAIL` = `Inspectalk contact <contact@inspectalk.app>`
+5. Redeploy (Deployments -> latest -> Redeploy), because the Contact page reads these when it is built.
+6. Send yourself a test message from /contact and check it arrives in the support inbox.

@@ -1,10 +1,12 @@
 import { InfoPage, INFO_H2, INFO_INNER, INFO_SECTION, PRIMARY_BUTTON } from "@/components/landing/InfoPage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { ContactForm } from "@/components/landing/ContactForm";
+import { contactFormEnabled } from "@/server/contact";
 import { infoPageGraph, metadataForInfoPage, SUPPORT_CONTACT_POINT, SUPPORT_EMAIL } from "@/lib/site-pages";
 
 // Contact and support page (D-088). No reply-time promise until the owner sets one.
 const TITLE = "Contact Inspectalk support";
-const DESCRIPTION = `Email ${SUPPORT_EMAIL} for help with Inspectalk, bug reports, billing questions and feedback, and see what to include in a bug report.`;
+const DESCRIPTION = `Send a message or email ${SUPPORT_EMAIL} for help with Inspectalk, bug reports, billing questions and feedback, and see what to include in a bug report.`;
 
 export const metadata = metadataForInfoPage("/contact", TITLE, DESCRIPTION);
 
@@ -38,6 +40,8 @@ const OTHER_HELP = [
 ];
 
 export default function ContactPage() {
+  // The form shows once email delivery is set up (D-091); until then, the plain email button.
+  const showForm = contactFormEnabled();
   return (
     <InfoPage
       testId="contact-page"
@@ -46,19 +50,43 @@ export default function ContactPage() {
       title="Contact Inspectalk support"
       jsonLd={JSON_LD}
       intro={
-        <>
+        showForm ? (
           <p>
-            Email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-mint hover:underline">{SUPPORT_EMAIL}</a> for help with
-            the app, bug reports, billing questions and feedback.
+            Send a message with the form below for help with the app, bug reports, billing questions and feedback.
           </p>
-          <div className="mt-9">
-            <a href={`mailto:${SUPPORT_EMAIL}?subject=Inspectalk%20support`} className={PRIMARY_BUTTON} data-testid="contact-email">
-              Email support
-            </a>
-          </div>
-        </>
+        ) : (
+          <>
+            <p>
+              Email <a href={`mailto:${SUPPORT_EMAIL}`} className="text-mint hover:underline">{SUPPORT_EMAIL}</a> for help with
+              the app, bug reports, billing questions and feedback.
+            </p>
+            <div className="mt-9">
+              <a href={`mailto:${SUPPORT_EMAIL}?subject=Inspectalk%20support`} className={PRIMARY_BUTTON} data-testid="contact-email">
+                Email support
+              </a>
+            </div>
+          </>
+        )
       }
     >
+      {showForm && (
+        <section className={INFO_SECTION} id="message">
+          <div className={INFO_INNER}>
+            <h2 className={INFO_H2}>Send a message</h2>
+            <div className="mt-10">
+              <ContactForm email={SUPPORT_EMAIL} />
+            </div>
+            <p className="mt-8 max-w-[56ch] text-[15px] text-[#a9bcb6]">
+              Prefer email? Write to{" "}
+              <a href={`mailto:${SUPPORT_EMAIL}?subject=Inspectalk%20support`} className="text-mint hover:underline" data-testid="contact-email">
+                {SUPPORT_EMAIL}
+              </a>
+              .
+            </p>
+          </div>
+        </section>
+      )}
+
       <section className={`${INFO_SECTION} bg-[#0b1c1a]`}>
         <div className={INFO_INNER}>
           <h2 className={INFO_H2}>What to include in a bug report</h2>
@@ -71,7 +99,7 @@ export default function ContactPage() {
               </li>
             ))}
           </ol>
-          <p className="mt-8 max-w-[64ch] text-sm text-[#8aa19a]">Please don&apos;t email passwords or card numbers. Inspectalk never needs them to help you.</p>
+          <p className="mt-8 max-w-[64ch] text-sm text-[#8aa19a]">Please don&apos;t send passwords or card numbers. Inspectalk never needs them to help you.</p>
         </div>
       </section>
 
