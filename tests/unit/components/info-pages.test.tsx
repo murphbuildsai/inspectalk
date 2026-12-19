@@ -53,6 +53,17 @@ describe("Contact page", () => {
   });
 });
 
+describe("Support address", () => {
+  it("shows the inspectalk.app support address, never the old Gmail, on every page that gives an email", () => {
+    for (const file of ["src/app/pricing/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/components/AccountMenu.tsx", "src/app/contact/page.tsx"]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      expect(source, file).not.toMatch(/gmail\.com/i);
+      expect(source, file).toContain("SUPPORT_EMAIL");
+    }
+    expect(SUPPORT_EMAIL).toBe("support@inspectalk.app");
+  });
+});
+
 describe("Linked everywhere", () => {
   it("is in the sitemap and the shared footer links", () => {
     const urls = sitemap().map((e) => e.url);

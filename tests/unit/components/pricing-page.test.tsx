@@ -25,7 +25,7 @@ describe("Pricing page and legal copy", () => {
     }
     expect(metadata.description).toContain("Solo is $19/month; Pro is $79/month; Inspector is $179/month");
     expect(screen.getByText(/Solo is \$19\/month, Pro is \$79\/month, and Inspector is \$179\/month/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Contact us" }).getAttribute("href")).toBe("mailto:murphbuildsai@gmail.com?subject=Inspectalk%20for%20teams");
+    expect(screen.getByRole("link", { name: "Contact us" }).getAttribute("href")).toBe("mailto:support@inspectalk.app?subject=Inspectalk%20for%20teams");
   });
 
   it("renders seven visible FAQs matching the FAQPage structured data", () => {

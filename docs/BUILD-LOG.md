@@ -770,3 +770,11 @@ Migration 0011 and the webhook event still need the owner (DEPLOY.md). No live r
   FAQ and contact footers ("Built by BuiltByMurph" stays); the homepage keeps its own award section. The homepage
   "Questions, answered." link block removed; FAQ stays in the header nav and every footer, Contact in every footer.
   Schema `award` and llms.txt unchanged. Tests updated, not run here; the Vercel preview build is the build check.
+
+## Support address everywhere (2026-12-19, branch `copy/inspectalk-email`, D-088 follow-up)
+
+- Owner asked: contact links should go to the inspectalk.app address, not the personal Gmail. The pricing
+  "Contact us" (teams) button, the privacy and terms contact lines, and the account-deletion error message now use
+  `SUPPORT_EMAIL` (support@inspectalk.app); the Contact page already did. A unit test checks none of these files
+  holds a Gmail address. Auth emails are sent from Supabase's dashboard settings, not this repo, so they were not
+  checked here. Tests updated, not run here; the Vercel preview build is the build check.

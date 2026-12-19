@@ -4,6 +4,7 @@ import { PricingAccountLink } from "@/components/PricingAccountLink";
 import { PricingPlans } from "@/components/PricingPlans";
 import { SiteFooterLinks } from "@/components/landing/SiteFooterLinks";
 import { SITE_URL } from "@/lib/site";
+import { SUPPORT_EMAIL } from "@/lib/site-pages";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -69,7 +70,7 @@ export default function PricingPage() {
         </section>
         <section className="mt-10 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-white/15 p-6 sm:p-8">
           <h2 className="font-drafted text-xl font-bold text-white">Enterprise / teams</h2>
-          <a href="mailto:murphbuildsai@gmail.com?subject=Inspectalk%20for%20teams" className="inline-flex min-h-12 items-center rounded-lg border border-white/25 px-6 text-sm font-semibold text-white hover:bg-white/[0.06]">Contact us</a>
+          <a href={`mailto:${SUPPORT_EMAIL}?subject=Inspectalk%20for%20teams`} className="inline-flex min-h-12 items-center rounded-lg border border-white/25 px-6 text-sm font-semibold text-white hover:bg-white/[0.06]">Contact us</a>
         </section>
         <section aria-labelledby="faq-heading" className="mt-20">
           <h2 id="faq-heading" className="font-drafted text-3xl font-bold text-white">Questions, answered.</h2>

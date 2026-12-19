@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { SITE_URL } from "@/lib/site";
+import { SUPPORT_EMAIL } from "@/lib/site-pages";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -45,7 +46,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>Contact</h2>
-        <p>For privacy questions, email <a href="mailto:murphbuildsai@gmail.com">murphbuildsai@gmail.com</a>.</p>
+        <p>For privacy questions, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
       </section>
     </LegalPage>
   );

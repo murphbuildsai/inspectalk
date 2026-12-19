@@ -12,6 +12,7 @@ import type { LiveSyncStatus } from "./use-live-sync";
 import { InspectionsDialog, OPEN_NEW_INSPECTION_EVENT } from "./InspectionsDialog";
 import { daysLeft, type VoiceAllowance } from "./voice-allowance";
 import { openBilling } from "./PricingPlans";
+import { SUPPORT_EMAIL } from "@/lib/site-pages";
 
 const NameSchema = z.string().trim().min(1).max(60);
 
@@ -187,7 +188,7 @@ export function AccountMenu({
       if (!res.ok || !body?.ok) throw new Error("Account deletion failed");
       window.location.assign("/");
     } catch {
-      setMessage("Couldn't finish deleting your account. Some photos may already have been removed. Please retry; if the problem continues, contact murphbuildsai@gmail.com.");
+      setMessage(`Couldn't finish deleting your account. Some photos may already have been removed. Please retry; if the problem continues, contact ${SUPPORT_EMAIL}.`);
       setDeleting(false);
     }
   }
